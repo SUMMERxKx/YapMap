@@ -94,8 +94,9 @@ message in parentheses where one applies.
     If the caller is already waiting on this same person, it returns that request instead, so a second tap
     sends nothing new. Then: caller not already in a chat (\code{already chatting}); target live, \code{open} and near the caller,
     who must also be live (\code{not nearby}); fewer than five requests sent in ten minutes
-    (\code{too many requests}). It then marks the caller's own timed-out request as expired and refuses if
-    one is still waiting (\code{already waiting}). The partial unique index enforces the same rule if two
+    (\code{too many requests}). It then marks the caller's own timed-out request as expired, cancels the
+    caller's waiting request to anyone no longer active (one that raced \code{report_user} hiding them, so
+    \code{end_activity} missed it), and refuses if one is still waiting (\code{already waiting}). The partial unique index enforces the same rule if two
     calls race. \\
   \code{cancel_request}\newline{\scriptsize request\_id}
   & The sender withdraws a request. Locks the caller's request if it is \code{pending} or
@@ -125,7 +126,8 @@ message in parentheses where one applies.
   \code{my_status}\newline{\scriptsize returns live, chat and request}
   & What the app needs after a restart: the caller's live session (note, start and end) if not expired;
     the ID of the caller's newest accepted chat in which at least one person is still live; and the
-    caller's waiting request with the recipient's card, if one has not expired. Also returns the server's
+    caller's waiting request with the recipient's card, if one has not expired and the recipient is still
+    active. Also returns the server's
     clock (\texttt{now}, in milliseconds), which the app uses to correct for a phone whose clock is wrong
     (\cref{sec:time}). \\[3pt]
   \multicolumn{2}{@{}l}{\textsf{\textbf{Safety and account}}} \\[2pt]
