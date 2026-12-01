@@ -189,7 +189,8 @@ normalised email addresses with a reason; \code{private.disposable_email_domains
 throwaway domains from a public-domain list; and \code{private.signup_ips}, a hash of the IP address and
 the time of each sign-up it let through, kept for a day. \code{private.call_counts} keeps one row per user
 and looked-up list with the calls in the current window, and \code{private.photo_uploads} the time of
-each photo upload, kept for a day. None of them is readable by any client.
+each photo upload, kept for a day. \code{private.review_accounts} enrols the four reserved store-review
+accounts, each with its pair (\cref{sec:review-access}). None of them is readable by any client.
 
 \subsection{Photos in Storage}
 

@@ -21,6 +21,8 @@ for (const slot of slots) {
 const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+// A fixed file in this repository, never a path from input.
+// eslint-disable-next-line security/detect-non-literal-fs-filename
 const image = await readFile(new URL('../assets/images/icon.png', import.meta.url));
 
 for (const slot of slots) {
