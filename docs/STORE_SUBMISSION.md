@@ -338,34 +338,123 @@ advertising ID.
 - **Target audience:** **18 and over** only. Not designed for children.
 - **Ads:** No ads. **News app:** No. **Government app:** No. **Financial features:** None.
   **Health:** No.
-- **Permissions:** location is foreground only (no background location declaration). Photos
+- **Permissions:** location is foreground only (no background location declaration). The iOS
+  purpose text is the `expo-location` string in `app.json`, inherited by `app.config.ts`. Android
+  supplies its own system permission text; the app's location explanation in the Go live sheet
+  says the same: no personal location pins or distance are shown, while nearby presence and
+  user-written meeting information can reveal that someone is close by. Photos
   come through the system photo picker, so there are no photo or video permissions to declare.
 
 ## 6. Access for app review
 
-Both stores need to sign in and see the main features. Yap only shows people who are live
-within about 100 m of each other, so a reviewer needs **two accounts** that are live at the
-same place.
+Review access works from **any location**, with location permission denied or device location
+services off. Two signed-in app instances are needed for the person-to-person flow; they can be
+on separate phones or emulators anywhere. No GPS spoofing, nearby real users, email code, payment,
+or developer menu is needed. An internet connection is required.
 
-1. Create two accounts with real inboxes you control (e.g. `review1@samarxkx.dev` and
-   `review2@samarxkx.dev`), confirm both with the emailed codes, and finish both profiles with
-   photos. Don't use them for anything else.
-2. Put both emails and passwords in App Store Connect → App Review Information → Sign-in
-   required, and in Play Console → App content → App access (choose "All or some functionality
-   is restricted" and add both).
-3. Add these review notes:
+### Prepare the stable accounts (release operator)
 
-   > Yap shows people who are live within about 100 m of each other, so testing needs two
-   > signed-in devices at the same place: two phones, or a phone and the iOS Simulator with
-   > Features → Location → Custom Location set to the phone's position before going live. Sign
-   > in as review1 on one and review2 on the other, tap the YAP button on each to go live, then
-   > open Nearby: each sees the other. Tap the person, say hi, and accept on the other device to
-   > open the chat. The ··· menu on a profile or chat has Report and Block. Events can be
-   > created and joined on the Map tab without a second device. Delete account is in Profile →
-   > Settings. A short video of the two-device flow: <link>.
+1. Apply `20261130100000_review_access.sql` to the **same backend the submitted build uses**.
+   Deploy the migration before this app version. It creates no credentials and enrols nobody.
+2. In a trusted local shell, supply `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `YAP_REVIEW_PASSWORD_1`, and `YAP_REVIEW_PASSWORD_2` through your secret manager/environment.
+   Use two stable passwords of at least 16 characters. Never put their values in source control,
+   command arguments, logs, screenshots, or this document. Run from the repository root:
 
-4. Record that video (screen recordings of both devices) and link it in the notes; Apple
-   accepts a demo video for features that need more than one person.
+   ```bash
+   node scripts/seed-review-accounts.mjs
+   ```
+
+   The script creates and email-confirms `review1@samarxkx.dev` (**Review One D.**) and
+   `review2@samarxkx.dev` (**Review Two D.**) with reserved IDs, enrols only those identities,
+   and fills new profiles with clearly labelled demonstration text and Yap artwork. It verifies
+   password sign-in and review location for each without printing passwords. Keep control of
+   both inboxes; reviewers do not need inbox access or an OTP. The script can be rerun with the
+   same environment to recreate a deleted account or update credentials. It refuses to convert
+   an existing ordinary profile; it does not clear reports, blocks, limits, or suspensions.
+3. These accounts share a **virtual demonstration place at 49.2827, -123.1207 (Vancouver)**.
+   A server-owned membership table, not client email or metadata, enables the facility. The app
+   discloses it in a “Store review demonstration” notice; it uses no device location for these
+   accounts. The server resolves live/map coordinates to that point before running the normal
+   safety checks. Event pins are still the places chosen on the map. The review pair cannot see,
+   contact, join events with, sign photos of, or report ordinary users, in either direction.
+   Ordinary users retain their real-location checks. There are no automatic chat partners,
+   fake responses, perpetual live sessions, rate-limit exemptions, or safety exemptions:
+   consent, expiry, blocking, reporting, moderation, and event distance checks work normally.
+4. Before **each submission**, run the complete reviewer path below in the submitted release
+   build on both platforms, with location permission denied and the instances in different
+   places. Confirm both notices, artwork, incoming requests, direct and group messages, reports,
+   block/unblock, and event discovery/joining. Start with no active chats, no blocks between the
+   pair, and neither account restricted. Delete demonstration events using the host's normal
+   controls. Keep credentials valid throughout review; monitor the accounts and support inbox.
+   If deletion was tested, rerun the seed with the same passwords and verify sign-in again.
+   Safety restrictions must go through normal moderation, not a review-only reset. Allow normal
+   limits to expire (5 requests/10 minutes, 5 event posts/24 hours, 12 Nearby and 20 map lookups
+   per minute). Do not repeatedly post/delete events to reset a limit: deleted posts still count.
+
+### Reviewer path (both stores)
+
+1. Sign in as `review1@samarxkx.dev` in instance A and `review2@samarxkx.dev` in instance B,
+   using the supplied passwords. Both open with complete demonstration profiles. Confirm the
+   **Store review demonstration** notice. Location permission may remain denied.
+2. On **each** instance tap the YAP button, select 60 minutes, optionally write a demonstration
+   meeting note, then **Go live**. Open **Nearby**; each sees the other despite being physically
+   apart. Pull to refresh if needed. Sessions expire normally; go live again if they expire.
+3. On A open **Review Two D.**, inspect the profile/photos and **Say hi**. On B accept the
+   incoming request within five minutes. Exchange messages; tap the partner's name to inspect
+   their profile. Test the safety menu's **Report** with “Review demonstration” in the details.
+   End the chat using **End → We met** (a simulated meeting, not a claim of real co-location).
+   You can also test decline, cancellation, and ending without meeting on later requests.
+4. On A open **Map**; it centres on the disclosed Vancouver demonstration place, without a
+   personal GPS pin. Create a fresh event at the map centre (long-press or use the create
+   button), choose a category, title “Store review demonstration”, and a start time now or
+   within seven days. On B reopen Map to refresh, open that event pin, and **Join**. Exchange
+   group messages; use their menus to report a message or event with demonstration details.
+   Leave on B, and delete the event on A using the host's delete control. Event joining still
+   requires the virtual position to be within 5 km of the chosen event pin: keep the pin at
+   the map centre. A deliberately distant event is refused, just as for ordinary accounts.
+5. After testing chat/events, use the partner's safety menu to **Block**. They disappear and
+   contact ends. Open **Profile → Settings → Blocked people**, unblock, and go live again
+   on both instances before repeating the person-to-person flow.
+6. Profile editing, photos, tutorial, legal links, password change, and sign-out use their normal
+   screens. Test **Profile → Settings → Delete account** **last**: type the displayed first
+   name (“Review One” or “Review Two”), then **Delete my account**. Deletion is real, removes
+   review membership, and immediately ends that account's access. Contact
+   `support@samarxkx.dev` if either account needs reprovisioning; do not sign up a replacement.
+
+### What to paste into Apple
+
+App Store Connect → App Review Information (and TestFlight → Test Information → Beta App
+Review Information for external beta review): select **Sign-in required**, put
+`review1@samarxkx.dev` and the value of `YAP_REVIEW_PASSWORD_1` in the sign-in fields. Paste
+this into **Notes**, replacing the single password marker with the value of
+`YAP_REVIEW_PASSWORD_2` **in App Store Connect only**:
+
+> Second account: review2@samarxkx.dev — password: [SECOND_ACCOUNT_PASSWORD].
+> Both accounts are confirmed and require no email code or payment. Use two app instances
+> (phones or emulators), anywhere in the world; they do not need to be co-located. Location
+> permission may remain denied. These explicitly labelled demonstration accounts share a
+> virtual place in Vancouver (49.2827, -123.1207), isolated from real users. Only their location
+> input is substituted; all normal safety, consent, expiry, moderation and rate limits apply.
+> On both instances tap YAP → 60 minutes → Go live, then Nearby. On the first, open Review Two
+> D. → Say hi; accept on the second and exchange chat messages. End → We met simulates a
+> meeting. On the first, open Map and create an event at its initial Vancouver centre; on the
+> second reopen Map, open its pin, Join and exchange group messages. Leave/delete the event
+> afterwards. The profile/chat safety menu has Report and Block; use “Review demonstration”
+> in reports. Unblock via Profile → Settings → Blocked people. Profile editing and all other
+> features use their normal controls. Test Delete account in Profile → Settings last: it
+> really deletes the account. Contact support@samarxkx.dev for reprovisioning or access help.
+
+### What to paste into Google Play
+
+Play Console → App content → **App access** → **All or some functionality is restricted**.
+Add an instruction for each account, titled “Yap review instance A” / “Yap review instance B”.
+Use `review1@samarxkx.dev` / `review2@samarxkx.dev` in the username fields and the corresponding
+`YAP_REVIEW_PASSWORD_1` / `YAP_REVIEW_PASSWORD_2` values in the password fields. Indicate that no
+other sign-in information is required. Paste this into each instruction's additional access
+instructions field (all access details are in English):
+
+> Two app instances, anywhere; no location permission, OTP or payment. Labelled demo accounts share virtual Vancouver, isolated from real users; normal safety rules apply. Both: YAP → Go live → Nearby. A: Review Two → Say hi. B: accept; chat. A: Map → create event at centre. B: reopen Map → pin → Join; group chat. Menus: Report/Block. Settings: Blocked people → unblock. Test Delete account last (real deletion). Help: support@samarxkx.dev.
 
 ## 7. Account deletion
 

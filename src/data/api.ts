@@ -247,6 +247,15 @@ async function requireUserId(): Promise<string> {
   return user.id;
 }
 
+/** Server-owned review membership; ordinary accounts get null. Never infer it from email or metadata. */
+export async function getReviewLocation(): Promise<{ latitude: number; longitude: number } | null> {
+  const { data, error } = await supabase.rpc('review_location');
+  if (error) throw new Error('Could not check demonstration access. Try again.');
+  if (data === null) return null;
+  const point = data as { latitude: number; longitude: number };
+  return { latitude: point.latitude, longitude: point.longitude };
+}
+
 // ---------------------------------------------------------------- realtime
 
 /**
