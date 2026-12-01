@@ -1,15 +1,16 @@
 -- A pending request inserted after its recipient was hidden must not break status
--- refreshes. Run with `supabase test db`; all fixtures are rolled back.
+-- refreshes, or stop the sender saying hi to someone else. Run with `supabase test db`;
+-- all fixtures are rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(10);
+select plan(14);
 
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-0000000005' || lpad(n::text, 2, '0'))::uuid,
   'pending-visibility' || n || '@example.test'
-from generate_series(1, 2) as n;
+from generate_series(1, 3) as n;
 
 insert into public.profiles (id, first_name, last_name, gender, intro, interests, is_adult)
 select id, 'Person', 'Tester', 'prefer-not', 'Here to test.', array['Coffee', 'Books', 'Music'], true
@@ -78,6 +79,36 @@ select is(
   (public.my_status() #>> '{outgoing,to,id}')::uuid,
   pg_temp.id_of(2),
   'a visible recipient is returned again while the request is still pending'
+);
+
+-- Someone else nearby to say hi to while that request is still pending.
+select set_config('request.jwt.claim.sub', pg_temp.id_of(3)::text, true);
+select public.go_green(49.8951, -97.1384, 5, 60, '');
+select set_config('request.jwt.claim.sub', pg_temp.id_of(1)::text, true);
+
+select throws_ok(
+  format('select public.send_request(%L)', pg_temp.id_of(3)),
+  'already waiting',
+  'a pending request to an active recipient still blocks a new one'
+);
+
+update public.profiles set status = 'hidden' where id = pg_temp.id_of(2);
+create temp table new_hi as select public.send_request(pg_temp.id_of(3)) as answer;
+select is(
+  (select status from public.chat_requests where id = (select id from pending_request)),
+  'cancelled',
+  'saying hi to someone else cancels the request to the hidden recipient'
+);
+select is(
+  (select array_agg(id) from public.chat_requests
+    where from_user = pg_temp.id_of(1) and status = 'pending'),
+  array[(select (answer ->> 'id')::uuid from new_hi)],
+  'the new request is inserted and is the sender''s only pending one'
+);
+select is(
+  (public.my_status() #>> '{outgoing,to,id}')::uuid,
+  pg_temp.id_of(3),
+  'status shows the new request'
 );
 
 select * from finish();
