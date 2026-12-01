@@ -996,7 +996,7 @@ type MyStatusRow = {
   now?: number; // the server's clock (ms); missing before the October 2026 hardening migration
   live: MyStatus['live'];
   chatId: string | null;
-  outgoing: { id: string; expiresAt: number; to: PersonCard } | null;
+  outgoing: { id: string; expiresAt: number; to: PersonCard | null } | null;
 };
 
 /** Whether I'm live, have an open chat, or am waiting on a request - for restoring state on app start. */
@@ -1009,7 +1009,7 @@ export async function myStatus(): Promise<MyStatus> {
   if (typeof status?.now === 'number') syncServerClock(status.now, sentAt, Date.now());
 
   let outgoing: MyStatus['outgoing'] = null;
-  if (status?.outgoing) {
+  if (status?.outgoing?.to) {
     const [to] = await toPeople([status.outgoing.to]);
     if (to) {
       outgoing = { id: status.outgoing.id, expiresAt: status.outgoing.expiresAt, to };

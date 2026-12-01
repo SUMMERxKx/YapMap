@@ -131,6 +131,7 @@ email links, so every email shows an 8-digit code (`{{ .Token }}`) instead.
 ## Checks
 
 ```bash
+npm test             # API unit tests, including pending requests to hidden people
 npm run typecheck    # generates the Expo Router route types, then runs TypeScript
 npm run lint
 npx expo-doctor
