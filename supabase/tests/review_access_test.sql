@@ -7,13 +7,14 @@ select no_plan();
 select is((select count(*) from private.review_accounts), 0::bigint, 'migration enrols nobody and contains no credentials');
 create function pg_temp.id_of(n int) returns uuid language sql as $$
   select case when n <= 2 then ('f1000000-0000-4000-8000-00000000000' || n)::uuid
+    when n in (11, 12) then ('f1000000-0000-4000-8000-00000000000' || (n - 8))::uuid
     else ('00000000-0000-4000-8000-0000000009' || lpad(n::text, 2, '0'))::uuid end;
 $$;
 create function pg_temp.act_as(n int) returns void language sql as $$
   select set_config('request.jwt.claim.sub', pg_temp.id_of(n)::text, true);
 $$;
 insert into auth.users(id, email)
-select pg_temp.id_of(n), 'review-test-' || n || '@example.test' from generate_series(1, 9) n;
+select pg_temp.id_of(n), 'review-test-' || n || '@example.test' from (select generate_series(1, 9) union all values (11), (12)) s(n);
 insert into public.profiles(id, first_name, last_name, gender, intro, interests, is_adult)
 select pg_temp.id_of(n), 'Person', 'Tester', 'prefer-not', 'Here to test.', array['Coffee', 'Books', 'Music'], true
 from generate_series(3, 9) n;
@@ -37,10 +38,13 @@ delete from public.profiles where id = pg_temp.id_of(1);
 set local role service_role;
 select is(public.prepare_review_account(1), pg_temp.id_of(1), 'admin can prepare first reserved identity');
 select is(public.prepare_review_account(2), pg_temp.id_of(2), 'admin can prepare second reserved identity');
-select throws_ok($$ select public.prepare_review_account(3) $$, 'invalid review slot', 'no arbitrary review slots');
+select is(public.prepare_review_account(3), pg_temp.id_of(11), 'admin can prepare the second store pair');
+select is(public.prepare_review_account(4), pg_temp.id_of(12), 'admin can prepare the second store partner');
+select throws_ok($$ select public.prepare_review_account(5) $$, 'invalid review slot', 'no arbitrary review slots');
 reset role;
 select lives_ok($$ select public.prepare_review_account(1) $$, 'provisioning is idempotent');
-select throws_ok($$ insert into private.review_accounts values (pg_temp.id_of(3)) $$, '23514', null, 'even membership data only accepts reserved ids');
+select throws_ok($$ insert into private.review_accounts values (pg_temp.id_of(3), 1) $$, '23514', null, 'even membership data only accepts reserved ids');
+select throws_ok($$ update private.review_accounts set pair = 1 where user_id = pg_temp.id_of(11) $$, '23514', null, 'reserved ids stay in their own store pair');
 update auth.users set raw_user_meta_data = '{"review":true}', raw_app_meta_data = '{"review":true}' where id = pg_temp.id_of(3);
 select is(public.review_location(), null::jsonb, 'metadata cannot enable review access');
 
@@ -56,6 +60,12 @@ select public.go_green(35.6762, 139.6503, 5, 60, 'Demonstration only');
 select is((select st_astext(location::geometry) from public.availability where user_id = pg_temp.id_of(1)),
   st_astext(private.cell_center(49.2827, -123.1207)::geometry), 'server stores only the fixed demo cell');
 select is((select count(*) from public.nearby()), 1::bigint, 'remote review pair sees each other');
+select pg_temp.act_as(11);
+select public.go_green(48.8566, 2.3522, 5, 60, 'Other store');
+select is((select count(*) from public.nearby()), 0::bigint, 'other store pair cannot see the first pair at the same demo point');
+select throws_ok($$ select public.send_request(pg_temp.id_of(1)) $$, 'not available', 'other store pair cannot request the first pair');
+select throws_ok($$ select public.report_user(pg_temp.id_of(1), 'other', '') $$, 'not available', 'other store pair cannot report the first pair');
+select pg_temp.act_as(2);
 select ok((select bool_and(not (card ?| array['latitude','longitude','distance'])) from public.nearby() card), 'cards still hide positions and distances');
 select pg_temp.act_as(3);
 select public.go_green(49.2827, -123.1207, 5, 60, '');
@@ -77,6 +87,10 @@ create temp table ordinary_event as select (public.create_event('☕', 'Ordinary
   (extract(epoch from now()) * 1000)::bigint) ->> 'id')::uuid id;
 select is((select count(*) from public.events_near()), 1::bigint, 'ordinary event discovery hides all demo fixtures');
 select throws_ok($$ select public.join_event((select id from demo_event)) $$, 'not available', 'ordinary caller cannot join demo event by id');
+select pg_temp.act_as(12);
+select public.set_map_position(-33.8688, 151.2093);
+select is((select count(*) from public.events_near()), 0::bigint, 'other store pair cannot discover the first pair''s events');
+select throws_ok($$ select public.join_event((select id from demo_event)) $$, 'not available', 'other store pair cannot join the first pair''s event');
 select pg_temp.act_as(2);
 select public.set_map_position(51.5072, -0.1276);
 select is((select count(*) from public.events_near()), 1::bigint, 'review event discovery hides ordinary events');

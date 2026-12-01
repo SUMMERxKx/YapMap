@@ -2,24 +2,31 @@
 import { readFile } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
 
-const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'YAP_REVIEW_PASSWORD_1', 'YAP_REVIEW_PASSWORD_2'];
-for (const name of required) {
-  if (!process.env[name]) throw new Error(`Set ${name} in the environment before seeding.`);
+// Slots 1 and 2 are the Apple review pair; slots 3 and 4 are the Google Play review pair.
+const passwords = {
+  1: process.env.YAP_REVIEW_PASSWORD_1,
+  2: process.env.YAP_REVIEW_PASSWORD_2,
+  3: process.env.YAP_REVIEW_PASSWORD_3,
+  4: process.env.YAP_REVIEW_PASSWORD_4,
+};
+const slots = [1, 2, 3, 4];
+if (!process.env.SUPABASE_URL) throw new Error('Set SUPABASE_URL in the environment before seeding.');
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  throw new Error('Set SUPABASE_SERVICE_ROLE_KEY in the environment before seeding.');
 }
-for (const slot of [1, 2]) {
-  if (process.env[`YAP_REVIEW_PASSWORD_${slot}`].length < 16) {
-    throw new Error('Use review passwords of at least 16 characters.');
-  }
+for (const slot of slots) {
+  if (!passwords[slot]) throw new Error(`Set YAP_REVIEW_PASSWORD_${slot} in the environment before seeding.`);
+  if (passwords[slot].length < 16) throw new Error('Use review passwords of at least 16 characters.');
 }
 const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const image = await readFile(new URL('../assets/images/icon.png', import.meta.url));
 
-for (const slot of [1, 2]) {
+for (const slot of slots) {
   const id = `f1000000-0000-4000-8000-00000000000${slot}`;
   const email = `review${slot}@samarxkx.dev`;
-  const password = process.env[`YAP_REVIEW_PASSWORD_${slot}`];
+  const password = passwords[slot];
   const existing = await admin.auth.admin.getUserById(id);
   if (existing.error && existing.error.status !== 404) throw new Error(`Cannot inspect review slot ${slot}.`);
   if (existing.data.user && existing.data.user.email !== email) {

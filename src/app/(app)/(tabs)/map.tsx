@@ -60,8 +60,6 @@ type FindResult =
 async function findUser(): Promise<FindResult> {
   let permission;
   try {
-    const review = await getReviewLocation();
-    if (review) return { status: 'found', ...review, review: true };
     permission = await Location.getForegroundPermissionsAsync();
     if (permission.status === 'undetermined') {
       permission = await Location.requestForegroundPermissionsAsync();
@@ -72,6 +70,8 @@ async function findUser(): Promise<FindResult> {
   if (permission.status !== 'granted') {
     return { status: 'denied', askAgain: permission.canAskAgain };
   }
+  const review = await getReviewLocation().catch(() => null);
+  if (review) return { status: 'found', ...review, review: true };
 
   const recent = await Location.getLastKnownPositionAsync({ maxAge: RECENT_POSITION_MS }).catch(() => null);
   if (recent) {

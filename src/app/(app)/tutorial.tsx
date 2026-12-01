@@ -28,7 +28,7 @@ const PAGES: Page[] = [
     key: 'nearby',
     icon: 'people',
     title: 'See who’s around',
-    body: 'People near you who are live can see you, and you can see them. Nobody sees your exact location or distance, but being nearby, and your note, can show you’re close.',
+    body: 'People near you who are live can see you, and you can see them. Personal location pins and distance are not shown, but nearby presence and meeting information you write can reveal that you’re close by.',
   },
   {
     key: 'chat',

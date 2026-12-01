@@ -1,12 +1,17 @@
--- Disclosed, isolated store-review space. Only two reserved server-provisioned accounts
--- use its demonstration coordinates. The production safety checks below still run unchanged
--- after resolving those coordinates: no distance, speed, expiry, moderation or rate bypass.
+-- Disclosed, isolated store-review space. Four reserved server-provisioned accounts, one pair
+-- per store (pair 1: Apple, pair 2: Google), use its demonstration coordinates. Each pair is its
+-- own space, so one store's reviewers never see or affect the other's. The production safety
+-- checks below still run unchanged after resolving those coordinates: no distance, speed,
+-- expiry, moderation or rate bypass.
 -- No account is enrolled by this migration; the admin seed takes passwords at runtime.
 create table private.review_accounts (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  constraint reserved_review_ids check (user_id in (
-    'f1000000-0000-4000-8000-000000000001'::uuid,
-    'f1000000-0000-4000-8000-000000000002'::uuid
+  pair smallint not null,
+  constraint reserved_review_ids check ((user_id, pair) in (
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 1),
+    ('f1000000-0000-4000-8000-000000000002'::uuid, 1),
+    ('f1000000-0000-4000-8000-000000000003'::uuid, 2),
+    ('f1000000-0000-4000-8000-000000000004'::uuid, 2)
   ))
 );
 alter table private.review_accounts enable row level security;
@@ -16,8 +21,8 @@ create function private.same_review_space(a uuid, b uuid)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select exists (select 1 from private.review_accounts where user_id = a)
-       = exists (select 1 from private.review_accounts where user_id = b);
+  select (select pair from private.review_accounts where user_id = a)
+    is not distinct from (select pair from private.review_accounts where user_id = b);
 $$;
 revoke execute on function private.same_review_space(uuid, uuid) from public, anon, authenticated;
 
@@ -53,16 +58,17 @@ as $$
 declare
   uid uuid;
 begin
-  if slot is null or slot not in (1, 2) then raise exception 'invalid review slot'; end if;
+  if slot is null or slot not in (1, 2, 3, 4) then raise exception 'invalid review slot'; end if;
   uid := ('f1000000-0000-4000-8000-00000000000' || slot)::uuid;
   if exists (select 1 from public.profiles where id = uid)
     and not exists (select 1 from private.review_accounts where user_id = uid)
   then
     raise exception 'cannot enrol an existing profile';
   end if;
-  insert into private.review_accounts(user_id) values (uid) on conflict do nothing;
+  insert into private.review_accounts(user_id, pair) values (uid, (slot + 1) / 2) on conflict do nothing;
   insert into public.profiles(id, first_name, last_name, gender, intro, interests, is_adult)
-  values (uid, case slot when 1 then 'Review One' else 'Review Two' end, 'Demo', 'prefer-not',
+  values (uid, case slot when 1 then 'Review One' when 2 then 'Review Two' when 3 then 'Review Three'
+    else 'Review Four' end, 'Demo', 'prefer-not',
     'Store review demonstration account. Isolated from real people.',
     array['Coffee', 'Books', 'Music'], true)
   on conflict do nothing;

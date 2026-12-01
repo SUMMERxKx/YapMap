@@ -24,11 +24,6 @@ export function useForegroundLocation() {
   const request = useCallback(async (): Promise<Result> => {
     let status;
     try {
-      const review = await getReviewLocation();
-      if (review) {
-        setDenied(false);
-        return { ok: true, ...review, accuracy: 0 };
-      }
       ({ status } = await Location.requestForegroundPermissionsAsync());
     } catch {
       return { ok: true, latitude: null, longitude: null, accuracy: null };
@@ -38,6 +33,8 @@ export function useForegroundLocation() {
       return { ok: false, reason: 'denied' };
     }
     setDenied(false);
+    const review = await getReviewLocation().catch(() => null);
+    if (review) return { ok: true, ...review, accuracy: 0 };
     const currentPosition = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FIX_TIMEOUT_MS));
     // Whichever finishes first wins: the position, or null when the timeout runs out.
