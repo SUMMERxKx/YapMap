@@ -177,9 +177,9 @@ events, and the safety menu.
 
 ## 3. Apple: App Privacy
 
-App Store Connect → the app → App Privacy. **Does this app collect data?** Yes. For every type
-below the answers are the same: **used for App Functionality** only, **linked to the user's
-identity: yes**, **used for tracking: no**.
+App Store Connect → the app → App Privacy. **Does this app collect data?** Yes. Every type
+below is **used for App Functionality** only and **used for tracking: no**. Every type is
+**linked to the user's identity: yes**, except the two Diagnostics types, which are **linked: no**.
 
 | Category | Data type | What it is in Yap |
 | --- | --- | --- |
@@ -191,25 +191,28 @@ identity: yes**, **used for tracking: no**.
 | User Content | **Other User Content** | Intro, interests, live note, events, reports |
 | Identifiers | **User ID** | The account id |
 | Other Data | **Other Data Types** | Gender (and whether it is shown), the 18+ confirmation, and the hashed sign-up IP address and hosting request logs, used only for security, sign-up limits and fixing problems |
+| Diagnostics | **Crash Data** | Crash reports Apple passes on from users who share them with developers, and TestFlight crash feedback (not linked) |
+| Diagnostics | **Performance Data** | Performance data (such as launch time and hangs) Apple passes on, with device model and OS version (not linked) |
 
 Not collected: Health, Financial, Contacts, Browsing or Search History, Purchases, Usage Data,
 Sensitive Info (there are no selfies, face checks or verification in this release), Device ID and
-advertising data. **Tracking: no.** These match `NSPrivacyCollectedDataTypes` in `app.json`, which also
-declares the "required reason" APIs that React Native and Expo use (UserDefaults, file
+advertising data. **Tracking: no.** Apart from Diagnostics, these match `NSPrivacyCollectedDataTypes`
+in `app.json`; Diagnostics comes from Apple, not from code in the app, so the manifest does not list it.
+The manifest also declares the "required reason" APIs that React Native and Expo use (UserDefaults, file
 timestamps, disk space, system boot time).
 
-**Diagnostics and identifiers on iPhone.** These answers hold for iOS only, and only because the
-iOS build has no third-party code that collects diagnostics or device identifiers. The map is
+**Diagnostics and identifiers on iPhone.** These answers hold for iOS only. Diagnostics is
+declared because Apple shares crash reports and performance data with us, and TestFlight
+feedback reaches us, as the privacy policy says; Yap does not tie them to an account, so they are
+not linked. Device ID and Usage Data stay not collected only because the iOS build has no
+third-party code that collects device identifiers, usage or diagnostics of its own. The map is
 Apple Maps: `react-native-maps` adds Google Maps on iOS only when its Google pods are installed,
 and Yap's config passes only `androidGoogleMapsApiKey`, not `iosGoogleMapsApiKey`.
 The installed plugin adds `react-native-maps/Google` only for an iOS Google key; the podspec's
 default is `Maps` (MapKit), and the app's `MapView` has no Google provider override.
 There is no committed `Podfile.lock`: confirm the production build still excludes `GoogleMaps`
 and `react-native-maps/Google` before submitting these labels. No Android Maps SDK rows belong
-on the iOS label for this configuration. Apple exempts data Apple itself collects, but data
-we receive from Apple services must still be assessed for disclosure; do not extend that
-exemption automatically to crash reports or TestFlight feedback we receive. Assess those
-against Apple's optional-disclosure criteria. Do not copy these answers to Play, where Google's Maps SDK
+on the iOS label for this configuration. Do not copy these answers to Play, where Google's Maps SDK
 collects diagnostics and an identifier (section 4). Recheck both whenever an SDK is added.
 Apple asks for IP addresses to be declared by how they are used, and App Functionality includes
 security and fraud prevention, so the IP-based records sit under Other Data Types above.
