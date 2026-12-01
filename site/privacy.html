@@ -29,7 +29,7 @@
   <main class="shell" id="main" tabindex="-1">
     <article>
 <h1>Yap Privacy Policy</h1>
-<p><strong>Last updated:</strong> 20 November 2026</p>
+<p><strong>Last updated:</strong> 30 November 2026</p>
 <p>Yap is an app for meeting people who are nearby, in person. It is made by Samar Khajuria
 ("we", "us"). This policy explains what Yap keeps about you, why, who helps us run it, how
 long it is kept and how to delete it.</p>
@@ -40,7 +40,7 @@ explains what that adds.</p>
 in, and your blocks, for as long as you have an account. When you delete your account, all of
 it is deleted. Only safety reports are kept, without your account linked, as described below. We only ever store
 your location as an area of about 100 metres, and keep only the last one, to check that the next
-one is somewhere you could have travelled to. Nobody else sees your exact location or how far
+one is somewhere you could have travelled to. Other Yap users never see your exact location or how far
 away you are, but people live near you can tell that you are close, and a note you write can
 say where you are. We don't sell your data, show ads, or track you across other apps.</p>
 <p>Questions or requests: <a href="mailto:support@samarxkx.dev">support@samarxkx.dev</a>.</p>
@@ -141,8 +141,14 @@ change a few times in 10 minutes, and it is never shown to anyone.</p>
   sends Google your device's IP address, crash reports and stack traces, device details (such
   as the model and system version), a pseudonymous identifier the SDK creates to count its daily
   users and, depending on how the map is used, map interactions such as panning and zooming.
-  Google uses this to run and improve its services, under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. Google lists what it collects
-  in its <a href="https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure">Maps SDK data disclosure</a>. On iPhone the map is Apple Maps, run by Apple under Apple's privacy policy.</li>
+  Yap uses the map camera, so map interaction collection applies here. Request metadata also
+  includes the Maps SDK version and information identifying the library used to display the map;
+  that library information is not an advertising identifier. The map provider receives the map
+  area being viewed to draw it; that area can reflect your location when the map centres on you.
+  This SDK collection happens when you use the map, including when location permission is
+  denied (crash data is sent if a crash occurs). Yap has no separate switch to turn this
+  telemetry off while using the map. Google uses this to run and improve its services, under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. Google describes its latest SDK
+  in its <a href="https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure">Maps SDK data disclosure</a>. On iPhone the map is Apple Maps, run by Apple under <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>. The Android Google Maps telemetry described here does not apply to the iPhone map.</li>
 <li><strong>On your phone</strong>, the app stores your sign-in session, a few settings (such as the map
   distance you chose and how many times you've seen the chat safety tip) and a cache of photos. These are
   removed when you sign out or delete the app.</li>
@@ -179,7 +185,7 @@ policies.</p>
 <tr>
 <td><strong>Supabase</strong></td>
 <td>Database, sign-in, photo storage and live updates</td>
-<td>Everything listed above</td>
+<td>Yap account, profile, location, content and safety records listed above; not Google's independent Maps SDK telemetry</td>
 </tr>
 <tr>
 <td><strong>Resend</strong></td>
@@ -267,7 +273,7 @@ someone's safety.</p>
 </tr>
 <tr>
 <td>What Google Maps collects on Android</td>
-<td>Kept by Google under its own privacy policy</td>
+<td>Kept by Google under its own privacy policy; Yap does not control this retention or receive these SDK telemetry records</td>
 </tr>
 <tr>
 <td>Backups</td>
@@ -297,6 +303,8 @@ say-hi or chat), may still identify you or someone else. Nothing else is kept in
 lists are kept by Apple and Google, separate from Yap. Deleting your Yap account removes your Yap
 data but cannot remove you from those lists automatically. Email <a href="mailto:support@samarxkx.dev">support@samarxkx.dev</a>, or tell us when
 you leave the beta, and we remove your tester invite within 30 days.
+Deleting your Yap account does not delete the independent records collected by Google Maps;
+Google's privacy policy explains its data controls. Yap has no control to delete those SDK records.
 The records of when you signed in are removed within 7 days, for everyone. Copies in backups
 expire within 7 days.</p>
 <p>If you can't use the app, email <a href="mailto:support@samarxkx.dev">support@samarxkx.dev</a> from the address you signed up with

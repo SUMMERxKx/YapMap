@@ -201,9 +201,15 @@ timestamps, disk space, system boot time).
 **Diagnostics and identifiers on iPhone.** These answers hold for iOS only, and only because the
 iOS build has no third-party code that collects diagnostics or device identifiers. The map is
 Apple Maps: `react-native-maps` adds Google Maps on iOS only when its Google pods are installed,
-and Yap does not install them. Apple says developers are not responsible for disclosing data
-Apple itself collects, which covers MapKit, crash reports from people who share analytics with
-developers, and TestFlight feedback. Do not copy these answers to Play, where Google's Maps SDK
+and Yap's config passes only `androidGoogleMapsApiKey`, not `iosGoogleMapsApiKey`.
+The installed plugin adds `react-native-maps/Google` only for an iOS Google key; the podspec's
+default is `Maps` (MapKit), and the app's `MapView` has no Google provider override.
+There is no committed `Podfile.lock`: confirm the production build still excludes `GoogleMaps`
+and `react-native-maps/Google` before submitting these labels. No Android Maps SDK rows belong
+on the iOS label for this configuration. Apple exempts data Apple itself collects, but data
+we receive from Apple services must still be assessed for disclosure; do not extend that
+exemption automatically to crash reports or TestFlight feedback we receive. Assess those
+against Apple's optional-disclosure criteria. Do not copy these answers to Play, where Google's Maps SDK
 collects diagnostics and an identifier (section 4). Recheck both whenever an SDK is added.
 Apple asks for IP addresses to be declared by how they are used, and App Functionality includes
 security and fraud prevention, so the IP-based records sit under Other Data Types above.
@@ -223,40 +229,86 @@ Play Console → Policy and programs → App content → Data safety.
   does not cover it. Supabase and Resend process data for us as service providers, which Google
   does not count as sharing.
 
-None of this data is processed ephemerally. Yap's own data:
+### Version and provider audit (30 November 2026)
 
-| Category | Type | Required or optional | Shared | Purpose |
+- `package.json` and `package-lock.json` resolve **react-native-maps 1.29.11**.
+- That package's `android/build.gradle` requests
+  **`com.google.android.gms:play-services-maps:19.1.0`**, using the
+  `googlePlayServicesMapsVersion` override if present. No override exists in this repo.
+  `app.config.ts` installs the Android Maps key through the package's Expo plugin.
+- Native `android/` and `ios/` projects are generated and ignored. There is no committed Gradle
+  dependency report or native lockfile. **19.1.0 is the configured native dependency, not a
+  verified production artifact resolution**: Gradle can select a newer transitive dependency.
+  In the generated production Android project, run
+  `./gradlew :app:dependencyInsight --dependency play-services-maps --configuration releaseRuntimeClasspath`
+  and retain the selected version with the release evidence. Use the matching variant if the
+  build has flavors. This is a release verification step, not a reason to answer “no collection”.
+- Google's disclosure page describes only its latest SDK, not a versioned guarantee for 19.1.0.
+  The SDK rows below account for the documented collection; compare them with the selected
+  release dependency and its version-specific guidance before submitting or changing SDKs.
+- iOS uses Apple Maps, as audited in section 3; Android SDK telemetry does not apply to iOS.
+
+### Answers by data type
+
+All rows below are **collected: Yes** and **processed ephemerally: No**. Yap retains server
+records, and Google's documented usage measurement/service improvement is not limited to
+servicing a request in memory. Do not claim ephemeral treatment merely because Yap cannot
+read Google's records or because its own records expire quickly.
+
+Enter each Play data type once, combining all uses: “Shared: Yes” wins if any use shares it,
+and “Required” wins if any collection of that type is required. Purposes below apply to
+collection; for shared SDK telemetry, also select Analytics as the sharing purpose. For map-area
+requests in the Precise location row, select App functionality as the sharing purpose.
+
+| Category / type | Source and data | Required or optional | Shared | Collection purposes |
 | --- | --- | --- | --- | --- |
-| Location | Precise location | Optional: only going live, Nearby and the map use it | No | App functionality |
-| Personal info | Name | Required | No | App functionality, Account management |
-| Personal info | Email address | Required | No | Account management |
-| Personal info | User IDs | Required | No | App functionality, Account management |
-| Personal info | Other info (gender, 18+ confirmation) | Required (gender can be "prefer not", the 18+ confirmation cannot be skipped) | No | App functionality |
-| Photos and videos | Photos | Required | No | App functionality |
-| Messages | Other in-app messages | Optional | No | App functionality |
-| App activity | Other user-generated content (intro, interests, notes, events, reports) | Required (intro and interests complete a profile) | No | App functionality, Fraud prevention, security, and compliance |
-| Device or other IDs | Device or other IDs (the IP address: hashed at sign-up and kept 1 day, and in hosting request logs) | Required | No | App functionality, Fraud prevention, security, and compliance |
+| Location / Precise location | Yap: phone position, stored as a roughly 100 m square; event coordinates | Optional: user chooses location features or creates an event | Yes: Google receives the map area, which can reflect the user’s location; expected nearby/event disclosure uses the user-initiated exception | App functionality |
+| Personal info / Name | Yap: profile name | Required for profile | No: expected profile display uses the user-initiated exception | App functionality, Account management |
+| Personal info / Email address | Yap: sign-in, hashed bans and tester invitations | Required for account | No: service providers and expected tester invitations | Account management, Fraud prevention, security, and compliance |
+| Personal info / User IDs | Yap: account ID | Required | No: service providers and expected user interactions | App functionality, Account management |
+| Personal info / Other info | Yap: gender choice and 18+ confirmation | Required: “prefer not” is a gender choice; 18+ cannot be skipped | No: expected profile display uses the user-initiated exception | App functionality |
+| Photos and videos / Photos | Yap: profile photos | Required for profile | No: expected profile display uses the user-initiated exception | App functionality |
+| Messages / Other in-app messages | Yap: direct and event group messages | Optional: user chooses to message | No: expected recipients use the user-initiated exception | App functionality, Fraud prevention, security, and compliance (reported messages) |
+| App activity / Other user-generated content | Yap: intro, interests, notes, event text and reports | Required: intro and interests complete a profile; notes/events/reports are optional | No: expected publication or reporting uses the user-initiated exception | App functionality, Fraud prevention, security, and compliance |
+| App activity / Other actions | Yap: say-hi responses, event memberships, blocks and live-session timing | Optional: user chooses these actions | No: expected interactions and service providers | App functionality, Fraud prevention, security, and compliance |
+| App activity / App interactions | Google Maps: camera interactions including panning/zooming | Required: no SDK telemetry opt-out | Yes: Google | Analytics |
+| App info and performance / Crash logs | Google Maps: SDK crash stack traces and abnormal termination metrics | Required: automatic when a crash occurs; no SDK telemetry opt-out | Yes: Google | Analytics |
+| App info and performance / Diagnostics | Google Maps: device/OS/model, SDK/build and request metadata, including library usage attribution | Required: automatic; no SDK telemetry opt-out | Yes: Google | Analytics |
+| Device or other IDs / Device or other IDs | Yap: IP in hosting logs and hashed at sign-up; Google Maps: IP and pseudonymous SDK identifier | Required: server logging and automatic SDK collection | Yes: Google for SDK data; Yap's hosting provider is a service provider | Analytics (Google usage measurement and Yap troubleshooting), Fraud prevention, security, and compliance (Yap) |
 
-Collected by Google's Maps SDK on Android whenever the map is shown. People cannot turn it off
-in the app, so mark it required:
+**Why the Maps rows are required and shared.** `src/app/(app)/(tabs)/map.tsx` mounts `MapView`
+even when location permission is denied, enables the location dot when available and calls
+`animateToRegion` (the native camera APIs). Collection is conditional on SDK use or a crash,
+but there is no telemetry opt-out while using the map. Skipping the Map tab or denying location
+is not a telemetry control. Google uses the SDK data for its own service improvement, so these
+transfers do not fit processing solely on Yap's instructions. Do not treat the pseudonymous
+SDK identifier as anonymous or as an advertising ID.
 
-| Category | Type | What Google collects | Shared | Purpose |
-| --- | --- | --- | --- | --- |
-| App info and performance | Crash logs | Stack traces and crash metrics | Yes (Google) | Analytics |
-| App info and performance | Diagnostics | Request metadata such as device model, system version and SDK version | Yes (Google) | Analytics |
-| Device or other IDs | Device or other IDs | A pseudonymous Maps SDK identifier, plus the device's IP address | Yes (Google) | Analytics |
-| App activity | App interactions | Map panning and zooming. Google collects these when the app uses the map camera, which `src/app/(app)/(tabs)/map.tsx` does with `animateToRegion` | Yes (Google) | Analytics |
+**Why Yap's other rows say not shared.** This is a Play form classification, not a claim that
+nobody else sees data: profiles, notes, events and messages reach the people described in the
+privacy policy. Those expected, user-initiated transfers and processing by Supabase/Resend
+under Yap's instructions use Play's sharing exceptions. They do not exempt Google's automatic
+SDK telemetry. Reassess if a provider starts using Yap data for its own purposes.
 
-Play has no IP address type, so the IP address goes with Device or other IDs, once in Yap's own
-table for security and fixing problems, and once here for what Google collects. Play asks for
-Approximate location when a location is inferred from an IP address, and Google's page does not
-say the Maps SDK does that, so Approximate location is not declared.
+**IP and location classification.** IP collection is included under Device or other IDs for
+security and SDK usage measurement. Play requires Approximate location when IP is used to
+infer location; neither Yap's security code nor Google's cited SDK disclosure states that use,
+so do not infer an additional Approximate location answer solely from IP transmission.
+The camera viewport/map area can reflect the user's position and goes to the map provider to
+render maps; the SDK telemetry page is not a guarantee that map requests contain no location.
+The matrix conservatively includes those location-reflecting map requests as shared Precise
+location for App functionality, separately from Google's documented telemetry. Do not claim
+that denying location stops the non-location SDK rows.
 
-Source: Google's [Maps SDK for Android data disclosure](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure). It covers only the latest SDK
-version. Yap resolves `com.google.android.gms:play-services-maps` **19.1.0**, the default in
-`react-native-maps` 1.29.11 (`node_modules/react-native-maps/android/build.gradle`), which the app
-does not override. Recheck the page and the release build's dependency tree
-(`./gradlew :app:dependencies` after `npx expo prebuild`) whenever either changes.
+**Deletion.** The in-app account deletion and web request remove Yap's records subject to the
+policy's safety/backups exceptions. They do not promise deletion of Google's independent SDK
+records. Google's privacy policy governs those records; there is no SDK deletion control in Yap.
+
+Sources checked 30 November 2026: Google's
+[Maps SDK disclosure](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure)
+(page updated 9 November 2026) and Play's
+[Data safety definitions and exceptions](https://support.google.com/googleplay/android-developer/answer/10787469).
+Recheck the answers across all versions still distributed on Play, not just the newest build.
 
 Not collected: financial info, health, contacts, calendar, audio, files, web browsing and the
 advertising ID.
