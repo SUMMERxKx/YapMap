@@ -107,7 +107,7 @@ lists every transition with the code that performs it.
     T2 & \code{pending} to \code{accepted} & \code{respond} with \code{accept = true}, called by the recipient \\
     T3 & \code{pending} to \code{declined} & \code{respond} with \code{accept = false}, called by the recipient \\
     T4 & \code{pending} to \code{expired} & \code{expire_stale}, once five minutes have passed or the sender is no longer live; \code{send_request} also expires the sender's own request whose time is up before checking for one already waiting \\
-    T5 & \code{pending} to \code{cancelled} & \code{cancel_request} (the sender withdraws it); \code{go_offline} (the sender goes offline); \code{respond} when the sender accepts someone else's request; \code{block_user} by either person \\
+    T5 & \code{pending} to \code{cancelled} & \code{cancel_request} (the sender withdraws it); \code{go_offline} (the sender goes offline); \code{respond} when the sender accepts someone else's request; \code{block_user} by either person; \code{send_request} for the sender's own request to someone no longer active \\
     T6 & \code{accepted} to \code{cancelled} & \code{end_chat} with outcome \code{cancelled}; \code{cancel_request} when the cancel arrives just after an accept; \code{block_user} by either person; \code{expire_stale} once neither person is live \\
     T7 & \code{accepted} to \code{met} & \code{end_chat} with outcome \code{met} \\
     \bottomrule
