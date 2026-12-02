@@ -452,6 +452,27 @@ the owner's daily review: the queries that list open reports and what the report
 the statements for each outcome, from marking reports reviewed and showing a hidden profile again, through
 removing one message or event, to suspending or deleting the account.
 
+\section{Store review space}
+\label{sec:review-access}
+
+The \code{review_access} migration lets app store reviewers test every feature from anywhere, without
+changing the rules for anyone else. \code{private.review_accounts} enrols four reserved account ids,
+the Apple pair (slots 1 and 2) and the Google Play pair (slots 3 and 4); a check constraint allows no
+other id. Only \code{prepare_review_account(slot)}, executable by \code{service_role} alone, adds a row,
+and it refuses an id that already has an ordinary profile. The migration enrols nobody: the release
+operator runs \code{scripts/seed-review-accounts.mjs}, which takes the passwords from the environment
+(\code{docs/STORE_SUBMISSION.md}, section 6).
+
+\code{review_location()} returns the fixed demonstration point (49.2827, $-$123.1207, in Vancouver) when
+the caller is enrolled and null otherwise; the app uses it, after asking for location permission as for
+everyone, in place of the phone's position and shows a \ui{Store review demonstration} notice.
+\code{set_map_position} and \code{go_green} also replace an enrolled caller's coordinates with that point
+on the server, then run their usual checks unchanged. \code{private.same_review_space(a, b)} is true when
+neither or both users are in the same pair; \code{blocked_between} treats any other pair of users as
+blocked, so nearby lists, requests, event discovery and joining and photo access stay inside each space,
+and \code{private.file_report} refuses a report across spaces (\code{not available}). Ordinary accounts
+keep their real-location checks.
+
 \section{Scheduled housekeeping}
 \label{sec:housekeeping}
 

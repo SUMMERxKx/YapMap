@@ -12,7 +12,7 @@ This is the final project for **COMP 2160 (Section 01), Mobile App Development 1
 
 1. Sign in and set up a short profile.
 2. Press the green button to go live for 30, 60 or 120 minutes, with an optional "How to find me" note.
-3. See other people nearby who are live too. Nobody sees exact locations or distances.
+3. See other people nearby who are live too. Personal location pins and distances are not shown, but being nearby, and meeting details you write, can show you are close.
 4. Say hi to one person. They have 5 minutes to accept or decline.
 5. If they accept, you both see each other's photo and note, and meet in person.
 

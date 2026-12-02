@@ -58,6 +58,7 @@ of \code{resetPassword}, the error is always reported as \code{INVALID_CODE}.
   \code{requestStatus(id)} & select \code{status} of one request & status or null if gone \\
   \code{subscribeIncoming(userId, onRequest, onSubscribed)} & channel \code{incoming-requests} (inserts) & unsubscribe function \\
   \code{myStatus()} & rpc \code{my_status}; records the server clock's offset; signs the waiting request's card & \texttt{\{live, chatId, outgoing\}} \\
+  \code{getReviewLocation()} & rpc \code{review_location} (\cref{sec:review-access}) & \texttt{\{latitude, longitude\}} or null \\
   \midrule
   \multicolumn{3}{@{}l}{\textsf{\textbf{Chats}}} \\
   \code{endChat(id, outcome)} & rpc \code{end_chat} & --- \\

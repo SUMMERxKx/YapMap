@@ -52,6 +52,8 @@ string, which the client parses with \code{Date.parse}.
   \code{leave_event(event_id uuid)} & \code{void} & plpgsql \\
   \code{delete_event(event_id uuid)} & \code{void} & plpgsql \\
   \code{send_event_message(event_id uuid, body text)} & \code{jsonb} & plpgsql; the saved \code{messages} row \\
+  \code{review_location()} & \code{jsonb} & sql, stable, definer; \texttt{\{latitude, longitude\}} for an enrolled review account, otherwise null \\
+  \code{prepare_review_account(slot integer)} & \code{uuid} & plpgsql, definer; \code{service_role} only, run by \code{scripts/seed-review-accounts.mjs}; enrols reserved slot 1 to 4 \\
   \code{before_user_created(event jsonb)} & \code{jsonb} & plpgsql, definer; the Before User Created auth hook, executable only by \code{supabase_auth_admin}; \texttt{\{\}} or \texttt{\{error: \{http\_code, message\}\}} \\
 \end{longtable}
 \endgroup
@@ -70,7 +72,8 @@ string, which the client parses with \code{Date.parse}.
   \endhead
   \bottomrule
   \endfoot
-  \code{private.blocked_between(a uuid, b uuid)} & \code{boolean} & sql, stable, definer; no API role \\
+  \code{private.blocked_between(a uuid, b uuid)} & \code{boolean} & sql, stable, definer; no API role; also true across review spaces \\
+  \code{private.same_review_space(a uuid, b uuid)} & \code{boolean} & sql, stable, definer; no API role \\
   \code{private.person_card(target uuid)} & \code{jsonb} & sql, stable, definer; no API role \\
   \code{private.near_each_other(a uuid, b uuid)} & \code{boolean} & sql, stable, definer; no API role \\
   \code{private.cell_center(lat double precision, lng double precision)} & \code{geography} & sql, immutable, not definer; no API role \\

@@ -75,17 +75,17 @@ export default function GoAvailable() {
   if (location.denied) {
     locationNote = (
       <InfoNote tone="warning" icon="location-outline" title="Location is off.">
-        Yap needs your location only while you're available, to find people in the same place. You can
-        turn it on in Settings.
+        Yap uses your location while the app is open to find people live near you and show nearby events.
+        You can turn it on in Settings.
       </InfoNote>
     );
     mainButton = <Button label="Open Settings" icon="settings-outline" onPress={() => Linking.openSettings()} />;
   } else {
     locationNote = (
-      <InfoNote tone="green" icon="shield-checkmark-outline" title="Your location stays private.">
-        It's only used to find people in this place while you're available. Nobody sees your exact location
-        or distance, but being nearby, and your note, can show you're close. When you stop, only the area of
-        about 100 m you were last in is kept.
+      <InfoNote tone="green" icon="shield-checkmark-outline" title="About your location.">
+        Yap uses your location while the app is open to find people live near you and show nearby events.
+        Personal location pins and distance are not shown. Nearby presence and meeting information you write can
+        reveal that you're close by. When you stop, only the area of about 100 m you were last in is kept.
       </InfoNote>
     );
     mainButton = <Button label={confirmLabel} onPress={confirm} loading={busy} haptic />;

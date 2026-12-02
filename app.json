@@ -130,7 +130,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Yap uses your location while the app is open to find people live near you and show events nearby. Your exact location and distance are never shown, but being nearby, and what you write in a note, can show you are close.",
+          "locationWhenInUsePermission": "Yap uses your location while the app is open to find people live near you and show events nearby. Personal location pins and distance are not shown. Nearby presence and meeting information you write can reveal that you are close by.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,

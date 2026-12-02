@@ -406,6 +406,7 @@ export type Database = {
       leave_event: { Args: { event_id: string }; Returns: undefined };
       my_status: { Args: Record<PropertyKey, never>; Returns: Json };
       nearby: { Args: Record<PropertyKey, never>; Returns: Json[] };
+      prepare_review_account: { Args: { slot: number }; Returns: string };
       report_event: { Args: { details?: string; event_id: string; reason: string }; Returns: undefined };
       report_message: { Args: { details?: string; message_id: string; reason: string }; Returns: undefined };
       report_user: {
@@ -414,6 +415,7 @@ export type Database = {
       };
       request_person: { Args: { request_id: string }; Returns: Json };
       respond: { Args: { accept: boolean; request_id: string }; Returns: undefined };
+      review_location: { Args: Record<PropertyKey, never>; Returns: Json };
       send_chat_message: { Args: { body: string; request_id: string }; Returns: Json };
       send_event_message: { Args: { body: string; event_id: string }; Returns: Json };
       send_request: { Args: { target: string }; Returns: Json };

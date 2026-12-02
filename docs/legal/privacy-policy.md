@@ -14,9 +14,9 @@ The short version: we keep what you put in your profile, the chats and events yo
 in, and your blocks, for as long as you have an account. When you delete your account, all of
 it is deleted. Only safety reports are kept, without your account linked, as described below. We only ever store
 your location as an area of about 100 metres, and keep only the last one, to check that the next
-one is somewhere you could have travelled to. Other Yap users never see your exact location or how far
-away you are, but people live near you can tell that you are close, and a note you write can
-say where you are. We don't sell your data, show ads, or track you across other apps.
+one is somewhere you could have travelled to. Personal location pins and distance are not shown
+to anyone, but nearby presence lets people live near you tell that you are close, and meeting
+information you write can say where you are. We don't sell your data, show ads, or track you across other apps.
 
 Questions or requests: **support@samarxkx.dev**.
 

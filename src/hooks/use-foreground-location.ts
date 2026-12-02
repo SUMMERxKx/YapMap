@@ -1,6 +1,8 @@
 import * as Location from 'expo-location';
 import { useCallback, useState } from 'react';
 
+import { getReviewLocation } from '@/data/api';
+
 type Result =
   | { ok: true; latitude: number | null; longitude: number | null; accuracy: number | null }
   | { ok: false; reason: 'denied' };
@@ -31,6 +33,8 @@ export function useForegroundLocation() {
       return { ok: false, reason: 'denied' };
     }
     setDenied(false);
+    const review = await getReviewLocation().catch(() => null);
+    if (review) return { ok: true, ...review, accuracy: 0 };
     const currentPosition = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FIX_TIMEOUT_MS));
     // Whichever finishes first wins: the position, or null when the timeout runs out.

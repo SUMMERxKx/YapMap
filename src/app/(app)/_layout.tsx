@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
+import { ReviewNotice } from '@/components/live/review-notice';
 import { NearbyToast } from '@/components/live/nearby-toast';
 import { useNearbyPolling } from '@/hooks/use-nearby';
 import { useNearbyAlerts } from '@/hooks/use-nearby-alerts';
@@ -119,6 +120,7 @@ export default function AppLayout() {
         <Stack.Screen name="password" />
         <Stack.Screen name="delete-account" />
       </Stack>
+      <ReviewNotice />
       <NearbyToast />
       {live && <KeepScreenOn />}
     </View>

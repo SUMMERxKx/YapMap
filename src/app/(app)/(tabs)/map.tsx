@@ -11,6 +11,7 @@ import { AppText } from '@/components/ui/app-text';
 import { EventIcon } from '@/components/events/event-icon';
 import { Button, IconButton } from '@/components/ui/button';
 import { Mascot } from '@/components/mascot/mascot';
+import { getReviewLocation } from '@/data/api';
 import { EVENT_RADIUS_KM } from '@/data/constants';
 import { FIX_TIMEOUT_MS } from '@/hooks/use-foreground-location';
 import { errorMessage } from '@/lib/error-message';
@@ -44,7 +45,7 @@ type LocationState =
 
 // lastKnown: whatever position the phone last knew, however old, when it has no recent one.
 type FindResult =
-  | { status: 'found'; latitude: number; longitude: number }
+  | { status: 'found'; latitude: number; longitude: number; review?: boolean }
   | { status: 'denied'; askAgain: boolean }
   | { status: 'unavailable'; lastKnown?: { latitude: number; longitude: number } };
 
@@ -69,6 +70,8 @@ async function findUser(): Promise<FindResult> {
   if (permission.status !== 'granted') {
     return { status: 'denied', askAgain: permission.canAskAgain };
   }
+  const review = await getReviewLocation().catch(() => null);
+  if (review) return { status: 'found', ...review, review: true };
 
   const recent = await Location.getLastKnownPositionAsync({ maxAge: RECENT_POSITION_MS }).catch(() => null);
   if (recent) {
@@ -108,6 +111,7 @@ export default function EventsMap() {
   const radiusKm = useStore((state) => state.eventRadiusKm);
   const navigation = useNavigation<BottomTabNavigationProp<{ map: undefined }>>();
   const map = useRef<MapView>(null);
+  const [reviewSpace, setReviewSpace] = useState(false);
   const [region, setRegion] = useState<Region>(DEFAULT_REGION);
   const [location, setLocation] = useState<LocationState>({ status: 'checking' });
   // Where events are loaded around: the user once found.
@@ -142,6 +146,7 @@ export default function EventsMap() {
   const showResult = useCallback(
     (result: FindResult) => {
       wasDenied.current = result.status === 'denied';
+      setReviewSpace(result.status === 'found' && result.review === true);
       if (result.status === 'found') {
         const here = { ...DEFAULT_REGION, latitude: result.latitude, longitude: result.longitude };
         setLocation({ status: 'found' });
@@ -306,7 +311,7 @@ export default function EventsMap() {
         ref={map}
         style={StyleSheet.absoluteFill}
         initialRegion={DEFAULT_REGION}
-        showsUserLocation={location.status === 'found'}
+        showsUserLocation={location.status === 'found' && !reviewSpace}
         onMapReady={onMapReady}
         onRegionChangeComplete={setRegion}
         onLongPress={(event) => {
