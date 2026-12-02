@@ -364,7 +364,7 @@ mistake never breaks the other's:
 
 ### Prepare the stable accounts (release operator)
 
-1. Apply `20261130100000_review_access.sql` to the **same backend the submitted build uses**.
+1. Apply `20261202000000_review_access.sql` to the **same backend the submitted build uses**.
    Deploy the migration before this app version. It creates no credentials and enrols nobody.
 2. In a trusted local shell, supply `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and
    `YAP_REVIEW_PASSWORD_1` to `YAP_REVIEW_PASSWORD_4` through your secret manager/environment.
