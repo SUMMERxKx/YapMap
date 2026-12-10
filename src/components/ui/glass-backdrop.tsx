@@ -7,11 +7,6 @@ import { useTheme } from '@/theme';
 // whose opacities add up towards the centre, which reads as a soft frosted gradient.
 // Purely cosmetic, so it never takes touches and is hidden from screen readers.
 
-type Props = {
-  /** Which colour family the glows lean on. `live` is the red used while you're live. */
-  tint?: 'green' | 'live';
-};
-
 const RINGS = [1, 0.82, 0.64, 0.46, 0.3];
 
 function Glow({ color, size, opacity, style }: { color: string; size: number; opacity: number; style: ViewStyle }) {
@@ -37,12 +32,9 @@ function Glow({ color, size, opacity, style }: { color: string; size: number; op
   );
 }
 
-export function GlassBackdrop({ tint = 'green' }: Props) {
+export function GlassBackdrop() {
   const { scheme, colors } = useTheme();
-  let accent = colors.green;
-  if (tint === 'live') {
-    accent = colors.destructive;
-  }
+  const accent = colors.green;
 
   // Amber, the café counterpart to the green.
   let warm = '#F59E0B';

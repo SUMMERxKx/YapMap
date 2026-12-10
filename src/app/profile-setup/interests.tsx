@@ -34,7 +34,11 @@ export default function InterestsStep() {
       subtitle={`Pick ${INTEREST_RANGE.min} to ${INTEREST_RANGE.max}, so people have something to talk about.`}
       canContinue={picked.length >= INTEREST_RANGE.min}
       onNext={() => router.push('/profile-setup/photo')}>
-      <AppText variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
+      <AppText
+        variant="caption"
+        color="textSecondary"
+        accessibilityLiveRegion="polite"
+        style={{ fontVariant: ['tabular-nums'] }}>
         {picked.length}/{INTEREST_RANGE.max} picked
       </AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
