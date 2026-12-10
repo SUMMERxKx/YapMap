@@ -40,7 +40,7 @@ string, which the client parses with \code{Date.parse}.
   \code{send_chat_message(request_id uuid, body text)} & \code{jsonb} & plpgsql; the saved \code{messages} row \\
   \code{my_status()} & \code{jsonb} & sql, stable; \texttt{\{now, live: \{note, startedAt, expiresAt\} | null, chatId, outgoing: \{id, expiresAt, to\} | null\}} \\
   \code{block_user(target uuid)} & \code{void} & plpgsql \\
-  \code{blocked_list()} & \code{setof jsonb} & sql, stable; \texttt{\{id, firstName, lastInitial\}} \\
+  \code{blocked_list()} & \code{setof jsonb} & sql, stable; \texttt{\{id, firstName, lastName, lastInitial\}} \\
   \code{report_user(target uuid, reason text, details text default '', request_id uuid default null)} & \code{void} & plpgsql \\
   \code{report_message(message_id uuid, reason text, details text default '')} & \code{void} & plpgsql \\
   \code{report_event(event_id uuid, reason text, details text default '')} & \code{void} & plpgsql \\
@@ -115,14 +115,14 @@ platform function \code{public.rls_auto_enable()} has \code{EXECUTE} revoked fro
 \section{JSON shapes}
 
 \begin{description}
-  \item[Person card] \texttt{id}, \texttt{firstName}, \texttt{lastInitial} (upper case), \texttt{gender}
+  \item[Person card] \texttt{id}, \texttt{firstName}, \texttt{lastName} (null when none), \texttt{lastInitial} (upper case, kept for older app builds), \texttt{gender}
     (null unless shown and not \code{prefer-not}), \texttt{intro}, \texttt{interests},
     \texttt{photoPath}, \texttt{photoPaths}, \texttt{note} (empty when not live), \texttt{verified} (ignored by the app).
   \item[Event card] \texttt{id}, \texttt{emoji}, \texttt{title}, \texttt{description}, \texttt{latitude},
     \texttt{longitude}, \texttt{startsAt}, \texttt{host} (\texttt{id}, \texttt{firstName},
-    \texttt{lastInitial}, \texttt{photoPath}, null unless the viewer is a member), \texttt{memberCount},
+    \texttt{lastName}, \texttt{lastInitial}, \texttt{photoPath}, null unless the viewer is a member), \texttt{memberCount},
     \texttt{joined} (whether the viewer is a member).
   \item[Message row] \texttt{id}, \texttt{request\_id}, \texttt{event\_id}, \texttt{sender},
-    \texttt{sender\_name} (first name, space, last initial, full stop), \texttt{body},
+    \texttt{sender\_name} (first name, then a space and the last name when there is one), \texttt{body},
     \texttt{created\_at} (an ISO~8601 string, not milliseconds).
 \end{description}

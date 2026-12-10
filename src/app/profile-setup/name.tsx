@@ -52,7 +52,7 @@ export default function NameStep() {
         onSubmitEditing={next}
       />
       <AppText variant="caption" color="textSecondary">
-        People nearby see your first name, plus your last initial if you add a last name.
+        People nearby see your first name, plus your last name if you add one.
       </AppText>
     </SetupStep>
   );

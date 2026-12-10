@@ -121,7 +121,7 @@ than \code{accepted} as \ui{Not this time} (\cref{sec:flow-sayhi}).
 
 \code{messages} holds the messages of both kinds of chat. A check constraint requires exactly one parent:
 \code{request_id} for a one-to-one chat or \code{event_id} for an event's group chat. The body is 1 to
-1000 characters. \code{sender_name} stores the sender's display name (first name and last initial) at the
+1000 characters. \code{sender_name} stores the sender's display name (first and last name) at the
 time of sending, because a message delivered over Realtime must be renderable on its own: the recipient
 cannot read the sender's profile row to look the name up.
 
@@ -268,14 +268,14 @@ The client does not mirror the tables. It works with a small set of shapes defin
 \label{sec:person-card}
 
 A \term{person card} is the only form in which one user's profile reaches another user. The helper
-\code{private.person_card(target)} builds it as JSON with these fields: ID, first name, last initial,
+\code{private.person_card(target)} builds it as JSON with these fields: ID, first name, last name, last initial (kept for older app builds),
 gender (only if the owner chose to show it and did not choose \code{prefer-not}), introduction,
 interests, the storage paths of the profile picture and other photos, the live note, and the
-\code{verified} flag, which the app ignores. It contains no last name, no location and no distance, and the helper returns nothing for a profile
+\code{verified} flag, which the app ignores. It contains no location and no distance, and the helper returns nothing for a profile
 that is not active (hidden or suspended). Every function that returns
 a full profile (\code{nearby}, \code{request_person}, \code{my_status}) returns person cards, so this helper
 is the single definition of what a profile reveals. Two places return less: \code{blocked_list} returns
-only ID, first name and last initial, and an event card's host adds only the profile picture's path to
+only ID, first name, last name and last initial, and an event card's host adds only the profile picture's path to
 those, and only for the people who joined the event.
 
 \subsection{Event categories}

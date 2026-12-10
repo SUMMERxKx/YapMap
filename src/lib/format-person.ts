@@ -5,11 +5,14 @@ import type { Gender, NearbyPerson, Profile } from '@/data/types';
 
 type NameParts = { firstName: string; lastInitial?: string | null; lastName?: string | null };
 
-/** How other people see a name: first name and optional last initial, e.g. "Sam K." */
+/**
+ * How other people see a name: first and last name, e.g. "Sam Khanna", or only the first name
+ * when there is no last name. Falls back to the last initial from servers that only send that.
+ */
 export function displayName(person: NameParts) {
-  const initial = person.lastInitial ?? person.lastName?.trim().charAt(0) ?? '';
-  if (initial === '') return person.firstName;
-  return `${person.firstName} ${initial.toUpperCase()}.`;
+  const last = person.lastName?.trim() || person.lastInitial?.trim() || '';
+  if (last === '') return person.firstName;
+  return `${person.firstName} ${last}`;
 }
 
 /** The label to show for a gender, or null when it should stay hidden. */
@@ -29,6 +32,7 @@ export function asSeenByOthers(profile: Profile, note: string): NearbyPerson {
   return {
     id: profile.id,
     firstName: profile.firstName,
+    lastName: profile.lastName.trim(),
     lastInitial: profile.lastName.trim().charAt(0),
     gender,
     intro: profile.intro,
