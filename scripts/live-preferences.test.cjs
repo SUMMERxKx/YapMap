@@ -107,6 +107,7 @@ function storeHarness() {
     '@/data/constants': constants,
     '@/lib/clean-text': loadTypeScript('src/lib/clean-text.ts'),
     '@/lib/error-message': loadTypeScript('src/lib/error-message.ts'),
+    '@/lib/format-person': loadTypeScript('src/lib/format-person.ts', { '@/data/constants': constants }),
     '@/state/saved-prefs': storage.prefs,
   });
   return { ...storage, store, calls, noteCalls, read: () => store.useStore((state) => state) };
