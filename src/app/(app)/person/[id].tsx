@@ -1,4 +1,4 @@
-// A nearby person's profile sheet, with Say hi and the safety menu.
+// A scrollable profile story, with Say hi and the safety menu.
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
@@ -6,7 +6,7 @@ import { Alert } from 'react-native';
 import { Button, IconButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { InfoNote } from '@/components/ui/info-note';
-import { PersonDetails, PersonDetailsSkeleton } from '@/components/profile/person-details';
+import { PersonProfile, PersonProfileSkeleton } from '@/components/profile/person-profile';
 import { SafetyMenu } from '@/components/safety/safety-menu';
 import { Screen } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
@@ -34,9 +34,9 @@ export default function PersonSheet() {
     // Still loading the first nearby list: placeholders in the shape of the profile.
     if (live && nearby === null) {
       return (
-        <Screen surface="surface" edges={['bottom']}>
+        <Screen scroll edges={['bottom']}>
           <TopBar leading={close} />
-          <PersonDetailsSkeleton />
+          <PersonProfileSkeleton />
         </Screen>
       );
     }
@@ -66,7 +66,9 @@ export default function PersonSheet() {
   const alreadyWaiting = outgoing?.status === 'pending';
   let action;
   if (chatPartner?.id === person.id) {
-    action = <InfoNote icon="chatbubbles-outline">{`You're already chatting with ${person.firstName}.`}</InfoNote>;
+    action = (
+      <InfoNote icon="chatbubbles-outline">{`You're already chatting with ${person.firstName}.`}</InfoNote>
+    );
   } else if (chat && chat.status === 'active') {
     action = (
       <InfoNote icon="chatbubbles-outline">
@@ -97,13 +99,15 @@ export default function PersonSheet() {
   }
 
   return (
-    <Screen scroll surface="surface" edges={['bottom']} footer={action}>
+    <Screen scroll edges={['bottom']} footer={action}>
       <TopBar
         leading={close}
-        trailing={<SafetyMenu userId={person.id} firstName={displayName(person)} onBlocked={() => router.back()} />}
+        trailing={
+          <SafetyMenu userId={person.id} firstName={displayName(person)} onBlocked={() => router.back()} />
+        }
       />
 
-      <PersonDetails person={person} />
+      <PersonProfile person={person} />
     </Screen>
   );
 }

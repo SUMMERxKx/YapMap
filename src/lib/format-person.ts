@@ -29,7 +29,7 @@ export function asSeenByOthers(profile: Profile, note: string): NearbyPerson {
   return {
     id: profile.id,
     firstName: profile.firstName,
-    lastInitial: profile.lastName.trim().charAt(0),
+    lastInitial: profile.lastName?.trim().charAt(0) ?? '',
     gender,
     intro: profile.intro,
     interests: profile.interests,
