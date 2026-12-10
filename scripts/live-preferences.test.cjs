@@ -84,6 +84,7 @@ test('a failed write rejects so the preferences screen can keep the form open fo
 function storeHarness() {
   const storage = storageHarness();
   const calls = [];
+  const noteCalls = [];
   const api = {
     signInWithPassword: async () => 'signed-in',
     getSessionUser: async () => ({ id: 'alice', email: 'alice@example.com' }),
@@ -91,6 +92,10 @@ function storeHarness() {
     goGreen: async (args) => {
       calls.push(args);
       return { startedAt: 1000, expiresAt: 1000 + args.minutes * 60000 };
+    },
+    updateNote: async (note) => {
+      noteCalls.push(note);
+      if (/blocked/i.test(note)) throw new Error('That note includes words Yap does not allow.');
     },
   };
   const store = loadTypeScript('src/state/store.ts', {
@@ -104,22 +109,47 @@ function storeHarness() {
     '@/lib/error-message': loadTypeScript('src/lib/error-message.ts'),
     '@/state/saved-prefs': storage.prefs,
   });
-  return { ...storage, store, calls, read: () => store.useStore((state) => state) };
+  return { ...storage, store, calls, noteCalls, read: () => store.useStore((state) => state) };
 }
 
-test('saving preferences never starts a session or changes an active session; the next session uses them', async () => {
-  const { store, read, calls, prefs } = storeHarness();
+test('saving preferences never starts a session; the next session uses them', async () => {
+  const { store, read, calls, noteCalls, prefs } = storeHarness();
   await store.signInWithPassword('alice@example.com', 'password');
   assert.deepEqual(read().livePreferences, { minutes: 60, note: '' });
+  await store.saveLivePreferences({ minutes: 30, note: '  Meet\nfor coffee  ' });
+  assert.equal(read().availability, null);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(noteCalls, []);
+  assert.deepEqual((await prefs.loadPrefs('alice')).livePreferences, { minutes: 30, note: 'Meet for coffee' });
   const position = { latitude: 49.28, longitude: -123.12, accuracy: 5 };
   await store.goGreen({ ...read().livePreferences, ...position });
-  const active = read().availability;
+  assert.deepEqual(calls[0], { minutes: 30, note: 'Meet for coffee', ...position });
+});
+
+test('saving while live sends the new note to the active session but keeps its duration', async () => {
+  const { store, read, calls, noteCalls, prefs } = storeHarness();
+  await store.signInWithPassword('alice@example.com', 'password');
+  const position = { latitude: 49.28, longitude: -123.12, accuracy: 5 };
+  await store.goGreen({ minutes: 60, note: 'Library', ...position });
+  const before = read().availability;
   await store.saveLivePreferences({ minutes: 30, note: '  Meet\nfor coffee  ' });
-  assert.strictEqual(read().availability, active);
+  assert.deepEqual(noteCalls, ['Meet for coffee']);
   assert.equal(calls.length, 1);
+  assert.deepEqual(read().availability, { ...before, note: 'Meet for coffee' });
   assert.deepEqual((await prefs.loadPrefs('alice')).livePreferences, { minutes: 30, note: 'Meet for coffee' });
-  await store.goGreen({ ...read().livePreferences, ...position });
-  assert.deepEqual(calls[1], { minutes: 30, note: 'Meet for coffee', ...position });
+  await store.saveLivePreferences({ minutes: 120, note: 'Meet for coffee' });
+  assert.deepEqual(noteCalls, ['Meet for coffee']);
+});
+
+test('a note the server refuses while live is not saved and the active note stays', async () => {
+  const { store, read, noteCalls, prefs } = storeHarness();
+  await store.signInWithPassword('alice@example.com', 'password');
+  await store.goGreen({ minutes: 60, note: 'Library', latitude: 49.28, longitude: -123.12, accuracy: 5 });
+  await assert.rejects(store.saveLivePreferences({ minutes: 30, note: 'blocked word' }), /does not allow/);
+  assert.deepEqual(noteCalls, ['blocked word']);
+  assert.equal(read().availability.note, 'Library');
+  assert.deepEqual(read().livePreferences, { minutes: 60, note: '' });
+  assert.deepEqual((await prefs.loadPrefs('alice')).livePreferences, { minutes: 60, note: '' });
 });
 
 test('failed preference saves keep the previous values in the app and on disk', async () => {

@@ -12,6 +12,7 @@ import { saveLivePreferences, useStore } from '@/state/store';
 
 export default function LivePreferencesScreen() {
   const saved = useStore((state) => state.livePreferences);
+  const live = useStore((state) => state.availability !== null);
   const [preferences, setPreferences] = useState(saved);
 
   const save = async () => {
@@ -28,7 +29,11 @@ export default function LivePreferencesScreen() {
       <TopBar leading={<IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />} />
       <ScreenHeader
         title="Live preferences"
-        subtitle="Choose your duration and note for your next live session. You can change these any time in Settings."
+        subtitle={
+          live
+            ? 'Your note updates your current live session right away. Duration applies to your next live session.'
+            : 'Choose your duration and note for your next live session. You can change these any time in Settings.'
+        }
       />
       <LivePreferencesFields value={preferences} onChange={setPreferences} />
     </Screen>

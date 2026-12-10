@@ -921,6 +921,9 @@ export async function saveLivePreferences(preferences: LivePreferences) {
   const myId = state.myId;
   if (!myId) throw new Error('Sign in to save your preferences.');
   const livePreferences = { ...preferences, note: cleanLine(preferences.note) };
+  if (state.availability && state.availability.note !== livePreferences.note) {
+    await updateNote(livePreferences.note);
+  }
   await savePrefs(myId, {
     safetyTipViews: state.safetyTipViews,
     eventRadiusKm: state.eventRadiusKm,

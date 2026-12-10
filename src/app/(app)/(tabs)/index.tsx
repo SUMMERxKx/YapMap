@@ -46,7 +46,10 @@ export default function GoLive() {
         accuracy: result.accuracy,
       });
     } catch (error) {
-      Alert.alert('Could not go live', errorMessage(error, 'Try again.'));
+      Alert.alert('Could not go live', errorMessage(error, 'Try again.'), [
+        { text: 'OK', style: 'cancel' },
+        { text: 'Edit live preferences', onPress: () => router.push('/live-preferences') },
+      ]);
     }
   };
 
