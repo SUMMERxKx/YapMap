@@ -1,13 +1,17 @@
 // Small things to remember on this phone between launches, per account: how many times
-// the chat safety tip has been shown, and how far around you the map looks for events.
+// the chat safety tip has been shown, the events radius, and live session preferences.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { EVENT_RADIUS_KM } from '@/data/constants';
+import { EVENT_RADIUS_KM, LIMITS } from '@/data/constants';
+import type { Availability } from '@/data/types';
 
-export type SavedPrefs = { safetyTipViews: number; eventRadiusKm: number };
+export type LivePreferences = Pick<Availability, 'minutes' | 'note'>;
+export const DEFAULT_LIVE_PREFERENCES: LivePreferences = { minutes: 60, note: '' };
 
-const DEFAULT_PREFS: SavedPrefs = { safetyTipViews: 0, eventRadiusKm: EVENT_RADIUS_KM.default };
+export type SavedPrefs = { safetyTipViews: number; eventRadiusKm: number; livePreferences: LivePreferences };
+
+const DEFAULT_PREFS: SavedPrefs = { safetyTipViews: 0, eventRadiusKm: EVENT_RADIUS_KM.default, livePreferences: DEFAULT_LIVE_PREFERENCES };
 
 function storageKey(userId: string) {
   return `yap.prefs.${userId}`;
@@ -27,15 +31,21 @@ export async function loadPrefs(userId: string): Promise<SavedPrefs> {
     if (typeof parsed.eventRadiusKm === 'number') {
       eventRadiusKm = clampRadiusKm(parsed.eventRadiusKm);
     }
-    return { safetyTipViews, eventRadiusKm };
+    const live = parsed.livePreferences;
+    const minutes = live?.minutes;
+    const livePreferences: LivePreferences = {
+      minutes: minutes === 30 || minutes === 60 || minutes === 120 ? minutes : 60,
+      note: typeof live?.note === 'string' ? live.note.slice(0, LIMITS.note) : '',
+    };
+    return { safetyTipViews, eventRadiusKm, livePreferences };
   } catch {
     return DEFAULT_PREFS;
   }
 }
 
-/** Saves in the background; losing a write only means a tip shows once more. */
+/** Returns the write so preference screens can report a storage failure. */
 export function savePrefs(userId: string, prefs: SavedPrefs) {
-  AsyncStorage.setItem(storageKey(userId), JSON.stringify(prefs)).catch(() => {});
+  return AsyncStorage.setItem(storageKey(userId), JSON.stringify(prefs));
 }
 
 /** Forgets what was saved for this account (when the account is deleted). */

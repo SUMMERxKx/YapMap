@@ -53,10 +53,8 @@ export default function Chat() {
   };
 
   let endLabel = 'End';
-  let partnerLine = 'Your yap partner — go say hi';
   if (ended) {
     endLabel = 'Close';
-    partnerLine = 'This chat has ended';
   }
 
   const dismissTip = () => {
@@ -109,9 +107,6 @@ export default function Chat() {
           <View style={styles.flex}>
             <AppText variant="bodyStrong" numberOfLines={1}>
               {displayName(other)}
-            </AppText>
-            <AppText variant="caption" color="greenText" numberOfLines={1}>
-              {partnerLine}
             </AppText>
           </View>
         </Pressable>

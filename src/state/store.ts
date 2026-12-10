@@ -27,11 +27,7 @@ import type {
 import { cleanLine, cleanLines } from '@/lib/clean-text';
 import { errorMessage } from '@/lib/error-message';
 import { displayName } from '@/lib/format-person';
-import { clampRadiusKm, forgetPrefs, loadPrefs, savePrefs } from '@/state/saved-prefs';
-
-export type NearbyAlert =
-  | { id: string; kind: 'summary'; count: number }
-  | { id: string; kind: 'person'; person: NearbyPerson };
+import { clampRadiusKm, DEFAULT_LIVE_PREFERENCES, forgetPrefs, loadPrefs, savePrefs, type LivePreferences } from '@/state/saved-prefs';
 
 type State = {
   booted: boolean; // the stored session and profile have been loaded
@@ -54,7 +50,7 @@ type State = {
   safetyTipViews: number;
   tutorialDue: boolean; // a brand-new account: show how the app works once
   eventRadiusKm: number; // how far around you the map looks for events
-  nearbyAlert: NearbyAlert | null;
+  livePreferences: LivePreferences;
   events: MapEvent[];
   eventsRadiusKm: number | null; // the distance the shown events were loaded for; null until the first answer
 };
@@ -80,7 +76,7 @@ const initialState: State = {
   safetyTipViews: 0,
   tutorialDue: false,
   eventRadiusKm: EVENT_RADIUS_KM.default,
-  nearbyAlert: null,
+  livePreferences: DEFAULT_LIVE_PREFERENCES,
   events: [],
   eventsRadiusKm: null,
 };
@@ -245,6 +241,7 @@ async function refreshAfterAuth() {
     loadFailed: false,
     safetyTipViews: prefs.safetyTipViews,
     eventRadiusKm: prefs.eventRadiusKm,
+    livePreferences: prefs.livePreferences,
   });
   // The layout sends them to profile setup; saveProfile starts listening once it's saved.
   if (!profile) return;
@@ -615,7 +612,6 @@ function clearLiveState(expired: boolean) {
     outgoing: null,
     nearby: null,
     nearbyFailed: false,
-    nearbyAlert: null,
     availabilityExpired: expired,
   });
 }
@@ -658,7 +654,7 @@ let nearbyRefreshes = 0;
 
 /**
  * Reloads who's live near me. One shared list: the Nearby tab, the person sheet and the
- * "someone is near you" prompts all read `state.nearby`.
+ * tab indicator all read `state.nearby`.
  */
 export async function refreshNearby() {
   if (!state.availability) return;
@@ -911,14 +907,6 @@ export async function endChat(outcome: 'met' | 'cancelled') {
   }
 }
 
-export function showNearbyAlert(alert: NearbyAlert) {
-  set({ nearbyAlert: alert });
-}
-
-export function dismissNearbyAlert() {
-  set({ nearbyAlert: null });
-}
-
 export function markTutorialSeen() {
   set({ tutorialDue: false });
 }
@@ -928,10 +916,30 @@ export function markSafetyTipSeen() {
   rememberPrefs();
 }
 
-/** Keeps the safety-tip progress and the events distance for this account across launches. */
+/** Saves defaults for future sessions; an active session takes the new note but keeps its duration. */
+export async function saveLivePreferences(preferences: LivePreferences) {
+  const myId = state.myId;
+  if (!myId) throw new Error('Sign in to save your preferences.');
+  const livePreferences = { ...preferences, note: cleanLine(preferences.note) };
+  if (state.availability && state.availability.note !== livePreferences.note) {
+    await updateNote(livePreferences.note);
+  }
+  await savePrefs(myId, {
+    safetyTipViews: state.safetyTipViews,
+    eventRadiusKm: state.eventRadiusKm,
+    livePreferences,
+  });
+  if (state.myId === myId) set({ livePreferences });
+}
+
+/** Keeps this account's device preferences across launches. */
 function rememberPrefs() {
   if (!state.myId) return;
-  savePrefs(state.myId, { safetyTipViews: state.safetyTipViews, eventRadiusKm: state.eventRadiusKm });
+  void savePrefs(state.myId, {
+    safetyTipViews: state.safetyTipViews,
+    eventRadiusKm: state.eventRadiusKm,
+    livePreferences: state.livePreferences,
+  }).catch(() => {});
 }
 
 // ---------------------------------------------------------------- safety

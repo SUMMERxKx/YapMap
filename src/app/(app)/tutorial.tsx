@@ -22,7 +22,7 @@ const PAGES: Page[] = [
   {
     key: 'yap',
     title: 'Tap YAP to go live',
-    body: 'Choose how long, add a note if you like. Your button turns red while you’re live.',
+    body: 'Your saved live preferences set the duration and optional note. Change them in Settings. Your button turns red while you’re live.',
   },
   {
     key: 'nearby',

@@ -340,7 +340,7 @@ advertising ID.
   **Health:** No.
 - **Permissions:** location is foreground only (no background location declaration). The iOS
   purpose text is the `expo-location` string in `app.json`, inherited by `app.config.ts`. Android
-  supplies its own system permission text; the app's location explanation in the Go live sheet
+  supplies its own system permission text; the app's location explanation in Live preferences
   says the same: no personal location pins or distance are shown, while nearby presence and
   user-written meeting information can reveal that someone is close by. Photos
   come through the system photo picker, so there are no photo or video permissions to declare.
@@ -414,8 +414,8 @@ Review Four (B).
 1. Sign in as the first account of your store's pair in instance A and the second in instance
    B, using the supplied passwords. Both open with complete demonstration profiles. Confirm the
    **Store review demonstration** notice. Do not change the supplied accounts' passwords.
-2. On **each** instance tap the YAP button, select 60 minutes, optionally write a demonstration
-   meeting note, then **Go live**. Allow location when the system asks. Open **Nearby**; each
+2. On **each** instance optionally set a demonstration meeting note and duration in
+   **Profile → Settings → Live preferences**, then tap YAP to go live. Allow location when the system asks. Open **Nearby**; each
    sees the other despite being physically apart. Pull to refresh if needed. Sessions expire
    normally; go live again if they expire.
 3. On A open **Review Two D.**, inspect the profile/photos and **Say hi**. On B accept the
@@ -456,7 +456,7 @@ this into **Notes**, replacing the single password marker with the value of
 > accounts then use a virtual place in Vancouver (49.2827, -123.1207) instead of the phone's
 > position, isolated from real users. Only their location input is substituted; all normal
 > safety, consent, expiry, moderation and rate limits apply.
-> On both instances tap YAP → 60 minutes → Go live, then Nearby. On the first, open Review Two
+> On both instances tap YAP to go live, then Nearby. On the first, open Review Two
 > D. → Say hi; accept on the second and exchange chat messages. End → We met simulates a
 > meeting. On the first, open Map and create an event at its initial Vancouver centre; on the
 > second reopen Map, open its pin, Join and exchange group messages. Leave/delete the event
@@ -475,7 +475,7 @@ Use `review3@samarxkx.dev` / `review4@samarxkx.dev` in the username fields and t
 Google the Apple pair. Indicate that no other sign-in information is required. Paste this into
 each instruction's additional access instructions field (all access details are in English):
 
-> Two app instances, anywhere; no OTP or payment. Allow location when asked; labelled demo accounts then use virtual Vancouver, isolated from real users; normal safety rules apply. Do not change passwords. Both: YAP → Go live → Nearby. A: Review Four → Say hi. B: accept; chat. A: Map → create event at centre. B: reopen Map → pin → Join; group chat. Menus: Report/Block. Settings: Blocked people → unblock. Delete account: sign up your own fresh account and delete it, not these. Help: support@samarxkx.dev.
+> Two app instances, anywhere; no OTP or payment. Allow location when asked; labelled demo accounts then use virtual Vancouver, isolated from real users; normal safety rules apply. Do not change passwords. Both: YAP → Nearby. A: Review Four → Say hi. B: accept; chat. A: Map → create event at centre. B: reopen Map → pin → Join; group chat. Menus: Report/Block. Settings: Blocked people → unblock. Delete account: sign up your own fresh account and delete it, not these. Help: support@samarxkx.dev.
 
 ## 7. Account deletion
 

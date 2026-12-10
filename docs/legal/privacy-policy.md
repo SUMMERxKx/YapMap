@@ -129,8 +129,10 @@ change a few times in 10 minutes, and it is never shown to anyone.
   telemetry off while using the map. Google uses this to run and improve its services, under [Google's privacy policy](https://policies.google.com/privacy). Google describes its latest SDK
   in its [Maps SDK data disclosure](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure). On iPhone the map is Apple Maps, run by Apple under [Apple's privacy policy](https://www.apple.com/legal/privacy/). The Android Google Maps telemetry described here does not apply to the iPhone map.
 - **On your phone**, the app stores your sign-in session, a few settings (such as the map
-  distance you chose and how many times you've seen the chat safety tip) and a cache of photos. These are
-  removed when you sign out or delete the app.
+  distance you chose, your live duration and optional note, and how many times you've seen the
+  chat safety tip) and a cache of photos. Signing out removes the session and photo cache.
+  Per-account settings stay on this device until you change them, delete that account on this
+  device, or clear app storage.
 
 ### What we don't collect
 
@@ -176,7 +178,8 @@ someone's safety.
 
 | Data | Kept until |
 | --- | --- |
-| Live area and note | You get off, or your time runs out (deleted within a minute) |
+| Server live area and note | You get off, or your time runs out (deleted within a minute) |
+| Live duration and optional note saved on this device | You change or clear them in Live preferences, delete your account on this device, or clear app storage |
 | Last known area (from the map or going live) | Until a newer one replaces it, or you delete your account; the map uses it for 2 hours |
 | Location-change times | 10 minutes |
 | Hashed IP addresses of sign-ups | 1 day |

@@ -42,6 +42,7 @@ export default function Settings() {
 
       <SettingsSection title="ACCOUNT">
         <ListGroup>
+          <ListRow label="Live preferences" onPress={() => router.push('/live-preferences')} />
           <ListRow label="Change password" onPress={() => router.push('/password')} />
           <ListRow label="Blocked people" detail={blockedDetail} onPress={() => router.push('/blocked')} />
           <ListRow label="Notification settings" trailing="external" onPress={() => Linking.openSettings()} last />

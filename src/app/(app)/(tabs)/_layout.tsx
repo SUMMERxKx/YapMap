@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { Tabs } from 'expo-router/js-tabs';
-import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { AccessibilityInfo, Animated, useAnimatedValue, type ColorValue } from 'react-native';
+
+import { useStore } from '@/state/store';
 
 import { useTheme } from '@/theme';
 
@@ -23,6 +25,53 @@ function TabIcon({ focused, color, size, filled, outline }: TabIconProps) {
   }
   // The tab bar passes our tint colours from the theme, which are always strings.
   return <Ionicons name={name} size={size} color={color as string} />;
+}
+
+/** A quiet signal that people are nearby, without interrupting the current screen. */
+function NearbyTabIcon({ focused, color, size }: Pick<TabIconProps, 'focused' | 'color' | 'size'>) {
+  const { colors } = useTheme();
+  const hasNearby = useStore((state) => state.availability !== null && (state.nearby?.length ?? 0) > 0);
+  // Start still until the system preference is known, and follow changes while the app is open.
+  const [reduceMotion, setReduceMotion] = useState(true);
+  const pulse = useAnimatedValue(1);
+
+  useEffect(() => {
+    let active = true;
+    let changed = false;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      changed = true;
+      setReduceMotion(enabled);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (active && !changed) setReduceMotion(enabled);
+    }).catch(() => {});
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasNearby || focused || reduceMotion) {
+      pulse.setValue(1);
+      return;
+    }
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 0.55, duration: 1200, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 1, duration: 1200, useNativeDriver: true }),
+    ]));
+    animation.start();
+    return () => {
+      animation.stop();
+      pulse.setValue(1);
+    };
+  }, [focused, hasNearby, pulse, reduceMotion]);
+
+  return (
+    <Animated.View style={{ opacity: pulse }}>
+      <TabIcon focused={focused} color={hasNearby ? colors.greenText : color} size={size} filled="people" outline="people-outline" />
+    </Animated.View>
+  );
 }
 
 // Go live (the button), Nearby (the list), Map (events) and Profile.
@@ -55,7 +104,7 @@ export default function TabsLayout() {
         options={{
           title: 'Nearby',
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon focused={focused} color={color} size={size.iconLarge} filled="people" outline="people-outline" />
+            <NearbyTabIcon focused={focused} color={color} size={size.iconLarge} />
           ),
         }}
       />

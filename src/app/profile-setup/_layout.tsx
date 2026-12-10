@@ -23,6 +23,7 @@ export default function ProfileSetupLayout() {
         <Stack.Screen name="interests" />
         <Stack.Screen name="photo" />
         <Stack.Screen name="photos" />
+        <Stack.Screen name="live-preferences" />
         <Stack.Screen name="delete-account" />
       </Stack>
     </ProfileDraftProvider>
