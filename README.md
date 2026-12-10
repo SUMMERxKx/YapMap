@@ -94,7 +94,8 @@ Run the live preference storage and session regression tests with
   setup and into the app with guarded stacks.
 - **Screens** live in `src/app/` — a file is a route, a `_layout.tsx` is a navigator. The signed-in
   tabs are Go live, Nearby, Map and Profile. Live preferences are saved per account on the device.
-  The live screen links to them near the bottom; changes apply to the next session.
+  The live screen links to them near the bottom; saving while live updates the current note,
+  and duration changes apply to the next session.
   Nearby turns green and gently pulses when people are live nearby, stopping on that tab
   or when nobody is nearby. Reduced motion keeps the indicator still. Nearby alerts never interrupt a screen.
 - **State** lives in `src/state/store.ts`: one small store; screens read slices with

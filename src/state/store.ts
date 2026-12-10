@@ -916,7 +916,7 @@ export function markSafetyTipSeen() {
   rememberPrefs();
 }
 
-/** Saves defaults for future sessions; an active session keeps its duration and note. */
+/** Saves defaults for future sessions; an active session takes the new note but keeps its duration. */
 export async function saveLivePreferences(preferences: LivePreferences) {
   const myId = state.myId;
   if (!myId) throw new Error('Sign in to save your preferences.');
