@@ -24,22 +24,28 @@ import type { Gender, MapEvent, Message, NearbyPerson, Profile, ReportContext, R
 
 const INVALID_CODE = 'Invalid or expired code. Please request a new one.';
 
+/** What happened when someone tried to create an account. */
+export type SignUpResult = 'code-sent' | 'signed-in' | 'account-exists';
+
 /**
- * Create an account. Returns true when Supabase emailed a code to confirm it, and false
- * when the account is ready straight away ("Confirm email" switched off in the dashboard).
+ * Create an account. Returns 'code-sent' when Supabase emailed a code to confirm it,
+ * 'signed-in' when the account is ready straight away ("Confirm email" switched off in the
+ * dashboard), and 'account-exists' when the email already has a confirmed account.
  *
- * An email that already has an account goes to the code screen like a new one (Supabase
- * sends it nothing and returns a user with no identities), so nobody can use sign-up to
- * find out whether someone uses Yap. The code screen says what to do if no code comes.
+ * Supabase emails nothing to a confirmed account and answers with a user that has no
+ * identities (or, with "Confirm email" off, an "already registered" error), so the app says
+ * so instead of waiting for a code that never comes. An account that exists but was never
+ * confirmed is sent a fresh code and goes to the code screen like a new one.
  */
-export async function signUp(email: string, password: string) {
+export async function signUp(email: string, password: string): Promise<SignUpResult> {
   const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error && isAccountExists(error)) return true;
-  // A code went out less than a minute ago and still works. Saying so would also give away
-  // the account: a confirmed one never hits this limit, since nothing is sent to it.
-  if (error && error.code === 'over_email_send_rate_limit') return true;
+  if (error && isAccountExists(error)) return 'account-exists';
+  // A code went out less than a minute ago and still works; a confirmed account never hits
+  // this limit, since nothing is sent to it.
+  if (error && error.code === 'over_email_send_rate_limit') return 'code-sent';
   if (error) throw new Error(friendlyAuthError(error));
-  return data.session === null;
+  if (data.user && data.user.identities?.length === 0) return 'account-exists';
+  return data.session === null ? 'code-sent' : 'signed-in';
 }
 
 export async function verifySignUpCode(email: string, code: string) {
@@ -49,7 +55,8 @@ export async function verifySignUpCode(email: string, code: string) {
 
 export async function resendSignUpCode(email: string) {
   const { error } = await supabase.auth.resend({ email, type: 'signup' });
-  // Same as sign-up: an existing account looks like a code that was sent.
+  // A confirmed account has nothing to resend; the code screen already points those people
+  // to signing in, so this is not shown as an error.
   if (error && !isAccountExists(error)) throw new Error(friendlyAuthError(error));
 }
 

@@ -458,11 +458,11 @@ async function checkForMissedRequest() {
 
 // ---------------------------------------------------------------- auth & profile
 
-/** Returns true when a code was emailed to confirm the account (the verify screen is next). */
+/** 'code-sent' means the verify screen is next; 'account-exists' means sign in instead. */
 export async function signUp(email: string, password: string) {
-  const needsCode = await api.signUp(email, password);
-  if (!needsCode) await refreshAfterAuth();
-  return needsCode;
+  const result = await api.signUp(email, password);
+  if (result === 'signed-in') await refreshAfterAuth();
+  return result;
 }
 
 export async function confirmSignUp(email: string, code: string) {
