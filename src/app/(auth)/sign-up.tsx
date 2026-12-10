@@ -5,6 +5,7 @@ import { BackHandler, Keyboard, Linking } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { AuthStep } from '@/components/ui/auth-step';
+import { InfoNote } from '@/components/ui/info-note';
 import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { LINKS } from '@/config/links';
@@ -18,14 +19,20 @@ export default function SignUp() {
   const [step, setStep] = useState<'email' | 'password'>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const canContinue = step === 'email' ? email.trim().includes('@') : password.length > 0;
+
+  const clearErrors = () => {
+    setProblem(null);
+    setServerError(null);
+  };
 
   const back = () => {
     if (creating) return;
     Keyboard.dismiss();
-    setError(null);
+    clearErrors();
     if (step === 'password') setStep('email');
     else router.back();
   };
@@ -36,7 +43,8 @@ export default function SignUp() {
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         if (!creating) {
           Keyboard.dismiss();
-          setError(null);
+          setProblem(null);
+          setServerError(null);
           setStep('email');
         }
         return true;
@@ -47,16 +55,16 @@ export default function SignUp() {
 
   const next = useOneAtATime(async () => {
     if (!canContinue) return;
-    setError(null);
+    clearErrors();
     if (step === 'email') {
       Keyboard.dismiss();
       setStep('password');
       return;
     }
     // The existing show-password control replaces retyping; the same password rule applies.
-    const problem = passwordProblem(password, password);
-    if (problem) {
-      setError(problem);
+    const rule = passwordProblem(password, password);
+    if (rule) {
+      setProblem(rule);
       return;
     }
     setCreating(true);
@@ -66,7 +74,7 @@ export default function SignUp() {
       Keyboard.dismiss();
       if (needsCode) router.push({ pathname: '/verify', params: { email: trimmedEmail, purpose: 'signup' } });
     } catch (error) {
-      setError(errorMessage(error, 'Something went wrong. Try again.'));
+      setServerError(errorMessage(error, 'Something went wrong. Try again.'));
     } finally {
       setCreating(false);
     }
@@ -136,7 +144,14 @@ export default function SignUp() {
           textContentType="newPassword"
           returnKeyType="go"
           onSubmitEditing={next}
-          error={error}
+          error={problem}
+          note={
+            serverError ? (
+              <InfoNote tone="danger" icon="alert-circle-outline">
+                {serverError}
+              </InfoNote>
+            ) : undefined
+          }
         />
       )}
       {step === 'email' && (

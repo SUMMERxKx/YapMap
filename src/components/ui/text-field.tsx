@@ -15,11 +15,12 @@ type Props = Omit<TextInputProps, 'style'> & {
   label: string;
   required?: boolean;
   error?: string | null;
+  note?: ReactNode; // shown under the field and kept in view with it while typing
   showCounter?: boolean;
   accessory?: ReactNode;
 };
 
-export function TextField({ label, required, error, showCounter, accessory, maxLength, value, ...rest }: Props) {
+export function TextField({ label, required, error, note, showCounter, accessory, maxLength, value, ...rest }: Props) {
   const { colors, layout, radius, spacing, type } = useTheme();
   const [focused, setFocused] = useState(false);
   const field = useRef<ComponentRef<typeof View>>(null);
@@ -118,6 +119,7 @@ export function TextField({ label, required, error, showCounter, accessory, maxL
           {error}
         </AppText>
       )}
+      {note}
     </View>
   );
 }

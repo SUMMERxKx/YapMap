@@ -9,28 +9,39 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { TopBar } from '@/components/ui/top-bar';
 import { useTheme } from '@/theme';
 
-export function AuthStepHeader({ step, onBack = () => router.back() }: { step: number; onBack?: () => void }) {
+/** Account questions (email, password, code) count on their own; profile setup has its own count. */
+export const ACCOUNT_STEPS = 3;
+
+type HeaderProps = { step: number; total: number; label: string; onBack?: () => void };
+
+export function StepHeader({ step, total, label, onBack = () => router.back() }: HeaderProps) {
   const { colors, radius } = useTheme();
   return (
     <TopBar
       leading={<IconButton icon="arrow-back" label="Back" onPress={onBack} />}
       trailing={
         <AppText variant="caption" color="textSecondary">
-          {step}/4
+          {step}/{total}
         </AppText>
       }
     >
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={`Account setup, step ${step} of 4`}
-        accessibilityValue={{ min: 0, max: 4, now: step }}
+        accessibilityLabel={`${label}, step ${step} of ${total}`}
+        accessibilityValue={{ min: 0, max: total, now: step }}
         style={{ flex: 1, height: 6, backgroundColor: colors.surfaceMuted, borderRadius: radius.pill }}
       >
-        <View style={{ width: `${step * 25}%`, height: 6, backgroundColor: colors.green, borderRadius: radius.pill }} />
+        <View
+          style={{ width: `${(step / total) * 100}%`, height: 6, backgroundColor: colors.green, borderRadius: radius.pill }}
+        />
       </View>
     </TopBar>
   );
+}
+
+export function AuthStepHeader({ step, onBack }: { step: number; onBack?: () => void }) {
+  return <StepHeader step={step} total={ACCOUNT_STEPS} label="Account setup" onBack={onBack} />;
 }
 
 type Props = {

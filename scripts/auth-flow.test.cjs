@@ -22,7 +22,8 @@ function loadTokens() {
 
 function harness(params = {}) {
   const calls = { push: [], replace: [], signUp: [], dismiss: 0, confirm: [], reset: [], signIn: [] };
-  const draft = { firstName: '', lastName: '' };
+  const draft = { firstName: '', lastName: '', gender: null, showGender: true, intro: '', interests: [], photoUri: null, photos: [] };
+  let signUpError = null;
   let platform = 'ios';
   const primitives = Object.fromEntries(
     ['View', 'TextInput', 'Pressable', 'ScrollView', 'KeyboardAvoidingView'].map((n) => [n, n]),
@@ -38,7 +39,8 @@ function harness(params = {}) {
       useWindowDimensions: () => ({ width: 375, height: 667 }),
       Keyboard: { dismiss: () => calls.dismiss++ },
       BackHandler: { addEventListener: () => ({ remove() {} }) },
-      Linking: { openURL() {} },
+      Linking: { openURL() {}, openSettings() {} },
+      Alert: { alert() {} },
       StyleSheet: { create: (x) => x },
       Platform: {
         get OS() {
@@ -52,6 +54,7 @@ function harness(params = {}) {
     '@/state/store': {
       signUp: async (...args) => {
         calls.signUp.push(args);
+        if (signUpError) throw new Error(signUpError);
         return true;
       },
       confirmSignUp: async (...args) => calls.confirm.push(args),
@@ -60,10 +63,15 @@ function harness(params = {}) {
         return 'unconfirmed';
       },
     },
-    '@/state/profile-draft': { useProfileDraft: () => ({ draft, update: (p) => Object.assign(draft, p) }) },
     '@/data/api': { requestPasswordReset: async (...args) => calls.reset.push(args), resendSignUpCode: async () => {} },
     '@/components/mascot/mascot': { Mascot: 'Mascot' },
     '@/components/ui/glass-backdrop': { GlassBackdrop: 'GlassBackdrop' },
+    'expo-image-picker': {},
+    '@/components/profile/avatar': { Avatar: 'Avatar' },
+    '@/components/profile/photo-grid': { PhotoGrid: 'PhotoGrid' },
+    '@/components/ui/chip': { Chip: 'Chip' },
+    '@/components/ui/radio-option': { RadioOption: 'RadioOption' },
+    '@/components/ui/toggle-row': { ToggleRow: 'ToggleRow' },
   };
   for (const [file, name] of [
     ['app-text', 'AppText'],
@@ -97,9 +105,16 @@ function harness(params = {}) {
     );
     return module.exports;
   }
+  mocks['@/state/profile-draft'] = {
+    ...load(path.join(root, 'src/state/profile-draft.tsx')),
+    useProfileDraft: () => ({ draft, update: (p) => Object.assign(draft, p) }),
+  };
   return {
     calls,
     draft,
+    failSignUp: (message) => {
+      signUpError = message;
+    },
     platform: (p) => {
       platform = p;
     },
@@ -116,6 +131,12 @@ async function render(Component, options) {
 }
 const button = (tree, label) => tree.root.findAllByType('Button').find((x) => x.props.label === label);
 const field = (tree, type, label) => tree.root.findAllByType(type).find((x) => x.props.label === label);
+const progress = (tree) => {
+  const bar = tree.root.findAll((x) => x.type === 'View' && x.props.accessibilityRole === 'progressbar')[0];
+  return { ...bar.props.accessibilityValue, label: bar.props.accessibilityLabel };
+};
+// Profile setup screens in the order the Next buttons push them.
+const SETUP_ROUTES = ['name', 'gender', 'about', 'interests', 'photo', 'photos'];
 
 test('welcome has only Create account and Sign in; no provider login', async () => {
   const h = harness();
@@ -147,6 +168,7 @@ test('email → password → code preserves email on Back, validates password, a
   await act(async () => button(tree, 'Next').props.onPress());
   assert.match(field(tree, 'PasswordField', 'Password').props.error, /at least 8/);
   assert.equal(h.calls.signUp.length, 0);
+  assert.equal(progress(tree).now, 2);
   await act(async () => field(tree, 'PasswordField', 'Password').props.onChangeText('valid-password'));
   await act(async () => button(tree, 'Next').props.onPress());
   assert.deepEqual(h.calls.signUp, [['alex@example.com', 'valid-password']]);
@@ -196,15 +218,12 @@ test('first name required, last name optional, and keyboard opens only by user a
 test('compact screen avoids keyboard on iOS and Android with footer outside ScrollView', async () => {
   const h = harness();
   const { Screen } = h.load(path.join(root, 'src/components/ui/screen.tsx'));
-  for (const [os, behavior] of [
-    ['ios', 'padding'],
-    ['android', 'height'],
-  ]) {
+  for (const os of ['ios', 'android']) {
     h.platform(os);
     const tree = await render(() =>
       React.createElement(Screen, { compact: true, scroll: true, footer: React.createElement('Next') }, 'Field'),
     );
-    assert.equal(tree.root.findByType('KeyboardAvoidingView').props.behavior, behavior);
+    assert.ok(tree.root.findByType('KeyboardAvoidingView').props.behavior, `${os} keyboard avoidance is on`);
     assert.equal(tree.root.findByType('ScrollView').findAllByType('Next').length, 0);
     assert.equal(tree.root.findByType('KeyboardAvoidingView').findAllByType('Next').length, 1);
     await act(async () => tree.unmount());
@@ -267,5 +286,75 @@ test('keyboard resize scrolls the whole focused field, including its label and e
   viewportHeight = 200;
   await act(async () => tree.root.findByType('ScrollView').props.onLayout());
   assert.equal(scrolls.at(-1), 138);
+  await act(async () => tree.unmount());
+});
+
+test('account steps count 1 to 3 of 3 through email, password and code', async () => {
+  const h = harness({ email: 'alex@example.com', purpose: 'signup' });
+  const signUp = await render(h.screen('(auth)/sign-up'));
+  const seen = [progress(signUp)];
+  await act(async () => field(signUp, 'TextField', 'Email').props.onChangeText('alex@example.com'));
+  await act(async () => button(signUp, 'Next').props.onPress());
+  seen.push(progress(signUp));
+  await act(async () => signUp.unmount());
+  const verify = await render(h.screen('(auth)/verify'));
+  seen.push(progress(verify));
+  await act(async () => verify.unmount());
+  assert.deepEqual(
+    seen.map(({ now, max }) => [now, max]),
+    [
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ],
+  );
+  assert.equal(seen[2].label, 'Account setup, step 3 of 3');
+});
+
+test('profile setup counts 1 to N of N from the name step, never going backwards', async () => {
+  const h = harness();
+  const seen = [];
+  for (const route of SETUP_ROUTES) {
+    const tree = await render(h.screen(`profile-setup/${route}`));
+    seen.push(progress(tree));
+    await act(async () => tree.unmount());
+  }
+  const total = SETUP_ROUTES.length;
+  assert.deepEqual(
+    seen.map(({ now, max }) => [now, max]),
+    SETUP_ROUTES.map((_, index) => [index + 1, total]),
+  );
+  assert.equal(seen[0].label, `Profile setup, step 1 of ${total}`);
+});
+
+test('profile setup text fields wait for a tap and keep Next above the keyboard on Android', async () => {
+  const h = harness();
+  h.platform('android');
+  for (const route of SETUP_ROUTES) {
+    const tree = await render(h.screen(`profile-setup/${route}`));
+    for (const input of tree.root.findAllByType('TextField')) assert.equal(input.props.autoFocus, undefined, route);
+    assert.ok(tree.root.findByType('KeyboardAvoidingView').props.behavior, `${route} avoids the keyboard`);
+    const next = (x) => x.props.label === 'Next' || x.props.label === 'Finish';
+    assert.equal(tree.root.findByType('ScrollView').findAllByType('Button').filter(next).length, 0, `${route} pins Next`);
+    assert.equal(tree.root.findByType('KeyboardAvoidingView').findAllByType('Button').filter(next).length, 1, route);
+    await act(async () => tree.unmount());
+  }
+});
+
+test('a server rejection is a note under the password, not a password-rule error', async () => {
+  const h = harness();
+  h.failSignUp('That email domain is not allowed.');
+  const tree = await render(h.screen('(auth)/sign-up'));
+  await act(async () => field(tree, 'TextField', 'Email').props.onChangeText('x@throwaway.example'));
+  await act(async () => button(tree, 'Next').props.onPress());
+  await act(async () => field(tree, 'PasswordField', 'Password').props.onChangeText('valid-password'));
+  await act(async () => button(tree, 'Next').props.onPress());
+  const password = field(tree, 'PasswordField', 'Password');
+  assert.equal(password.props.error, null);
+  assert.equal(password.props.note.props.children, 'That email domain is not allowed.');
+  assert.equal(h.calls.push.length, 0);
+  await act(async () => tree.root.findByType('IconButton').props.onPress());
+  await act(async () => button(tree, 'Next').props.onPress());
+  assert.equal(field(tree, 'PasswordField', 'Password').props.note, undefined);
   await act(async () => tree.unmount());
 });

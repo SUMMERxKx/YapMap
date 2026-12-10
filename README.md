@@ -47,11 +47,12 @@ Testing against the real backend:
   Create account asks for email, then a password (8+ characters, with a show/hide control),
   on separate screens. The password step shows the Terms, Community Guidelines and Privacy
   Policy agreement above **Next**. Supabase then emails an 8-digit code to confirm the address.
-  Account setup shows progress and Back, then asks for a required first name and optional
-  last name after the existing 18+ consent screen. After setup, sign in with email and password.
+  The email, password and code screens count 1/3 to 3/3 with Back. After the existing 18+
+  consent screen, profile setup counts on its own from 1/6 (a required first name and optional
+  last name) to 6/6. After setup, sign in with email and password.
   Emails are sent through the custom SMTP sender configured on the Supabase project.
-- Auth fields do not autofocus. Tap a field to open the keyboard; Next and the password-step
-  agreement stay above it. The question can scroll on small screens or with large text.
+- Auth and profile-setup fields do not autofocus. Tap a field to open the keyboard; Next and the
+  password-step agreement stay above it. The question can scroll on small screens or with large text.
   Check on an iPhone SE and Android with the keyboard open, including validation errors,
   showing/hiding the password, returning to email, and following each agreement link.
 - Phone/SMS verification and Apple/Google sign-in are deferred to the backlog; this flow uses email only.

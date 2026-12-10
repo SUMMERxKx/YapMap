@@ -1,15 +1,15 @@
-// Final account question: first name required, last name optional.
+// Setup step 1: first name required, last name optional.
 
 import { router } from 'expo-router';
 import { useRef } from 'react';
 import { Keyboard, type TextInputInstance } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { AuthStep } from '@/components/ui/auth-step';
+import { SetupStep } from '@/components/profile/setup-step';
 import { TextField } from '@/components/ui/text-field';
 import { LIMITS } from '@/data/constants';
 import { hasVisibleText } from '@/lib/clean-text';
-import { useProfileDraft } from '@/state/profile-draft';
+import { SETUP_STEPS, useProfileDraft } from '@/state/profile-draft';
 
 export default function NameStep() {
   const { draft, update } = useProfileDraft();
@@ -23,7 +23,7 @@ export default function NameStep() {
   };
 
   return (
-    <AuthStep step={4} title="What's your name?" disabled={!ready} onNext={next}>
+    <SetupStep step={1} total={SETUP_STEPS} title="What's your name?" canContinue={ready} onNext={next}>
       <TextField
         label="First name"
         required
@@ -54,6 +54,6 @@ export default function NameStep() {
       <AppText variant="caption" color="textSecondary">
         People nearby see your first name, plus your last initial if you add a last name.
       </AppText>
-    </AuthStep>
+    </SetupStep>
   );
 }
