@@ -239,7 +239,7 @@ test('self-view has one Edit profile entry, the Settings gear, and can open prev
   assert.match(render(Profile), /My profile/);
 });
 
-test('self preview honors surname, gender visibility and live note privacy', () => {
+test('self preview honors surname, no last name, gender visibility and live note privacy', () => {
   const profile = state.profile;
   const hidden = render(PersonProfile, { person: asSeenByOthers(profile, '') });
   assert.match(hidden, /Sam K\./);
@@ -249,6 +249,9 @@ test('self preview honors surname, gender visibility and live note privacy', () 
   });
   assert.match(shown, /Non-binary/);
   assert.match(shown, /Green coat/);
+  const unnamed = render(PersonProfile, { person: asSeenByOthers({ ...profile, lastName: '' }, '') });
+  assert.match(unnamed, />Sam</);
+  assert.doesNotMatch(unnamed, /Sam \./);
 });
 
 test('unavailable people are never rendered or passed to the photo hook', () => {
