@@ -142,7 +142,7 @@ test('picking or unpicking a chip never changes its width', async () => {
   assert.deepEqual(widths[1], widths[0]);
 });
 
-test('the YAP button sits between two equal halves in every Go live state', async () => {
+test('the YAP button sits at the centre between two equal halves in every Go live state', async () => {
   const GoLive = load('src/app/(app)/(tabs)/index.tsx').default;
   const states = [
     { availability: null, availabilityExpired: false, offlinePending: false, denied: false },
@@ -160,27 +160,41 @@ test('the YAP button sits between two equal halves in every Go live state', asyn
     assert.equal(parts.length, 3, 'only the two halves and the button');
     assert.equal(parts[1], hero.parent);
     for (const half of [parts[0], parts[2]]) {
-      assert.equal(half.type, 'ScrollView');
       assert.equal(flatten(half.props.style).flex, 1, 'equal halves, whatever they hold');
     }
+    assert.equal(parts[2].type, 'ScrollView');
+    // The header shares the top half, so the button is centred on the whole screen below the
+    // status bar, not pushed down by the header.
+    const [header, top] = parts[0].children;
+    assert.equal(flatten(header.props.style).minHeight, 56);
+    assert.equal(top.type, 'ScrollView');
+    assert.equal(flatten(top.props.style).flex, 1);
     assert.equal(flatten(stage.props.style).flex, 1);
-    // Everything above the stage is the fixed-height header.
     const screen = stage.parent;
-    const above = screen.children.slice(0, screen.children.indexOf(stage)).filter((x) => x.type === 'View');
-    assert.equal(above.length, 1);
-    assert.equal(flatten(above[0].props.style).minHeight, 56);
+    assert.equal(screen.type, 'SafeAreaView');
+    assert.deepEqual(screen.children.filter((x) => x.type === 'View'), [stage], 'nothing above the stage');
+    assert.deepEqual(flatten(hero.parent.props.style), { alignItems: 'center' }, 'centred left to right');
+    const text = JSON.stringify(tree.toJSON());
+    assert.doesNotMatch(text, /Keep Yap open/, 'no "keep Yap open" hint');
     await act(async () => tree.unmount());
   }
 });
 
-test('the YAP button stays green and the same size while live', async () => {
+test('the YAP button is green to go live, red while live, and the same size either way', async () => {
   const { HeroButton } = load('src/components/live/hero-button.tsx');
+  const colors = tokens.palette.light;
+  const cases = [
+    { live: false, fill: colors.green, text: colors.onGreen, label: 'Go live' },
+    { live: true, fill: colors.destructive, text: colors.onDestructive, label: 'Stop being live' },
+  ];
   const shapes = [];
-  for (const live of [false, true]) {
+  for (const { live, fill: expected, text, label } of cases) {
     const tree = await render(React.createElement(HeroButton, { live, timeLeft: '30 min left', onPress() {} }));
     const fill = tree.root.findAll((x) => x.type === 'View' && flatten(x.props.style).backgroundColor !== undefined)[0];
     const style = flatten(fill.props.style);
-    assert.equal(style.backgroundColor, tokens.palette.light.green);
+    assert.equal(style.backgroundColor, expected);
+    assert.equal(tree.root.findByType('Pressable').props.accessibilityLabel, label);
+    for (const word of tree.root.findAllByType('AppText')) assert.equal(flatten(word.props.style).color, text);
     shapes.push([style.width, style.height]);
     await act(async () => tree.unmount());
   }

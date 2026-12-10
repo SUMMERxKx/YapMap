@@ -180,10 +180,9 @@ requires, and copes with the device clock being changed.
 \section{Staying reachable without push notifications}
 
 Yap does not send push notifications, so a request reaches a user only while the app is open. Two choices
-follow from that. While the user is live, the app keeps the screen awake, and the \ui{Go live} tab says so
-(\ui{Keep Yap open to get requests}). And every screen that a request or a chat opens is a normal route
-(\code{/incoming}, \code{/chat}), opened by the \code{(app)} layout, so a push notification added later
-can open the same routes.
+follow from that. While the user is live, the app keeps the screen awake. And every screen that a request
+or a chat opens is a normal route (\code{/incoming}, \code{/chat}), opened by the \code{(app)} layout, so a
+push notification added later can open the same routes.
 
 \section{Error handling}
 

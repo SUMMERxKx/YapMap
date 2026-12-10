@@ -15,7 +15,7 @@ import { formatMinutesLeft } from '@/lib/format-time';
 import { dismissExpired, goGreen, goOffline, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 
-/** Go live: just the button. Green YAP to go live, still green while live, tap again to get off. */
+/** Go live: just the button. Green YAP to go live, red while live, tap it again to stop. */
 export default function GoLive() {
   const { colors, layout, spacing } = useTheme();
   const availability = useStore((state) => state.availability);
@@ -51,32 +51,33 @@ export default function GoLive() {
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.background }]}>
       <GlassBackdrop />
-      <View style={[styles.header, { paddingHorizontal: layout.screenPadding }]}>
-        <AppText variant="heading" style={{ color: colors.green, fontWeight: '800' }}>
-          Yap
-        </AppText>
-      </View>
-
-      {/* The YAP button sits at one fixed point: the centre of the space under the header.
-          What shows above and below it gets two equal halves of that space (scrolling if it
-          doesn't fit), so going live, the spinner, notes coming and going, and Live
-          preferences appearing never move the button. */}
+      {/* The YAP button sits at one fixed point: the centre of the screen between the status
+          bar and the tab bar. The header and what shows above the button share the top half,
+          the rest gets the bottom half (each scrolling if it doesn't fit), so going live, the
+          spinner, notes coming and going, and Live preferences appearing never move it. */}
       <View style={styles.flex}>
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={{ paddingHorizontal: layout.screenPadding, gap: spacing.md }}>
-          <ActiveChatBar />
-          {offlinePending && !live && (
-            <InfoNote icon="cloud-offline-outline" title="Almost offline.">
-              We'll finish taking you offline as soon as you're back online.
-            </InfoNote>
-          )}
-          {expired && !live && (
-            <InfoNote icon="time-outline" title="Your time's up." onDismiss={dismissExpired}>
-              You're no longer visible. Tap YAP whenever you want to go live again.
-            </InfoNote>
-          )}
-        </ScrollView>
+        <View style={styles.flex}>
+          <View style={[styles.header, { paddingHorizontal: layout.screenPadding }]}>
+            <AppText variant="heading" style={{ color: colors.green, fontWeight: '800' }}>
+              Yap
+            </AppText>
+          </View>
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={{ paddingHorizontal: layout.screenPadding, gap: spacing.md }}>
+            <ActiveChatBar />
+            {offlinePending && !live && (
+              <InfoNote icon="cloud-offline-outline" title="Almost offline.">
+                We'll finish taking you offline as soon as you're back online.
+              </InfoNote>
+            )}
+            {expired && !live && (
+              <InfoNote icon="time-outline" title="Your time's up." onDismiss={dismissExpired}>
+                You're no longer visible. Tap YAP whenever you want to go live again.
+              </InfoNote>
+            )}
+          </ScrollView>
+        </View>
 
         <View style={styles.hero}>
           <HeroButton live={live} timeLeft={formatMinutesLeft(left)} onPress={onHeroPress} />
@@ -95,9 +96,6 @@ export default function GoLive() {
                   {availability.note}
                 </AppText>
               )}
-              <AppText variant="caption" color="textSecondary" align="center" style={{ maxWidth: 280 }}>
-                Keep Yap open to get requests. Your screen stays on while you're live.
-              </AppText>
               <View style={styles.bottom}>
                 <Button
                   label="Live preferences"
