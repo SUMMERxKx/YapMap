@@ -55,7 +55,7 @@ A new account first sees a greeting and must tick \ui{I'm 18 or older} before co
 steps follow, one question per screen, each with a progress bar and its number:
 
 \begin{enumerate}
-  \item first and last name; the screen notes that others see only the first name and last initial;
+  \item first and last name; the screen notes that others see the first name and the last name, if given;
   \item gender (woman, man, non-binary or prefer not to say) and a switch to show it on the profile, which
     is disabled for \ui{Prefer not to say};
   \item an introduction of up to 300 characters;
@@ -75,7 +75,7 @@ steps follow, one question per screen, each with a progress bar and its number:
 \section{Profile tab and editing}
 
 The \ui{Profile} tab shows the user's profile exactly as other people see it, built by
-\code{asSeenByOthers} from the stored profile: first name and last initial, gender only if shown, the live
+\code{asSeenByOthers} from the stored profile: first and last name, gender only if shown, the live
 note while the user is live, the further photos, the introduction and the interests. A gear opens
 \ui{Settings} and \ui{Edit profile} opens a single-page form with every setup field except the 18+
 confirmation, which keeps its original answer. The form lists anything still missing (\ui{Add at least 4
@@ -111,7 +111,7 @@ When the time runs out, the user goes offline and a dismissible \ui{Your time's 
 
 The \ui{Nearby} tab requires the user to be live, because only people who can see each other appear to
 each other; otherwise it shows the Yap cat and a \ui{Go live} button. While live, it shows \ui{You're live,
-47 min left} and a card for each nearby person: photo, first name and last initial, a \ui{here now} badge,
+47 min left} and a card for each nearby person: photo, first and last name, a \ui{here now} badge,
 the note, two lines of introduction and up to three interests. Placeholder cards pulse while the first
 list loads; an empty list shows \ui{Nobody else is green here yet}. Above the list, a bar shows a chat in
 progress and another the request the user is waiting on, with its countdown, or \ui{Not this time} once
@@ -222,7 +222,7 @@ request or chat between the two is ended. The app then drops the person from the
 any request or chat on screen. \ui{Report} offers six reasons, an optional comment of up to 500 characters
 and \ui{Also block}, which is ticked by default. The form says that every report is reviewed and that the
 reported person will not know who reported them. \ui{Settings}, \ui{Blocked people} lists blocked
-users by first name and last initial, with \ui{Unblock}. The server semantics are in
+users by first and last name, with \ui{Unblock}. The server semantics are in
 \cref{sec:blocking-reporting}. Separately, the server refuses an introduction, interest, live note, event
 or message that contains a slur or abusive word from its list, and the app explains why
 (\cref{sec:word-filter}); the owner reviews reports and can suspend an account (\cref{sec:moderation}).

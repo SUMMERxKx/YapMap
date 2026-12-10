@@ -173,7 +173,7 @@ export function ProfileForm({ initial, submitLabel, onSubmit, showAgeCheck = tru
           </View>
         </View>
         <AppText variant="caption" color="textSecondary">
-          Others see your first name, plus your last initial if you add a last name.
+          Others see your first name, plus your last name if you add one.
         </AppText>
       </View>
 

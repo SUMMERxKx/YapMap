@@ -20,6 +20,7 @@ export type Profile = {
 export type NearbyPerson = {
   id: string;
   firstName: string;
+  lastName: string; // empty when there is none, or from a server that only sends lastInitial
   lastInitial: string;
   gender: Gender | null; // null when hidden ("Prefer not to say" or the toggle is off)
   intro: string;
@@ -77,7 +78,7 @@ export type MapEvent = {
   latitude: number;
   longitude: number;
   startsAt: number;
-  host: { id: string; firstName: string; lastInitial: string; photoUri: string | null };
+  host: { id: string; firstName: string; lastName: string; lastInitial: string; photoUri: string | null };
   memberCount: number;
   joined: boolean;
   messages: Message[];

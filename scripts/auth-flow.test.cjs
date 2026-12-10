@@ -254,7 +254,10 @@ test('all public name shapes omit punctuation when last name is absent', () => {
   for (const lastName of ['', null, undefined]) assert.equal(displayName({ firstName: 'Alex', lastName }), 'Alex');
   for (const lastInitial of ['', null, undefined])
     assert.equal(displayName({ firstName: 'Alex', lastInitial }), 'Alex');
-  assert.equal(displayName({ firstName: 'Alex', lastName: 'Morgan' }), 'Alex M.');
+  assert.equal(displayName({ firstName: 'Alex', lastName: 'Morgan' }), 'Alex Morgan');
+  assert.equal(displayName({ firstName: 'Alex', lastName: 'Morgan', lastInitial: 'M' }), 'Alex Morgan');
+  // A server from before the full-name migration sends only the initial: show it without a dot.
+  assert.equal(displayName({ firstName: 'Alex', lastName: '', lastInitial: 'M' }), 'Alex M');
 });
 
 test('sign in has no autofocus, keeps forgot-password and handles an unconfirmed account', async () => {

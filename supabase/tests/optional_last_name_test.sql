@@ -31,7 +31,7 @@ select is(public.send_chat_message('00000000-0000-0000-0000-00000000aa03', 'Empt
 update public.profiles set last_name = null where first_name = 'Alex';
 select is(public.send_chat_message('00000000-0000-0000-0000-00000000aa03', 'Null name')->>'sender_name', 'Alex', 'chat sender with null last name is first name only');
 update public.profiles set last_name = 'Morgan' where first_name = 'Alex';
-select is(public.send_chat_message('00000000-0000-0000-0000-00000000aa03', 'Full name')->>'sender_name', 'Alex M.', 'supplied name keeps its initial');
+select is(public.send_chat_message('00000000-0000-0000-0000-00000000aa03', 'Full name')->>'sender_name', 'Alex Morgan', 'supplied name is shown in full');
 
 insert into public.events (id, host, title, location, starts_at)
 values ('00000000-0000-0000-0000-00000000aa04', '00000000-0000-0000-0000-00000000aa01', 'Test event', extensions.st_point(-123.1, 49.2)::extensions.geography, now() + interval '1 hour');

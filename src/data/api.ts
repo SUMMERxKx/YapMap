@@ -580,6 +580,7 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
 type PersonCard = {
   id: string;
   firstName: string;
+  lastName?: string | null; // missing from servers before 20261210051612_full_last_name.sql
   lastInitial: string | null;
   gender: Gender | null;
   intro: string;
@@ -599,6 +600,7 @@ async function toPeople(cards: PersonCard[]): Promise<NearbyPerson[]> {
   return cards.map((card) => ({
     id: card.id,
     firstName: card.firstName,
+    lastName: card.lastName ?? '',
     lastInitial: card.lastInitial ?? '',
     gender: card.gender,
     intro: card.intro,
@@ -928,7 +930,7 @@ export async function unblock(userId: string) {
   if (error) throw new Error(friendlyRpcError(error));
 }
 
-type BlockedPerson = { id: string; firstName: string; lastInitial: string | null };
+type BlockedPerson = { id: string; firstName: string; lastName?: string | null; lastInitial: string | null };
 
 export async function blockedList(): Promise<BlockedPerson[]> {
   const { data, error } = await supabase.rpc('blocked_list');
@@ -1044,7 +1046,13 @@ type EventCard = {
   latitude: number;
   longitude: number;
   startsAt: number;
-  host: { id: string; firstName: string; lastInitial: string | null; photoPath: string | null };
+  host: {
+    id: string;
+    firstName: string;
+    lastName?: string | null;
+    lastInitial: string | null;
+    photoPath: string | null;
+  };
   memberCount: number;
   joined: boolean;
 };
@@ -1073,6 +1081,7 @@ async function toEvents(cards: EventCard[]): Promise<MapEvent[]> {
     host: {
       id: card.host.id,
       firstName: card.host.firstName,
+      lastName: card.host.lastName ?? '',
       lastInitial: card.host.lastInitial ?? '',
       photoUri: hostPhotoUrl(urls, card.host.photoPath),
     },

@@ -141,6 +141,7 @@ function person(overrides = {}) {
   return {
     id: 'other',
     firstName: 'Sam',
+    lastName: 'Khanna',
     lastInitial: 'K',
     gender: 'non-binary',
     intro: 'Ask me about pottery.',
@@ -177,7 +178,8 @@ beforeEach(() => {
 
 test('public story interleaves full photos and text, with signed URLs and accessible names', () => {
   const html = render(PersonProfile, { person: person() });
-  assert.match(html, /Sam K\./);
+  assert.match(html, /Sam Khanna/);
+  assert.doesNotMatch(html, /Sam K\./);
   assert.match(html, /Non-binary/);
   assert.match(html, /alt="Photo 1 of Sam"/);
   assert.match(html, /alt="Photo 3 of Sam"/);
@@ -199,13 +201,14 @@ test('missing photo, intro, interests, surname and hidden gender leave a usable 
       photos: [],
       intro: ' ',
       interests: [],
+      lastName: '',
       lastInitial: '',
       gender: null,
       note: '',
     }),
   });
   assert.match(html, /No photo of Sam yet/);
-  assert.doesNotMatch(html, /Sam \./);
+  assert.doesNotMatch(html, /Sam \.|Sam K/);
   assert.doesNotMatch(html, /A LITTLE ABOUT ME|THINGS I ENJOY|WHILE I|Non-binary|<img/);
 });
 
@@ -237,7 +240,8 @@ test('self-view has one Edit profile entry, the Settings gear, and can open prev
   assert.match(html, /Profile preview/);
   assert.match(html, /Ask me about pottery\./);
   assert.match(html, /Photo 3 of Sam/);
-  assert.doesNotMatch(html, /Khanna|Non-binary/);
+  assert.match(html, /Sam Khanna/);
+  assert.doesNotMatch(html, /Non-binary/);
   buttons.get('Back to my profile').press();
   assert.match(render(Profile), /My profile/);
 });
@@ -245,8 +249,8 @@ test('self-view has one Edit profile entry, the Settings gear, and can open prev
 test('self preview honors surname, no last name, gender visibility and live note privacy', () => {
   const profile = state.profile;
   const hidden = render(PersonProfile, { person: asSeenByOthers(profile, '') });
-  assert.match(hidden, /Sam K\./);
-  assert.doesNotMatch(hidden, /Khanna|Non-binary|Blue jumper/);
+  assert.match(hidden, /Sam Khanna/);
+  assert.doesNotMatch(hidden, /Sam K\.|Non-binary|Blue jumper/);
   const shown = render(PersonProfile, {
     person: asSeenByOthers({ ...profile, showGender: true }, 'Green coat'),
   });
@@ -254,7 +258,7 @@ test('self preview honors surname, no last name, gender visibility and live note
   assert.match(shown, /Green coat/);
   const unnamed = render(PersonProfile, { person: asSeenByOthers({ ...profile, lastName: '' }, '') });
   assert.match(unnamed, />Sam</);
-  assert.doesNotMatch(unnamed, /Sam \./);
+  assert.doesNotMatch(unnamed, /Sam \.|Sam K/);
 });
 
 test('unavailable people are never rendered or passed to the photo hook', () => {
@@ -267,11 +271,11 @@ test('unavailable people are never rendered or passed to the photo hook', () => 
 
 test('Say hi and safety remain reachable, and pending requests still disable a second request', () => {
   let html = render(Person);
-  assert.match(html, /Report or block Sam K\./);
+  assert.match(html, /Report or block Sam Khanna/);
   assert.equal(buttons.get('Say hi').disabled, false);
   state.outgoing = { status: 'pending', to: person({ firstName: 'Lee' }) };
   html = render(Person);
-  assert.match(html, /waiting for Lee K\./);
+  assert.match(html, /waiting for Lee Khanna/);
   assert.equal(buttons.get('Say hi').disabled, true);
 });
 
@@ -289,7 +293,7 @@ test('incoming request shows the photo story with countdown, Accept and Not now 
   const html = render(Incoming);
   const [story, footer] = html.split('<footer>');
   assert.match(story, /Someone wants to chat/);
-  assert.match(story, /Report or block Sam K\./);
+  assert.match(story, /Report or block Sam Khanna/);
   assert.match(story, /alt="Photo 3 of Sam"/);
   assert.match(story, /Ask me about pottery\./);
   assert.doesNotMatch(story, /to answer|Not now|Accept/);
