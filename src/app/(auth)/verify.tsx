@@ -5,13 +5,14 @@
 
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
+import { AuthStepHeader } from '@/components/ui/auth-step';
 import { AppText } from '@/components/ui/app-text';
 import { Button, IconButton } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/info-note';
-import { Screen } from '@/components/ui/screen';
+import { KeyboardFieldContext, Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TopBar } from '@/components/ui/top-bar';
 import * as api from '@/data/api';
@@ -28,6 +29,7 @@ export default function Verify() {
   const { email = '', purpose = 'signup' } = useLocalSearchParams<{ email: string; purpose: 'signup' | 'reset' }>();
   const { colors, radius, spacing, type } = useTheme();
   const input = useRef<TextInputInstance>(null);
+  const codeField = useRef<ComponentRef<typeof View>>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -51,6 +53,7 @@ export default function Verify() {
         // The code is checked when the new password is saved, since using it signs them in.
         router.push({ pathname: '/new-password', params: { email, code: value } });
       } else {
+        Keyboard.dismiss();
         await confirmSignUp(email, value); // the root layout then moves on to profile setup
       }
     } catch (error) {
@@ -106,10 +109,21 @@ export default function Verify() {
   return (
     <Screen
       scroll
+      compact
       footer={
-        <Button label="Verify and continue" onPress={() => verify(code)} loading={verifying} disabled={code.length !== LENGTH} />
-      }>
-      <TopBar leading={<IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />} />
+        <Button
+          label={purpose === 'signup' ? 'Next' : 'Verify and continue'}
+          onPress={() => verify(code)}
+          loading={verifying}
+          disabled={code.length !== LENGTH}
+        />
+      }
+    >
+      {purpose === 'signup' ? (
+        <AuthStepHeader step={3} />
+      ) : (
+        <TopBar leading={<IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />} />
+      )}
       <ScreenHeader
         title="Check your email"
         subtitle={
@@ -121,64 +135,83 @@ export default function Verify() {
 
       {/* One real input behind one display box per digit, so keyboard autofill works; a long
           press pastes, since the hidden input can't show the system's Paste menu. */}
-      <Pressable
-        accessibilityLabel={`Code, ${code.length} of ${LENGTH} digits entered`}
-        accessibilityHint="Long press to paste the code"
-        onPress={() => input.current?.focus()}
-        onLongPress={pasteCode}
-        style={[styles.boxes, { gap: spacing.sm }]}>
-        {Array.from({ length: LENGTH }).map((_, index) => {
-          // The box where the next digit will go is highlighted.
-          const active = index === code.length && !error;
+      <KeyboardFieldContext.Consumer>
+        {(revealField) => (
+          <View
+            ref={codeField}
+            collapsable={false}
+            style={{ gap: spacing.sm }}
+            onLayout={() => {
+              if (input.current?.isFocused()) revealField?.(codeField.current);
+            }}
+          >
+            <AppText variant="caption" color="textSecondary">
+              8-digit code
+            </AppText>
+            <Pressable
+              accessibilityLabel={`Code, ${code.length} of ${LENGTH} digits entered`}
+              accessibilityRole="button"
+              accessibilityHint="Tap to enter the code. Long press to paste the code"
+              onPress={() => input.current?.focus()}
+              onLongPress={pasteCode}
+              style={[styles.boxes, { gap: spacing.xs }]}
+            >
+              {Array.from({ length: LENGTH }).map((_, index) => {
+                // The box where the next digit will go is highlighted.
+                const active = index === code.length && !error;
 
-          let borderColor = colors.inputBorder;
-          let borderWidth = 1;
-          if (error) {
-            borderColor = colors.destructive;
-            borderWidth = 2;
-          } else if (active) {
-            borderColor = colors.green;
-            borderWidth = 2;
-          }
+                let borderColor = colors.inputBorder;
+                let borderWidth = 1;
+                if (error) {
+                  borderColor = colors.destructive;
+                  borderWidth = 2;
+                } else if (active) {
+                  borderColor = colors.green;
+                  borderWidth = 2;
+                }
 
-          return (
-            <View
-              key={index}
-              style={[
-                styles.box,
-                {
-                  borderRadius: radius.md,
-                  backgroundColor: colors.surface,
-                  borderColor,
-                  borderWidth,
-                },
-              ]}>
-              <AppText style={[type.title, { fontVariant: ['tabular-nums'] }]}>{code[index] ?? ''}</AppText>
-            </View>
-          );
-        })}
-      </Pressable>
-      <TextInput
-        ref={input}
-        value={code}
-        onChangeText={onCodeChange}
-        keyboardType="number-pad"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
-        autoFocus
-        maxLength={LENGTH}
-        style={styles.hidden}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
+                return (
+                  <View
+                    key={index}
+                    style={[
+                      styles.box,
+                      {
+                        borderRadius: radius.md,
+                        backgroundColor: colors.surface,
+                        borderColor,
+                        borderWidth,
+                      },
+                    ]}
+                  >
+                    <AppText style={[type.title, { fontVariant: ['tabular-nums'] }]}>{code[index] ?? ''}</AppText>
+                  </View>
+                );
+              })}
+            </Pressable>
+            <TextInput
+              ref={input}
+              onFocus={() => revealField?.(codeField.current)}
+              onBlur={() => revealField?.(null)}
+              value={code}
+              onChangeText={onCodeChange}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              maxLength={LENGTH}
+              style={styles.hidden}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
 
+            {Boolean(error) && (
+              <InfoNote tone="danger" icon="alert-circle-outline">
+                {error}
+              </InfoNote>
+            )}
+          </View>
+        )}
+      </KeyboardFieldContext.Consumer>
       <Button label="Paste code" variant="secondary" icon="clipboard-outline" onPress={pasteCode} />
-
-      {Boolean(error) && (
-        <InfoNote tone="danger" icon="alert-circle-outline">
-          {error}
-        </InfoNote>
-      )}
 
       <View style={[styles.resend, { gap: spacing.sm }]}>
         <AppText color="textSecondary">Didn't receive it?</AppText>
@@ -190,7 +223,12 @@ export default function Verify() {
       {purpose === 'signup' && (
         <AppText variant="caption" color="textSecondary">
           No code? If you already have an account,{' '}
-          <AppText variant="caption" color="greenText" accessibilityRole="link" onPress={() => router.replace('/sign-in')}>
+          <AppText
+            variant="caption"
+            color="greenText"
+            accessibilityRole="link"
+            onPress={() => router.replace('/sign-in')}
+          >
             sign in
           </AppText>{' '}
           or{' '}
@@ -198,7 +236,8 @@ export default function Verify() {
             variant="caption"
             color="greenText"
             accessibilityRole="link"
-            onPress={() => router.replace({ pathname: '/forgot-password', params: { email } })}>
+            onPress={() => router.replace({ pathname: '/forgot-password', params: { email } })}
+          >
             reset your password
           </AppText>
           .

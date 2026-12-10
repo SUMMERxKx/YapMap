@@ -1,28 +1,32 @@
-// Setup step 1: first and last name (others only ever see the last initial).
+// Final account question: first name required, last name optional.
 
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import type { TextInputInstance } from 'react-native';
+import { Keyboard, type TextInputInstance } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { SetupStep } from '@/components/profile/setup-step';
+import { AuthStep } from '@/components/ui/auth-step';
 import { TextField } from '@/components/ui/text-field';
 import { LIMITS } from '@/data/constants';
 import { hasVisibleText } from '@/lib/clean-text';
-import { SETUP_STEPS, useProfileDraft } from '@/state/profile-draft';
+import { useProfileDraft } from '@/state/profile-draft';
 
 export default function NameStep() {
   const { draft, update } = useProfileDraft();
   const lastNameInput = useRef<TextInputInstance>(null);
-  const ready = hasVisibleText(draft.firstName) && hasVisibleText(draft.lastName);
+  const ready = hasVisibleText(draft.firstName);
   const next = () => {
-    if (ready) router.push('/profile-setup/gender');
+    if (ready) {
+      Keyboard.dismiss();
+      router.push('/profile-setup/gender');
+    }
   };
 
   return (
-    <SetupStep step={1} total={SETUP_STEPS} title="What's your name?" canContinue={ready} onNext={next}>
+    <AuthStep step={4} title="What's your name?" disabled={!ready} onNext={next}>
       <TextField
         label="First name"
+        required
         value={draft.firstName}
         onChangeText={(firstName) => update({ firstName })}
         maxLength={LIMITS.firstName}
@@ -33,11 +37,10 @@ export default function NameStep() {
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => lastNameInput.current?.focus()}
-        autoFocus
       />
       <TextField
         ref={lastNameInput}
-        label="Last name"
+        label="Last name (optional)"
         value={draft.lastName}
         onChangeText={(lastName) => update({ lastName })}
         maxLength={LIMITS.lastName}
@@ -49,8 +52,8 @@ export default function NameStep() {
         onSubmitEditing={next}
       />
       <AppText variant="caption" color="textSecondary">
-        People nearby see your first name and last initial only.
+        People nearby see your first name, plus your last initial if you add a last name.
       </AppText>
-    </SetupStep>
+    </AuthStep>
   );
 }

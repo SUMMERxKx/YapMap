@@ -50,9 +50,9 @@ Open the Supabase dashboard → SQL editor for the hosted project.
 ```sql
 select r.created_at, r.reason, r.details, r.counts_toward_hide,
        r.about, r.content, r.message_id, r.event_id, r.request_id,
-       reporter.first_name || ' ' || reporter.last_name as reporter,
+       reporter.first_name || coalesce(' ' || nullif(reporter.last_name, ''), '') as reporter,
        r.reported as reported_id,
-       reported.first_name || ' ' || reported.last_name as reported_name,
+       reported.first_name || coalesce(' ' || nullif(reported.last_name, ''), '') as reported_name,
        reported.status as reported_status,
        (select count(distinct x.reporter) from public.reports x where x.reported_hash = r.reported_hash) as reporters,
        r.reported_hash

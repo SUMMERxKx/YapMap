@@ -16,6 +16,7 @@ import { useForegroundLocation } from '@/hooks/use-foreground-location';
 import { errorMessage } from '@/lib/error-message';
 import { eventCategory } from '@/lib/event-category';
 import { formatEventTime } from '@/lib/format-time';
+import { displayName } from '@/lib/format-person';
 import { deleteEvent, joinEvent, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 
@@ -42,7 +43,7 @@ export default function EventDetails() {
 
   // Signed out (no myId) means you can't be the host.
   const hostedByMe = myId !== null && event.host.id === myId;
-  let hostName = `${event.host.firstName} ${event.host.lastInitial}.`;
+  let hostName = displayName(event.host);
   if (hostedByMe) {
     hostName = 'You';
   }

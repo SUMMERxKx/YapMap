@@ -3,9 +3,9 @@
 import { GENDERS } from '@/data/constants';
 import type { Gender, NearbyPerson, Profile } from '@/data/types';
 
-type NameParts = { firstName: string; lastInitial?: string; lastName?: string };
+type NameParts = { firstName: string; lastInitial?: string | null; lastName?: string | null };
 
-/** How other people see a name: first name and last initial, e.g. "Sam K." */
+/** How other people see a name: first name and optional last initial, e.g. "Sam K." */
 export function displayName(person: NameParts) {
   const initial = person.lastInitial ?? person.lastName?.trim().charAt(0) ?? '';
   if (initial === '') return person.firstName;

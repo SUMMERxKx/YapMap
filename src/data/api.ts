@@ -497,7 +497,7 @@ export async function fetchMyAccount(): Promise<{ profile: Profile | null; restr
   const profile: Profile = {
     id: data.id,
     firstName: data.first_name,
-    lastName: data.last_name,
+    lastName: data.last_name ?? '',
     gender: data.gender as Gender,
     showGender: data.show_gender,
     intro: data.intro,
@@ -538,7 +538,7 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
   // Only the columns a client may change after the row exists.
   const fields = {
     first_name: values.firstName,
-    last_name: values.lastName,
+    last_name: values.lastName || null,
     gender: values.gender,
     show_gender: values.showGender,
     intro: values.intro,
@@ -573,7 +573,7 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
 type PersonCard = {
   id: string;
   firstName: string;
-  lastInitial: string;
+  lastInitial: string | null;
   gender: Gender | null;
   intro: string;
   interests: string[];
@@ -592,7 +592,7 @@ async function toPeople(cards: PersonCard[]): Promise<NearbyPerson[]> {
   return cards.map((card) => ({
     id: card.id,
     firstName: card.firstName,
-    lastInitial: card.lastInitial,
+    lastInitial: card.lastInitial ?? '',
     gender: card.gender,
     intro: card.intro,
     interests: card.interests,
@@ -921,7 +921,7 @@ export async function unblock(userId: string) {
   if (error) throw new Error(friendlyRpcError(error));
 }
 
-type BlockedPerson = { id: string; firstName: string; lastInitial: string };
+type BlockedPerson = { id: string; firstName: string; lastInitial: string | null };
 
 export async function blockedList(): Promise<BlockedPerson[]> {
   const { data, error } = await supabase.rpc('blocked_list');
@@ -1037,7 +1037,7 @@ type EventCard = {
   latitude: number;
   longitude: number;
   startsAt: number;
-  host: { id: string; firstName: string; lastInitial: string; photoPath: string | null };
+  host: { id: string; firstName: string; lastInitial: string | null; photoPath: string | null };
   memberCount: number;
   joined: boolean;
 };
@@ -1066,7 +1066,7 @@ async function toEvents(cards: EventCard[]): Promise<MapEvent[]> {
     host: {
       id: card.host.id,
       firstName: card.host.firstName,
-      lastInitial: card.host.lastInitial,
+      lastInitial: card.host.lastInitial ?? '',
       photoUri: hostPhotoUrl(urls, card.host.photoPath),
     },
     memberCount: card.memberCount,
