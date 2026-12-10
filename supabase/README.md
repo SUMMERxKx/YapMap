@@ -69,7 +69,7 @@ every migration, lint the SQL functions and fail if the types file doesn't match
 After the PR is merged, from an up-to-date `main`:
 
 ```bash
-supabase link --project-ref qiyipqpigacsljfdclql   # once per checkout
+supabase link --project-ref bjznfghkxhrxwvflpwdf   # once per checkout
 supabase db push --dry-run                         # lists what would be applied
 supabase db push                                   # applies migrations the hosted project doesn't have yet
 ```
@@ -81,8 +81,8 @@ A migration that adds check constraints says so at the top, with a read-only que
 SQL editor first (for example `20261022103744_break_it_hardening.sql`). Every count it returns
 must be 0; otherwise the push fails on the existing rows (and changes nothing) until they are fixed.
 
-So far migrations have been applied with the Supabase MCP `apply_migration` tool, which
-records each one under the time it ran rather than the file's timestamp. If you use it,
+The current hosted project records migrations under their file timestamps. The Supabase MCP
+`apply_migration` tool instead records each one under the time it ran. If you use it,
 rename the file to the version it recorded (`list_migrations` shows it) so the repo and the
 hosted history stay identical. Rename it with `git mv` and change nothing inside: the
 Migration files check (`npm run db:check-migrations`) accepts a rename only when the contents are

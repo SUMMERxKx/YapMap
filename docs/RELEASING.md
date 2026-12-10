@@ -111,7 +111,7 @@ A database change ships like this:
 5. **Apply to the hosted project**, from an up-to-date `main`:
 
    ```bash
-   supabase link --project-ref qiyipqpigacsljfdclql   # once per checkout
+   supabase link --project-ref bjznfghkxhrxwvflpwdf   # once per checkout
    supabase db push --dry-run                         # lists what would be applied
    supabase db push
    ```
