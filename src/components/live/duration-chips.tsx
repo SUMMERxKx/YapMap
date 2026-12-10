@@ -1,4 +1,4 @@
-// The 30 / 60 / 120 minute choice on the go-live sheet.
+// The 30 / 60 / 120 minute choice in Live preferences.
 
 import * as Haptics from 'expo-haptics';
 import { StyleSheet, View } from 'react-native';
