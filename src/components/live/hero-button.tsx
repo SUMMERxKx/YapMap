@@ -23,9 +23,10 @@ type Props = {
 };
 
 /**
- * The one main action. Green "YAP" to go live; still green while you're live (green means
- * you're up for a chat), showing LIVE and the time left, and tap again to get off. It is a
- * fixed size in every state, including the spinner while a tap is pending, so it never moves.
+ * The one main action. Green "YAP" means you're not live and a tap goes live; red means you're
+ * live, showing LIVE and the time left, and a tap stops. It turns back to green the moment the
+ * session ends, however it ends. It is a fixed size in every state, including the spinner while
+ * a tap is pending, so it never moves.
  */
 export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Props) {
   const { colors, elevation } = useTheme();
@@ -52,13 +53,16 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
     transform: [{ scale: 1 + pulse.value * 0.22 }],
   }));
 
-  const textColor = colors.onGreen;
-  let accessibilityLabel = 'YAP. Go live';
+  let fill = colors.green;
+  let textColor = colors.onGreen;
+  let accessibilityLabel = 'Go live';
   let accessibilityHint = 'Start a live session using your saved preferences';
   let hapticStyle = Haptics.ImpactFeedbackStyle.Heavy;
   if (live) {
-    accessibilityLabel = `You're live, ${timeLeft ?? ''}. Get off`;
-    accessibilityHint = 'Stops showing you to people nearby';
+    fill = colors.destructive;
+    textColor = colors.onDestructive;
+    accessibilityLabel = 'Stop being live';
+    accessibilityHint = `You're live, ${timeLeft ?? ''}. Stops showing you to people nearby`;
     hapticStyle = Haptics.ImpactFeedbackStyle.Light;
   }
 
@@ -104,10 +108,10 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
       {!reduceMotion && (
         <Animated.View
           pointerEvents="none"
-          style={[styles.ring, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.green }, ring]}
+          style={[styles.ring, { width: size, height: size, borderRadius: size / 2, backgroundColor: fill }, ring]}
         />
       )}
-      <View style={[elevation.floating, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.green }]}>
+      <View style={[elevation.floating, { width: size, height: size, borderRadius: size / 2, backgroundColor: fill }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
@@ -128,5 +132,6 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute' },
   button: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 24 },
   pressed: { backgroundColor: 'rgba(0, 0, 0, 0.12)' },
-  word: { fontSize: 64, lineHeight: 72, fontWeight: '900', letterSpacing: 2 },
+  // Letter spacing also lands after the last letter; the matching left padding keeps the word centred.
+  word: { fontSize: 64, lineHeight: 72, fontWeight: '900', letterSpacing: 2, paddingLeft: 2 },
 });
