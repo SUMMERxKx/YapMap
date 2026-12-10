@@ -9,8 +9,8 @@ content, a way to report it, a way to block abusive users, and a developer who a
 
 | Requirement | Where |
 | --- | --- |
-| Terms with zero tolerance for objectionable content, agreed before use | Sign-up screen ("By creating an account, you agree to..."), `docs/legal/terms-of-service.md` section 2 |
-| Community guidelines | Settings → Community guidelines, and the sign-up screen (`src/app/guidelines.tsx`) |
+| Terms with zero tolerance for objectionable content, agreed before use | Sign-up password step ("By tapping Next, you agree to..."), `docs/legal/terms-of-service.md` section 2 |
+| Community guidelines | Settings → Community guidelines, and the sign-up password step (`src/app/guidelines.tsx`) |
 | Filter for objectionable words | Server side, on intro, interests, live note, event title and description, and every message (`supabase/migrations/20261022100308_content_moderation.sql`) |
 | Report a person, a message or an event | The ··· menu on a profile, an incoming say-hi, a chat and an event, or a long-press on a message in a group chat (`src/components/safety/safety-menu.tsx`, `src/app/(app)/report/[id].tsx`). On an event the menu offers "Report this event" and a report about the host, and a long-press in a group chat offers the message or its sender. The server saves a copy of what was reported with each report (`report_message`, `report_event` and `report_user` in `supabase/migrations/20261119180607_report_context.sql`) |
 | Block a person | The same places. Blocking is instant and mutual: neither sees the other, chats and requests between them end |
