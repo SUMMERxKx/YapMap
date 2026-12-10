@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   interpolateColor,
@@ -18,7 +18,7 @@ import { AppText } from '@/components/ui/app-text';
 import { useGuardedPress } from '@/components/ui/press-feedback';
 
 type Props = {
-  onPress: () => void;
+  onPress: () => void | Promise<void>;
   live?: boolean; // red while live; tapping again gets you off
   timeLeft?: string; // e.g. "47 min left"
   size?: number;
@@ -71,7 +71,7 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
 
   let textColor = colors.onGreen;
   let accessibilityLabel = 'YAP. Go live';
-  let accessibilityHint = 'Choose how long you want people nearby to see you';
+  let accessibilityHint = 'Start a live session using your saved preferences';
   let hapticStyle = Haptics.ImpactFeedbackStyle.Heavy;
   if (live) {
     textColor = colors.onDestructive;
@@ -103,10 +103,10 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
     );
   }
 
-  // A double tap doesn't get you off and straight back into the go-live sheet.
+  // Ignore repeated taps while location or the session request is still pending.
   const guarded = useGuardedPress(() => {
     Haptics.impactAsync(hapticStyle);
-    onPress();
+    return onPress();
   });
 
   const buttonStyle = ({ pressed }: { pressed: boolean }) => {
@@ -130,9 +130,11 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
           accessibilityHint={accessibilityHint}
+          accessibilityState={{ disabled: guarded.busy, busy: guarded.busy }}
+          disabled={guarded.busy}
           onPress={guarded.onPress}
           style={buttonStyle}>
-          {content}
+          {guarded.busy ? <ActivityIndicator color={textColor} size="large" /> : content}
         </Pressable>
       </Animated.View>
     </View>

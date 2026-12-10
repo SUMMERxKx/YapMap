@@ -2,8 +2,8 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import type { Profile } from '@/data/types';
 
-/** Numbered setup steps: name, gender, intro, interests, profile picture, photos. */
-export const SETUP_STEPS = 6;
+/** Numbered setup steps: name, gender, intro, interests, profile picture, photos, live preferences. */
+export const SETUP_STEPS = 7;
 
 export type ProfileDraft = Omit<Profile, 'id' | 'gender'> & { gender: Profile['gender'] | null };
 

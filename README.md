@@ -11,7 +11,7 @@ This is the final project for **COMP 2160 (Section 01), Mobile App Development 1
 ## How it works
 
 1. Create an account or sign in, then set up a short profile.
-2. Press the green button to go live for 30, 60 or 120 minutes, with an optional "How to find me" note.
+2. Set your duration (30, 60 or 120 minutes) and optional note in **Live preferences** during setup or in Settings, then tap the green YAP button to go live.
 3. See other people nearby who are live too. Personal location pins and distances are not shown, but being nearby, and meeting details you write, can show you are close.
 4. Say hi to one person. They have 5 minutes to accept or decline.
 5. If they accept, you both see each other's photo and note, and meet in person.
@@ -84,13 +84,19 @@ email links, so every email shows an 8-digit code (`{{ .Token }}`) instead.
   throwaway email addresses and more than 20 sign-ups a day from one IP address. The local stack
   switches it on in `supabase/config.toml`.
 
+Run the live preference storage and session regression tests with
+`node --test scripts/live-preferences.test.cjs` after installing dependencies.
+
 ## Code tour
 
 - **Technical report:** [`docs/technical-report/yapmap-technical-report.pdf`](docs/technical-report/yapmap-technical-report.pdf) describes the architecture, data model, data flows and every feature in depth.
 - **Entry point:** `src/app/_layout.tsx` (Expo Router). It routes people through sign-in, profile
   setup and into the app with guarded stacks.
 - **Screens** live in `src/app/` — a file is a route, a `_layout.tsx` is a navigator. The signed-in
-  tabs are Go live, Nearby, Map and Profile.
+  tabs are Go live, Nearby, Map and Profile. Live preferences are saved per account on the device.
+  The live screen links to them near the bottom; changes apply to the next session.
+  Nearby turns green and gently pulses when people are live nearby, stopping on that tab
+  or when nobody is nearby. Reduced motion keeps the indicator still. Nearby alerts never interrupt a screen.
 - **State** lives in `src/state/store.ts`: one small store; screens read slices with
   `useStore(selector)` and call its exported actions. `src/state/profile-draft.tsx` holds the
   answers while someone moves through profile setup.

@@ -4,9 +4,7 @@ import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
 import { ReviewNotice } from '@/components/live/review-notice';
-import { NearbyToast } from '@/components/live/nearby-toast';
 import { useNearbyPolling } from '@/hooks/use-nearby';
-import { useNearbyAlerts } from '@/hooks/use-nearby-alerts';
 import { serverNow } from '@/lib/server-clock';
 import { goOffline, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
@@ -21,9 +19,8 @@ export default function AppLayout() {
   // The request and chat ids already shown, so each one only takes over the screen once.
   const shown = useRef<{ incoming?: string; chat?: string }>({});
 
-  // While live: one shared nearby list, and "someone is near you" prompts from it.
+  // While live: one shared nearby list for the list and tab indicator.
   useNearbyPolling();
-  useNearbyAlerts();
 
   // Just signed up: show how it works, once. Settings can open it again later.
   useEffect(() => {
@@ -66,16 +63,7 @@ export default function AppLayout() {
           contentStyle: { backgroundColor: colors.background },
         }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="go-available"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: [0.85],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: radius.xl,
-            contentStyle: { backgroundColor: colors.surface },
-          }}
-        />
+        <Stack.Screen name="live-preferences" />
         <Stack.Screen
           name="person/[id]"
           options={{
@@ -121,7 +109,6 @@ export default function AppLayout() {
         <Stack.Screen name="delete-account" />
       </Stack>
       <ReviewNotice />
-      <NearbyToast />
       {live && <KeepScreenOn />}
     </View>
   );
