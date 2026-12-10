@@ -58,6 +58,15 @@ function ChoiceChip({ label, selected, onPress, disabled, role = 'checkbox' }: C
   }
   const press = usePressFeedback(backgroundColor, pressedColor);
 
+  // A chosen chip makes room for its tick out of its own padding, so picking or unpicking
+  // never changes its width and the chips around it (and the screen below) never move.
+  let paddingLeft = spacing.lg + TICK_ROOM / 2;
+  let paddingRight = spacing.lg + TICK_ROOM / 2;
+  if (isSelected) {
+    paddingLeft = spacing.lg;
+    paddingRight = spacing.lg;
+  }
+
   let opacity = 1;
   if (disabled) {
     opacity = 0.45;
@@ -89,14 +98,19 @@ function ChoiceChip({ label, selected, onPress, disabled, role = 'checkbox' }: C
         styles.chip,
         {
           minHeight: layout.touchTarget,
-          paddingHorizontal: spacing.lg,
+          paddingLeft,
+          paddingRight,
           borderRadius: radius.pill,
           borderColor,
           opacity,
         },
         press.style,
       ]}>
-      {isSelected && <Ionicons name="checkmark" size={16} color={colors.onGreen} />}
+      {isSelected && (
+        <View style={styles.tick}>
+          <Ionicons name="checkmark" size={TICK_SIZE} color={colors.onGreen} />
+        </View>
+      )}
       <AppText variant="caption" style={{ color: textColor, fontWeight: '600' }}>
         {label}
       </AppText>
@@ -122,13 +136,18 @@ export function InterestList({ interests, max }: { interests: string[]; max?: nu
   );
 }
 
+const TICK_SIZE = 16;
+const TICK_GAP = 4;
+const TICK_ROOM = TICK_SIZE + TICK_GAP;
+
 const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: TICK_GAP,
     borderWidth: 1.5,
   },
+  tick: { width: TICK_SIZE, alignItems: 'center' },
   readOnly: { minHeight: 28, borderWidth: 0 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

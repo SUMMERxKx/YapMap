@@ -15,7 +15,7 @@ import { formatMinutesLeft } from '@/lib/format-time';
 import { dismissExpired, goGreen, goOffline, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 
-/** Go live: just the button. Green YAP to go live, red while live, tap again to get off. */
+/** Go live: just the button. Green YAP to go live, still green while live, tap again to get off. */
 export default function GoLive() {
   const { colors, layout, spacing } = useTheme();
   const availability = useStore((state) => state.availability);
@@ -25,11 +25,6 @@ export default function GoLive() {
   const location = useForegroundLocation();
   const left = useCountdown(availability?.expiresAt);
   const live = availability !== null;
-
-  let backdropTint: 'live' | 'green' = 'green';
-  if (live) {
-    backdropTint = 'live';
-  }
 
   const onHeroPress = async () => {
     if (live) {
@@ -55,62 +50,75 @@ export default function GoLive() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.background }]}>
-      <GlassBackdrop tint={backdropTint} />
+      <GlassBackdrop />
       <View style={[styles.header, { paddingHorizontal: layout.screenPadding }]}>
         <AppText variant="heading" style={{ color: colors.green, fontWeight: '800' }}>
           Yap
         </AppText>
       </View>
 
-      <View style={{ paddingHorizontal: layout.screenPadding }}>
-        <ActiveChatBar />
-      </View>
-
-      {offlinePending && !live && (
-        <View style={{ paddingHorizontal: layout.screenPadding }}>
-          <InfoNote icon="cloud-offline-outline" title="Almost offline.">
-            We'll finish taking you offline as soon as you're back online.
-          </InfoNote>
-        </View>
-      )}
-
-      {expired && !live && (
-        <View style={{ paddingHorizontal: layout.screenPadding }}>
-          <InfoNote icon="time-outline" title="Your time's up." onDismiss={dismissExpired}>
-            You're no longer visible. Tap YAP whenever you want to go live again.
-          </InfoNote>
-        </View>
-      )}
-
-      <ScrollView style={styles.flex} contentContainerStyle={[styles.center, { padding: spacing.xxl, gap: spacing.lg }]}>
-        <HeroButton live={live} timeLeft={formatMinutesLeft(left)} onPress={onHeroPress} />
-        {live && (
-          <>
-            {!!availability.note && (
-              <AppText color="textSecondary" align="center" numberOfLines={2}>
-                {availability.note}
-              </AppText>
-            )}
-            <AppText variant="caption" color="textSecondary" align="center" style={{ maxWidth: 280 }}>
-              Keep Yap open to get requests. Your screen stays on while you're live.
-            </AppText>
-          </>
-        )}
-        {location.denied && !live && (
-          <View style={{ alignSelf: 'stretch' }}>
-            <InfoNote tone="warning" icon="location-outline" title="Location is off.">
-              Yap uses your location while the app is open to find people live near you and show nearby events.
-              You can turn it on in Settings.
+      {/* The YAP button sits at one fixed point: the centre of the space under the header.
+          What shows above and below it gets two equal halves of that space (scrolling if it
+          doesn't fit), so going live, the spinner, notes coming and going, and Live
+          preferences appearing never move the button. */}
+      <View style={styles.flex}>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={{ paddingHorizontal: layout.screenPadding, gap: spacing.md }}>
+          <ActiveChatBar />
+          {offlinePending && !live && (
+            <InfoNote icon="cloud-offline-outline" title="Almost offline.">
+              We'll finish taking you offline as soon as you're back online.
             </InfoNote>
-            <Button label="Open Settings" icon="settings-outline" onPress={() => Linking.openSettings()} />
-          </View>
-        )}
-      </ScrollView>
-      {live && (
-        <View style={{ paddingHorizontal: layout.screenPadding, paddingBottom: spacing.lg }}>
-          <Button label="Live preferences" variant="ghost" icon="options-outline" onPress={() => router.push('/live-preferences')} />
+          )}
+          {expired && !live && (
+            <InfoNote icon="time-outline" title="Your time's up." onDismiss={dismissExpired}>
+              You're no longer visible. Tap YAP whenever you want to go live again.
+            </InfoNote>
+          )}
+        </ScrollView>
+
+        <View style={styles.hero}>
+          <HeroButton live={live} timeLeft={formatMinutesLeft(left)} onPress={onHeroPress} />
         </View>
-      )}
+
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[
+            styles.below,
+            { paddingHorizontal: layout.screenPadding, paddingBottom: spacing.lg, gap: spacing.lg },
+          ]}>
+          {live && (
+            <>
+              {!!availability.note && (
+                <AppText color="textSecondary" align="center" numberOfLines={2}>
+                  {availability.note}
+                </AppText>
+              )}
+              <AppText variant="caption" color="textSecondary" align="center" style={{ maxWidth: 280 }}>
+                Keep Yap open to get requests. Your screen stays on while you're live.
+              </AppText>
+              <View style={styles.bottom}>
+                <Button
+                  label="Live preferences"
+                  variant="ghost"
+                  icon="options-outline"
+                  onPress={() => router.push('/live-preferences')}
+                />
+              </View>
+            </>
+          )}
+          {location.denied && !live && (
+            <View style={{ alignSelf: 'stretch' }}>
+              <InfoNote tone="warning" icon="location-outline" title="Location is off.">
+                Yap uses your location while the app is open to find people live near you and show nearby events.
+                You can turn it on in Settings.
+              </InfoNote>
+              <Button label="Open Settings" icon="settings-outline" onPress={() => Linking.openSettings()} />
+            </View>
+          )}
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -118,5 +126,7 @@ export default function GoLive() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
-  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  hero: { alignItems: 'center' },
+  below: { flexGrow: 1, alignItems: 'center' },
+  bottom: { flexGrow: 1, alignSelf: 'stretch', justifyContent: 'flex-end' },
 });

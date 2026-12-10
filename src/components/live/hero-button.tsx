@@ -3,9 +3,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
-  interpolateColor,
   useAnimatedStyle,
-  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withRepeat,
@@ -19,30 +17,20 @@ import { useGuardedPress } from '@/components/ui/press-feedback';
 
 type Props = {
   onPress: () => void | Promise<void>;
-  live?: boolean; // red while live; tapping again gets you off
+  live?: boolean; // shows LIVE and the time left; tapping again gets you off
   timeLeft?: string; // e.g. "47 min left"
   size?: number;
 };
 
-/** The one main action. Green "YAP" to go live; red while you're live, tap again to get off. */
+/**
+ * The one main action. Green "YAP" to go live; still green while you're live (green means
+ * you're up for a chat), showing LIVE and the time left, and tap again to get off. It is a
+ * fixed size in every state, including the spinner while a tap is pending, so it never moves.
+ */
 export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Props) {
   const { colors, elevation } = useTheme();
   const reduceMotion = useReducedMotion();
   const pulse = useSharedValue(0);
-  const green = colors.green;
-  const red = colors.destructive;
-
-  // 0 = green (not live), 1 = red (live), animated so the change feels smooth.
-  const liveness = useDerivedValue(() => {
-    let target = 0;
-    if (live) {
-      target = 1;
-    }
-    if (reduceMotion) {
-      return target;
-    }
-    return withTiming(target, { duration: 400, easing: Easing.inOut(Easing.quad) });
-  });
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -62,19 +50,13 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
   const ring = useAnimatedStyle(() => ({
     opacity: 0.35 * (1 - pulse.value),
     transform: [{ scale: 1 + pulse.value * 0.22 }],
-    backgroundColor: interpolateColor(liveness.value, [0, 1], [green, red]),
   }));
 
-  const fill = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(liveness.value, [0, 1], [green, red]),
-  }));
-
-  let textColor = colors.onGreen;
+  const textColor = colors.onGreen;
   let accessibilityLabel = 'YAP. Go live';
   let accessibilityHint = 'Start a live session using your saved preferences';
   let hapticStyle = Haptics.ImpactFeedbackStyle.Heavy;
   if (live) {
-    textColor = colors.onDestructive;
     accessibilityLabel = `You're live, ${timeLeft ?? ''}. Get off`;
     accessibilityHint = 'Stops showing you to people nearby';
     hapticStyle = Haptics.ImpactFeedbackStyle.Light;
@@ -122,10 +104,10 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
       {!reduceMotion && (
         <Animated.View
           pointerEvents="none"
-          style={[styles.ring, { width: size, height: size, borderRadius: size / 2 }, ring]}
+          style={[styles.ring, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.green }, ring]}
         />
       )}
-      <Animated.View style={[elevation.floating, { width: size, height: size, borderRadius: size / 2 }, fill]}>
+      <View style={[elevation.floating, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.green }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
@@ -136,7 +118,7 @@ export function HeroButton({ onPress, live = false, timeLeft, size = 230 }: Prop
           style={buttonStyle}>
           {guarded.busy ? <ActivityIndicator color={textColor} size="large" /> : content}
         </Pressable>
-      </Animated.View>
+      </View>
     </View>
   );
 }

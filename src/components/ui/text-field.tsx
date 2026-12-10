@@ -3,6 +3,7 @@
 //
 // A single-line field is a fixed-height box: it never grows, shrinks or shifts while typing.
 // Long text (an email, say) stays on one line and scrolls sideways inside the box.
+// A multiline field is fixed too: longer text scrolls up and down inside it.
 
 import { useContext, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps, type TextStyle } from 'react-native';
@@ -12,6 +13,9 @@ import { useTheme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { FieldLabel } from '@/components/ui/form-section';
 import { KeyboardFieldContext } from '@/components/ui/screen';
+
+const MULTILINE_LINES = 4;
+const MULTILINE_PADDING = 14;
 
 type Props = Omit<TextInputProps, 'style'> & {
   ref?: Ref<TextInputInstance>;
@@ -53,8 +57,9 @@ export function TextField({ label, required, error, note, showCounter, accessory
 
   // A single-line field has a fixed height and no line height: on iOS a line height taller
   // than the font clips the glyphs and lets the box grow from 52 to 56 points on the first
-  // keystroke (the empty placeholder is measured without it). Multiline fields are taller,
-  // grow with their text and start typing at the top.
+  // keystroke (the empty placeholder is measured without it). Multiline fields are taller
+  // and start typing at the top, but are just as fixed: four lines tall, and longer text
+  // scrolls inside the box instead of growing it and pushing the screen around.
   let sizeStyle: TextStyle = {
     fontSize: type.body.fontSize,
     fontWeight: type.body.fontWeight,
@@ -63,7 +68,12 @@ export function TextField({ label, required, error, note, showCounter, accessory
     textAlignVertical: 'center',
   };
   if (rest.multiline) {
-    sizeStyle = { ...type.body, minHeight: 104, paddingVertical: 14, textAlignVertical: 'top' };
+    sizeStyle = {
+      ...type.body,
+      height: MULTILINE_LINES * type.body.lineHeight + 2 * MULTILINE_PADDING,
+      paddingVertical: MULTILINE_PADDING - borderInset,
+      textAlignVertical: 'top',
+    };
   }
 
   const length = value?.length ?? 0;
