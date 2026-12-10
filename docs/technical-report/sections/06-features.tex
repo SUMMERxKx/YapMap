@@ -90,7 +90,7 @@ more photos, \dots{} to continue}) and saves through the same action as setup.
 \label{sec:feature-live}
 
 The \ui{Go live} tab holds one large round button. Green, it reads \ui{YAP}; tapping it opens the go-live
-sheet. There the user picks 30, 60 or 120 minutes (60 is preselected) and may add a note of up to 60
+sheet. There the user picks 5 to 60 minutes in 5-minute steps (30 is preselected) and may add a note of up to 60
 characters, with a counter. A notice explains that the location is used only to find people in the same
 place while the user is available, that nobody sees it, and that it is deleted on stopping. If location
 permission is refused, the notice changes to a warning and the button to \ui{Open Settings}.
@@ -103,7 +103,7 @@ When the time runs out, the user goes offline and a dismissible \ui{Your time's 
 
 \implemented
   {\code{(app)/(tabs)/index}, \code{(app)/go-available}}
-  {\code{HeroButton}, \code{DurationChips}, \code{useForegroundLocation}, \code{goGreen}, \code{updateNote}, \code{goOffline}; keep-awake and the end timer in \code{(app)/_layout}}
+  {\code{HeroButton}, \code{DurationPicker}, \code{useForegroundLocation}, \code{goGreen}, \code{updateNote}, \code{goOffline}; keep-awake and the end timer in \code{(app)/_layout}}
   {\code{go_green} (durations, note length, relocation limits), \code{update_note}, \code{go_offline}; \code{expire_stale} ends sessions on time}
 
 \section{Nearby list and prompts}

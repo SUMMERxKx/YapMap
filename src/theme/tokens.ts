@@ -78,7 +78,7 @@ export const layout = {
 export const radius = {
   xs: 6, // message bubble tails, checkboxes
   sm: 8, // skeleton bars
-  md: 14, // inputs, option rows, duration chips
+  md: 14, // inputs, option rows, the duration picker
   lg: 20, // cards
   xl: 28, // sheets
   pill: 9999,

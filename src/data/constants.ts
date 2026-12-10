@@ -60,8 +60,11 @@ export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-/** How long someone can stay live, in minutes. */
-export const DURATIONS = [30, 60, 120] as const;
+/**
+ * How long someone can stay live, in minutes: 5 to 60, picked in 5-minute steps.
+ * The server (go_green) accepts any whole number of minutes in this range.
+ */
+export const LIVE_MINUTES = { min: 5, max: 60, step: 5, default: 30 } as const;
 
 export const NEARBY_REFRESH_MS = 20 * 1000;
 

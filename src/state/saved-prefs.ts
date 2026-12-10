@@ -3,11 +3,12 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { EVENT_RADIUS_KM, LIMITS } from '@/data/constants';
+import { EVENT_RADIUS_KM, LIMITS, LIVE_MINUTES } from '@/data/constants';
 import type { Availability } from '@/data/types';
+import { clampLiveMinutes } from '@/lib/live-duration';
 
 export type LivePreferences = Pick<Availability, 'minutes' | 'note'>;
-export const DEFAULT_LIVE_PREFERENCES: LivePreferences = { minutes: 60, note: '' };
+export const DEFAULT_LIVE_PREFERENCES: LivePreferences = { minutes: LIVE_MINUTES.default, note: '' };
 
 export type SavedPrefs = { safetyTipViews: number; eventRadiusKm: number; livePreferences: LivePreferences };
 
@@ -34,7 +35,8 @@ export async function loadPrefs(userId: string): Promise<SavedPrefs> {
     const live = parsed.livePreferences;
     const minutes = live?.minutes;
     const livePreferences: LivePreferences = {
-      minutes: minutes === 30 || minutes === 60 || minutes === 120 ? minutes : 60,
+      // A saved length outside 5 to 60 minutes (such as an older 120) becomes the nearest one allowed.
+      minutes: typeof minutes === 'number' ? clampLiveMinutes(minutes) : LIVE_MINUTES.default,
       note: typeof live?.note === 'string' ? live.note.slice(0, LIMITS.note) : '',
     };
     return { safetyTipViews, eventRadiusKm, livePreferences };

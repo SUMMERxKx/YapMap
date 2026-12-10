@@ -27,7 +27,7 @@ summarises the ones that shape behaviour; this appendix is the full list.
   \code{EVENT_MAX_AHEAD_MS} & 604\,800\,000 (7 days) & Latest event start in the form \\
   \code{EVENT_RADIUS_KM} & min 1, max 50, default 10 & Map radius slider \\
   \code{REPORT_REASONS} & 6 values & Report form \\
-  \code{DURATIONS} & 30, 60, 120 & Live durations, in minutes \\
+  \code{LIVE_MINUTES} & 5 to 60, step 5, default 30 & Live durations, in minutes \\
   \code{NEARBY_REFRESH_MS} & 20\,000 & Nearby poll period \\
   \code{LIMITS} & intro 300; note 60; first and last name 30; message 1000; event title 60; event description 200; report details 500 & Text field limits, in characters \\
   \code{INTEREST_RANGE} & 3 to 5 & Interests per profile \\
@@ -68,7 +68,6 @@ summarises the ones that shape behaviour; this appendix is the full list.
   \code{SETUP_STEPS} & 6 & \code{state/profile-draft.tsx} \\
   \code{DEFAULT_PREFS} & \code{safetyTipViews} 0; \code{eventRadiusKm} 10 & \code{state/saved-prefs.ts}: preferences before anything is saved \\
   Preferences key & \code{yap.prefs.<user-id>} & \code{state/saved-prefs.ts} \\
-  \code{DEFAULT_DURATION} & 60 & \code{components/live/duration-chips.tsx}: preselected live duration, minutes \\
   \code{PICKER} & images only; editing on; aspect 1:1; quality 0.8 & \code{app/profile-setup/photo.tsx}: photo picker options \\
   \code{MINUTE_MS}, \code{DAY_MS} & 60\,000; 86\,400\,000 & \code{lib/format-time.ts}: relative times \\
   \code{WEBSITE} & \code{https://yap.samarxkx.dev} & \code{config/links.ts}: where the owner publishes the legal pages \\
@@ -110,7 +109,7 @@ summarises the ones that shape behaviour; this appendix is the full list.
   Accuracy stored & 0 to 50\,m & \code{go_green} \\
   Lookups & \code{nearby} 12, \code{events_near} 20 per minute & \code{private.count_call} \\
   Nearby and event results & 50 rows & \code{nearby}, \code{events_near} \\
-  Live durations & 30, 60, 120 minutes & \code{go_green} \\
+  Live durations & 5 to 60 minutes & \code{go_green} \\
   Note & 60 characters & \code{go_green}, \code{update_note}, check \\
   GPS wobble & 150\,m & \code{go_green}, \code{set_map_position} \\
   Speed while live & $150 + 10000/3600 \times t$\,m, $t$ in seconds & \code{go_green} \\
