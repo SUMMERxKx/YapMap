@@ -1128,7 +1128,8 @@ export async function createEvent(input: {
     description: input.description,
     lat: input.latitude,
     lng: input.longitude,
-    starts_at_ms: input.startsAt,
+    // A bigint on the server: a fraction of a millisecond would be refused.
+    starts_at_ms: Math.round(input.startsAt),
   });
   if (error) throw new Error(friendlyRpcError(error));
   const [event] = await toEvents([data as unknown as EventCard]);

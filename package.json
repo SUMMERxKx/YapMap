@@ -56,6 +56,7 @@
     "test:auth": "node --test scripts/auth-flow.test.cjs",
     "test:profiles": "node --test scripts/tests/profile-screens.test.cjs",
     "test:layout": "node --test scripts/tests/fixed-layout.test.cjs",
+    "test:clock": "node --test scripts/tests/server-clock.test.cjs",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "icons": "sh scripts/make-icons.sh",
     "mascot": "node scripts/make-mascot.mjs",
