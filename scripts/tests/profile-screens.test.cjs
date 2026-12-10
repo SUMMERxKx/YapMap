@@ -15,6 +15,7 @@ let state;
 let preview;
 let photoReads;
 let navigation;
+let answers;
 
 function box({ children, accessibilityLabel, accessibilityRole }) {
   return React.createElement('div', { 'aria-label': accessibilityLabel, role: accessibilityRole }, children);
@@ -47,7 +48,10 @@ const mocks = {
       React.createElement('img', { src: source.uri, alt: accessibilityLabel }),
   },
   '@expo/vector-icons/Ionicons': () => null,
-  'expo-haptics': {},
+  'expo-haptics': {
+    notificationAsync() {},
+    NotificationFeedbackType: { Success: 'success' },
+  },
   'expo-router': {
     router: {
       push: (route) => {
@@ -63,7 +67,12 @@ const mocks = {
   '@/state/store': {
     useStore: (select) => select(state),
     sayHi: async () => {},
+    respondToIncoming: (accept) => {
+      answers.push(accept);
+    },
+    expireIncoming() {},
   },
+  '@/hooks/use-countdown': { useCountdown: () => 272_000 },
   '@/hooks/use-person-photos': {
     usePersonPhotos: (person) => {
       photoReads++;
@@ -72,7 +81,8 @@ const mocks = {
   },
   '@/components/ui/button': { Button: button, IconButton: button },
   '@/components/ui/screen': {
-    Screen: ({ children, footer }) => React.createElement('main', null, children, footer),
+    Screen: ({ children, footer }) =>
+      React.createElement('main', null, children, footer && React.createElement('footer', null, footer)),
   },
   '@/components/ui/empty-state': {
     EmptyState: ({ title }) => box({ children: title }),
@@ -120,6 +130,7 @@ Module._load = function (request, parent, isMain) {
 const { PersonProfile } = require('../../src/components/profile/person-profile');
 const Profile = require('../../src/app/(app)/(tabs)/profile').default;
 const Person = require('../../src/app/(app)/person/[id]').default;
+const Incoming = require('../../src/app/(app)/incoming').default;
 const { asSeenByOthers } = require('../../src/lib/format-person');
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 
@@ -145,6 +156,7 @@ beforeEach(() => {
   preview = false;
   photoReads = 0;
   navigation = null;
+  answers = [];
   state = {
     profile: {
       ...person(),
@@ -207,12 +219,14 @@ test('one photo appears once, and an extra signed photo can be the hero when the
   assert.match(extra, /alt="Photo 1 of Sam"/);
 });
 
-test('self-view preserves edit, photos, interests and settings access and can open preview', () => {
-  render(Profile);
-  for (const label of ['Edit profile', 'Photos', 'Interests']) {
-    buttons.get(label).press();
-    assert.equal(navigation, '/edit-profile');
-  }
+test('self-view has one Edit profile entry, the Settings gear, and can open preview', () => {
+  const overview = render(Profile);
+  assert.equal((overview.match(/aria-label="Edit profile"/g) ?? []).length, 1);
+  assert.equal((overview.match(/aria-label="Settings"/g) ?? []).length, 1);
+  assert.equal(buttons.has('Photos'), false);
+  assert.equal(buttons.has('Interests'), false);
+  buttons.get('Edit profile').press();
+  assert.equal(navigation, '/edit-profile');
   buttons.get('Settings').press();
   assert.equal(navigation, '/settings');
   buttons.get('Preview profile').press();
@@ -225,10 +239,11 @@ test('self-view preserves edit, photos, interests and settings access and can op
   assert.match(render(Profile), /My profile/);
 });
 
-test('self preview honors gender visibility, no last name, and live note privacy', () => {
-  const profile = { ...state.profile, lastName: undefined };
+test('self preview honors surname, gender visibility and live note privacy', () => {
+  const profile = state.profile;
   const hidden = render(PersonProfile, { person: asSeenByOthers(profile, '') });
-  assert.doesNotMatch(hidden, /Non-binary|Blue jumper|Sam \./);
+  assert.match(hidden, /Sam K\./);
+  assert.doesNotMatch(hidden, /Khanna|Non-binary|Blue jumper/);
   const shown = render(PersonProfile, {
     person: asSeenByOthers({ ...profile, showGender: true }, 'Green coat'),
   });
@@ -261,4 +276,21 @@ test('existing chat rules keep Say hi hidden for the current or another active p
   state.chat.other = person({ id: 'someone-else', firstName: 'Lee' });
   assert.match(render(Person), /Finish your chat with Lee first/);
   assert.equal(buttons.has('Say hi'), false);
+});
+
+test('incoming request shows the photo story with countdown, Accept and Not now pinned in the footer', () => {
+  state.incoming = { id: 'request-1', from: person(), expiresAt: Date.now() + 272_000 };
+  const html = render(Incoming);
+  const [story, footer] = html.split('<footer>');
+  assert.match(story, /Someone wants to chat/);
+  assert.match(story, /Report or block Sam K\./);
+  assert.match(story, /alt="Photo 3 of Sam"/);
+  assert.match(story, /Ask me about pottery\./);
+  assert.doesNotMatch(story, /to answer|Not now|Accept/);
+  assert.match(footer, /4:32 to answer/);
+  assert.match(footer, /aria-label="Not now"/);
+  assert.match(footer, /aria-label="Accept"/);
+  buttons.get('Not now').press();
+  buttons.get('Accept').press();
+  assert.deepEqual(answers, [false, true]);
 });

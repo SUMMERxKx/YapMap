@@ -20,11 +20,12 @@ Block and report are always two taps away.
 
 Profiles open as a photo-first story: large rounded portraits, an intro, interest chips and
 the optional live note. Scroll to see the remaining photos; Say hi stays at the bottom and
-the safety menu is at the top. Profiles show only a first name and an optional last initial,
+the safety menu is at the top. An incoming request shows the same story, with the countdown,
+Not now and Accept pinned at the bottom. Profiles show only a first name and an optional last initial,
 and gender only when shared. They never display a location or distance.
 
-The Profile tab starts with your main photo and name. **Edit profile**, **Photos** and
-**Interests** open the profile editor; **Settings** opens account and app preferences.
+The Profile tab starts with your main photo and name. **Edit profile** opens the profile
+editor; the gear opens Settings.
 **Preview profile** shows the same story other people see, including your note only while
 live. Use its back arrow to return to your profile overview.
 

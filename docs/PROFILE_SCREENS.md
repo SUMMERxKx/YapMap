@@ -1,7 +1,7 @@
 # Profile screens
 
-The public person screen and the Profile tab use Yap's existing warm surfaces, green actions,
-system type and rounded components. There are no new profile fields or backend calls.
+The public person screen, the incoming-request screen and the Profile tab use Yap's existing
+warm surfaces, green actions, system type and rounded components. There are no new profile fields or backend calls.
 
 ## Layout references
 
@@ -29,29 +29,34 @@ Photos still arrive as existing signed display URLs: the main photo from the sto
 through `usePersonPhotos`. Raw storage paths never become image sources. The person route
 still resolves only people in its existing Nearby/chat/incoming store entries, preserving
 the existing unavailable-person behavior and backend restrictions. This change does not
-alter moderation, block/report handling or request limits. The incoming-request screen
-continues to use its separate `PersonDetails` layout.
+alter moderation, block/report handling or request limits. The incoming-request screen shows
+the sender with the same `PersonProfile` story; its countdown, **Not now** and **Accept** sit in
+the pinned footer so they stay visible while the story scrolls. Answering, expiry and the
+safety menu behave as before.
 
 ## Checks
 
 Run `npm run test:profiles`, `npm run typecheck` and `npm run lint`. Rendering regressions
 cover photo/text order, image labels, empty and single-photo profiles, private fields,
-self-view navigation, unavailable people, and pending/active-chat request rules. They stub
-native controls and the network/store boundary; they do not replace device or database
-safety tests.
+self-view navigation, the incoming request's pinned answer controls, unavailable people, and
+pending/active-chat request rules. They stub native controls and the network/store boundary;
+they do not replace device or database safety tests.
 
 On iPhone SE (320-point width) and Android, check these scenarios with two test accounts:
 
 1. Open a profile from Nearby, then from a chat. Scroll through every photo and confirm
    intro, interests and the live note remain readable. Say hi stays reachable; the safety
    menu still offers report and block. Active chats and pending requests retain their rules.
-2. On Profile, open Edit profile, Photos, Interests and Settings. Return, open Preview profile,
-   then use Back to my profile. Confirm edits appear in both the preview and public screen.
-3. Check no photos, one photo, blank intro, no interests and no last name. There should be no
+2. On Profile, open Edit profile and the Settings gear. Return, open Preview profile, then use
+   Back to my profile. Confirm edits appear in both the preview and public screen.
+3. Say hi from one account. On the other, scroll the incoming request's profile to the last
+   photo: the countdown, Not now and Accept stay pinned. Check answering, letting it expire,
+   and report/block from its safety menu.
+4. Check no photos, one photo, blank intro, no interests and no last name. There should be no
    empty cards or stray surname punctuation. Check both shared and hidden gender.
-4. Increase system text size and use VoiceOver/TalkBack. Every image and action should have
+5. Increase system text size and use VoiceOver/TalkBack. Every image and action should have
    a useful label, buttons should remain reachable, and chips should wrap without horizontal
    scrolling. Check light and dark appearance; text is on themed solid surfaces, never photos.
-5. Reuse the existing moderation/restricted-visibility database tests when testing account
+6. Reuse the existing moderation/restricted-visibility database tests when testing account
    safety. A restricted person's card/photos must stay hidden; no profile exposes location
    coordinates or distance.

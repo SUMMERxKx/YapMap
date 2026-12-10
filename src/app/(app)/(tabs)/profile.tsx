@@ -1,4 +1,4 @@
-// Your photo, editing shortcuts, and a preview using the same profile story others see.
+// Your photo, an Edit button, and a preview using the same profile story others see.
 
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -6,7 +6,6 @@ import { View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button, IconButton } from '@/components/ui/button';
-import { ListGroup, ListRow } from '@/components/ui/list-row';
 import { PersonProfile, ProfileHero } from '@/components/profile/person-profile';
 import { Screen } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
@@ -59,11 +58,6 @@ export default function Profile() {
               />
             )}
           </View>
-          <ListGroup>
-            <ListRow label="Photos" onPress={edit} />
-            <ListRow label="Interests" onPress={edit} />
-            <ListRow label="Settings" onPress={() => router.push('/settings')} last />
-          </ListGroup>
         </View>
       )}
     </Screen>

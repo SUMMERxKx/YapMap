@@ -83,7 +83,7 @@ more photos, \dots{} to continue}) and saves through the same action as setup.
 
 \implemented
   {\code{(app)/(tabs)/profile}, \code{(app)/edit-profile}}
-  {\code{ProfileForm}, \code{PersonDetails}, \code{asSeenByOthers}, \code{saveProfile}}
+  {\code{ProfileForm}, \code{PersonProfile}, \code{asSeenByOthers}, \code{saveProfile}}
   {Column grants: a client may update only the editable profile columns}
 
 \section{Going live}
@@ -134,7 +134,7 @@ why. A sent request replaces the sheet with the waiting screen.
 
 \implemented
   {\code{(app)/person/[id]}}
-  {\code{PersonDetails}, \code{usePersonPhotos}, \code{sayHi}, \code{api.sendRequest}}
+  {\code{PersonProfile}, \code{usePersonPhotos}, \code{sayHi}, \code{api.sendRequest}}
   {\code{send_request}: proximity, blocks, one request waiting, one chat, 5 requests per 10 minutes}
 
 \section{Waiting for an answer}
