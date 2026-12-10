@@ -81,7 +81,7 @@ position, so an older app build can no longer join events.
     Try locally & \code{supabase start}, then \code{supabase db reset} after each edit & Rebuilds the local database from every migration \\
     Regenerate types & \code{npm run db:types} & Same Supabase CLI version as CI; then \code{npm run typecheck} and \code{npm run lint} \\
     Pull request & Migration and regenerated types together & CI rebuilds the database from every migration and checks the types \\
-    Apply to hosted & After merge: \code{supabase link --project-ref bjznfghkxhrxwvflpwdf}, then \code{supabase db push} & Asks for the database password, which is never committed \\
+    Apply to hosted & After merge: \code{supabase link --project-ref qiyipqpigacsljfdclql}, then \code{supabase db push} & Asks for the database password, which is never committed \\
     \bottomrule
   \end{tabularx}
 \end{table}
