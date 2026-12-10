@@ -12,8 +12,9 @@ import { saveLivePreferences, useStore } from '@/state/store';
 
 export default function LivePreferencesScreen() {
   const saved = useStore((state) => state.livePreferences);
-  const live = useStore((state) => state.availability !== null);
-  const [preferences, setPreferences] = useState(saved);
+  const availability = useStore((state) => state.availability);
+  const live = availability !== null;
+  const [preferences, setPreferences] = useState(() => (availability ? { ...saved, note: availability.note } : saved));
 
   const save = async () => {
     try {
