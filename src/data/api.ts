@@ -161,7 +161,7 @@ const SERVER_REFUSALS: Record<string, string> = {
   'too many lookups': "You're refreshing too fast. Wait a moment and try again.",
   'location needed': 'Yap needs your location for this. Turn on location and try again.',
   'invalid location': "We couldn't use your location. Try again in a moment.",
-  'invalid duration': 'Choose between 15 minutes and 12 hours.',
+  'invalid duration': 'Choose between 5 and 60 minutes.',
   'note too long': 'Notes can be up to 60 characters long.',
   'invalid start time': 'Pick a start time within the next 7 days.',
   'too many events': "You've posted as many events as you can today. Try again tomorrow.",

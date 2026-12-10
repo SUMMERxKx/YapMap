@@ -1,9 +1,10 @@
--- Live sessions can last any whole number of minutes from 15 to 720 (12 hours), chosen with an
--- hours-and-minutes picker in the app, instead of only 30, 60 or 120.
+-- Live sessions can last any whole number of minutes from 5 to 60, chosen in the app with a
+-- minutes picker, instead of only 30, 60 or 120.
 --
 -- go_green is the definition from 20261202000000_review_access.sql with only the duration
 -- check changed; every other check is the same. `create or replace` keeps the function's
--- existing grants. Saved preferences of 30, 60 or 120 minutes are inside the new range.
+-- existing grants. Saved preferences of 30 and 60 minutes are inside the new range; the app turns a
+-- saved 120 into 60.
 
 create or replace function public.go_green(
   lat double precision,
@@ -29,7 +30,7 @@ declare
   saved public.availability;
 begin
   perform private.require_active(uid);
-  if minutes is null or minutes < 15 or minutes > 720 then raise exception 'invalid duration'; end if;
+  if minutes is null or minutes < 5 or minutes > 60 then raise exception 'invalid duration'; end if;
   if char_length(coalesce(note, '')) > 60 then raise exception 'note too long'; end if;
   if lat is null or lng is null or abs(lat) > 90 or abs(lng) > 180 then
     raise exception 'invalid location';

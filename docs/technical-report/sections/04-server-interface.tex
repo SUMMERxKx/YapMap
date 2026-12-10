@@ -66,7 +66,7 @@ message in parentheses where one applies.
   \code{go_green}\newline{\scriptsize lat, lng, accuracy, minutes, note}\newline{\scriptsize returns start and end times}
   & Starts or updates the caller's live session and returns its server times.
     Checks: signed in (\code{not signed in}); profile finished and adult (\code{profile not ready}) and
-    active (\code{account restricted}); duration is 15 to 720 whole minutes (\code{invalid duration}); note of
+    active (\code{account restricted}); duration is 5 to 60 whole minutes (\code{invalid duration}); note of
     at most 60 characters (\code{note too long}); latitude and longitude in range (\code{invalid location}).
     Applies the relocation rules of \cref{sec:relocation-limits} under a per-user lock: a move of 150\,m
     or less keeps the stored position and start time; a larger move while live must not exceed 150\,m plus

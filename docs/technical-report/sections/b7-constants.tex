@@ -27,7 +27,7 @@ summarises the ones that shape behaviour; this appendix is the full list.
   \code{EVENT_MAX_AHEAD_MS} & 604\,800\,000 (7 days) & Latest event start in the form \\
   \code{EVENT_RADIUS_KM} & min 1, max 50, default 10 & Map radius slider \\
   \code{REPORT_REASONS} & 6 values & Report form \\
-  \code{LIVE_MINUTES} & 15 to 720, step 5, default 60 & Live durations, in minutes \\
+  \code{LIVE_MINUTES} & 5 to 60, step 5, default 30 & Live durations, in minutes \\
   \code{NEARBY_REFRESH_MS} & 20\,000 & Nearby poll period \\
   \code{LIMITS} & intro 300; note 60; first and last name 30; message 1000; event title 60; event description 200; report details 500 & Text field limits, in characters \\
   \code{INTEREST_RANGE} & 3 to 5 & Interests per profile \\
@@ -109,7 +109,7 @@ summarises the ones that shape behaviour; this appendix is the full list.
   Accuracy stored & 0 to 50\,m & \code{go_green} \\
   Lookups & \code{nearby} 12, \code{events_near} 20 per minute & \code{private.count_call} \\
   Nearby and event results & 50 rows & \code{nearby}, \code{events_near} \\
-  Live durations & 15 to 720 minutes & \code{go_green} \\
+  Live durations & 5 to 60 minutes & \code{go_green} \\
   Note & 60 characters & \code{go_green}, \code{update_note}, check \\
   GPS wobble & 150\,m & \code{go_green}, \code{set_map_position} \\
   Speed while live & $150 + 10000/3600 \times t$\,m, $t$ in seconds & \code{go_green} \\
