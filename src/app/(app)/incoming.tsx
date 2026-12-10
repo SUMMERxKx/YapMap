@@ -1,4 +1,4 @@
-// Someone said hi: their profile, with Accept and Not now carrying equal weight.
+// Someone said hi: their profile story, with the countdown, Accept and Not now pinned below it.
 
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { PersonDetails } from '@/components/profile/person-details';
+import { PersonProfile } from '@/components/profile/person-profile';
 import { SafetyMenu } from '@/components/safety/safety-menu';
 import { Screen } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
@@ -38,11 +38,16 @@ export default function Incoming() {
     <Screen
       scroll
       footer={
-        // Equal size and weight: saying "Not now" should feel as normal as saying yes.
-        <View style={[styles.buttons, { gap: spacing.md }]}>
-          <Button label="Not now" variant="secondary" onPress={() => respondToIncoming(false)} style={styles.flex} />
-          <Button label="Accept" onPress={() => respondToIncoming(true)} style={styles.flex} haptic />
-        </View>
+        <>
+          <AppText color="textSecondary" align="center" style={styles.clock}>
+            {`${formatClock(left)} to answer`}
+          </AppText>
+          {/* Equal size and weight: saying "Not now" should feel as normal as saying yes. */}
+          <View style={[styles.buttons, { gap: spacing.md }]}>
+            <Button label="Not now" variant="secondary" onPress={() => respondToIncoming(false)} style={styles.flex} />
+            <Button label="Accept" onPress={() => respondToIncoming(true)} style={styles.flex} haptic />
+          </View>
+        </>
       }>
       <TopBar trailing={<SafetyMenu userId={from.id} firstName={displayName(from)} requestId={incoming.id} />}>
         <View style={[styles.headline, { gap: spacing.sm }]}>
@@ -53,7 +58,7 @@ export default function Incoming() {
         </View>
       </TopBar>
 
-      <PersonDetails person={from} subtitle={`${formatClock(left)} to answer`} />
+      <PersonProfile person={from} />
     </Screen>
   );
 }
@@ -63,4 +68,5 @@ const styles = StyleSheet.create({
   headline: { flexDirection: 'row', alignItems: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5 },
   buttons: { flexDirection: 'row' },
+  clock: { fontVariant: ['tabular-nums'] },
 });

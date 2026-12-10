@@ -18,6 +18,17 @@ This is the final project for **COMP 2160 (Section 01), Mobile App Development 1
 
 Block and report are always two taps away.
 
+Profiles open as a photo-first story: large rounded portraits, an intro, interest chips and
+the optional live note. Scroll to see the remaining photos; Say hi stays at the bottom and
+the safety menu is at the top. An incoming request shows the same story, with the countdown,
+Not now and Accept pinned at the bottom. Profiles show only a first name and an optional last initial,
+and gender only when shared. They never display a location or distance.
+
+The Profile tab starts with your main photo and name. **Edit profile** opens the profile
+editor; the gear opens Settings.
+**Preview profile** shows the same story other people see, including your note only while
+live. Use its back arrow to return to your profile overview.
+
 This release has no selfie or face verification, and profiles are not verified. The earlier
 selfie code is parked on the `future/face-verification` branch and tracked on the backlog (see
 [issue 17](https://github.com/SUMMERxKx/YapMap/issues/17)).
@@ -144,8 +155,13 @@ email links, so every email shows an 8-digit code (`{{ .Token }}`) instead.
 npm run typecheck    # generates the Expo Router route types, then runs TypeScript
 npm run lint
 npm run test:auth    # stepped auth, verification/reset, optional names and keyboard scaffold
+npm run test:profiles # profile rendering, privacy, navigation and request-state regressions
 npx expo-doctor
 ```
+
+The profile tests render the real screen components with native controls and network/store
+boundaries stubbed. See [`docs/PROFILE_SCREENS.md`](docs/PROFILE_SCREENS.md) for the layout
+references and the iPhone SE / Android device checks.
 
 With Docker running, the database checks are:
 
