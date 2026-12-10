@@ -1,4 +1,5 @@
 // Render the actual auth screens with platform services replaced; no accounts or emails are created.
+/* global __dirname */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

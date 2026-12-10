@@ -35,10 +35,10 @@ Questions or requests: **support@samarxkx.dev**.
 
 ### Your profile
 
-- **First and last name, gender (and whether to show it), a short intro, 3 to 5 interests, a
-  profile photo and 4 to 6 more photos.** Other people see your first name and last initial,
-  your photos, intro and interests, and your gender if you chose to show it, but only while
-  they can see you in the app (see "Who sees what" below).
+- **First name, an optional last name, gender (and whether to show it), a short intro, 3 to 5
+  interests, a profile photo and 4 to 6 more photos.** Other people see your first name (and
+  your last initial, if you gave a last name), your photos, intro and interests, and your gender
+  if you chose to show it, but only while they can see you in the app (see "Who sees what" below).
 - **That you confirmed you are 18 or older.** Yap is for adults only.
 - **Your account status** (active, hidden while reports are reviewed, or suspended) and when
   you joined.
@@ -146,7 +146,8 @@ reporting tools of its own. Google Maps on Android collects the data described a
 - **Someone you said hi to, or who said hi to you**, sees your profile while the request is
   waiting and during and after a chat.
 - **People who can see an event you host** (on the map within 50 km of their own area) see
-  your first name and last initial. Only **people who joined the event** see your profile photo.
+  your first name (and last initial, if you gave one). Only **people who joined the event** see
+  your profile photo.
 - **Nobody** sees you while either of you has blocked the other.
 
 ## Who helps us run Yap
