@@ -1,5 +1,6 @@
 // Render the real profile components with platform and network boundaries stubbed.
 // Run with Node; no simulator, account or private photos are needed.
+/* global __dirname */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const Module = require('node:module');
@@ -109,6 +110,8 @@ const mocks = {
 // This small adapter lets Node render the same source without changing production bundling.
 for (const extension of ['.ts', '.tsx']) {
   require.extensions[extension] = (module, filename) => {
+    // Node's module loader supplies the path of a source file it is requiring.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
     const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
       compilerOptions: {
         jsx: ts.JsxEmit.ReactJSX,
