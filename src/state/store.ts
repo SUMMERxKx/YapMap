@@ -27,6 +27,7 @@ import type {
 import { cleanLine, cleanLines } from '@/lib/clean-text';
 import { errorMessage } from '@/lib/error-message';
 import { displayName } from '@/lib/format-person';
+import { clampLiveMinutes } from '@/lib/live-duration';
 import { clampRadiusKm, DEFAULT_LIVE_PREFERENCES, forgetPrefs, loadPrefs, savePrefs, type LivePreferences } from '@/state/saved-prefs';
 
 type State = {
@@ -286,7 +287,7 @@ async function restoreLiveAndChat() {
   if (live && !state.offlinePending) {
     set({
       availability: {
-        minutes: nearestDuration(live.expiresAt - live.startedAt),
+        minutes: clampLiveMinutes((live.expiresAt - live.startedAt) / 60000),
         note: live.note,
         startedAt: live.startedAt,
         expiresAt: live.expiresAt,
@@ -300,14 +301,6 @@ async function restoreLiveAndChat() {
     set({ outgoing: { ...status.outgoing, status: 'pending' } });
     void watchAnswer(status.outgoing.id, status.outgoing.to);
   }
-}
-
-/** The live-duration option (30, 60 or 120 minutes) closest to a session's length. */
-function nearestDuration(ms: number): Availability['minutes'] {
-  const minutes = Math.round(ms / 60000);
-  if (minutes <= 30) return 30;
-  if (minutes <= 60) return 60;
-  return 120;
 }
 
 /** "Try again" on the can't-load screen. Throws if it still can't load. */

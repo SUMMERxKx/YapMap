@@ -11,7 +11,7 @@ This is the final project for **COMP 2160 (Section 01), Mobile App Development 1
 ## How it works
 
 1. Create an account or sign in, then set up a short profile.
-2. Set your duration (30, 60 or 120 minutes) and optional note in **Live preferences** during setup or in Settings, then tap the green YAP button to go live.
+2. Set your duration (any length from 15 minutes to 12 hours) and optional note in **Live preferences** during setup or in Settings, then tap the green YAP button to go live.
 3. See other people nearby who are live too. Personal location pins and distances are not shown, but being nearby, and meeting details you write, can show you are close.
 4. Say hi to one person. They have 5 minutes to accept or decline.
 5. If they accept, you both see each other's photo and note, and meet in person.

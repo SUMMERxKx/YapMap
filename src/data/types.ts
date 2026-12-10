@@ -32,7 +32,7 @@ export type NearbyPerson = {
 };
 
 export type Availability = {
-  minutes: 30 | 60 | 120;
+  minutes: number; // LIVE_MINUTES.min to LIVE_MINUTES.max
   note: string; // optional, max 60 characters, shown to people nearby while live
   startedAt: number;
   expiresAt: number;

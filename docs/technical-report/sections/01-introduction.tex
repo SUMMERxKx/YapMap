@@ -29,8 +29,8 @@ conversation in person. The product line on its welcome screen states the intent
 you off the app}. The app is built around a short, repeated loop:
 
 \begin{enumerate}
-  \item \textbf{Go live.} A user taps the large \ui{YAP} button, chooses how long to be visible (30, 60 or
-    120 minutes) and may add a note of up to 60 characters, such as where to find them. The phone sends
+  \item \textbf{Go live.} A user taps the large \ui{YAP} button, chooses how long to be visible (15 minutes
+    to 12 hours) and may add a note of up to 60 characters, such as where to find them. The phone sends
     its position once, and the user becomes \term{live}.
   \item \textbf{See who is nearby.} While live, the user sees a list of the other live users in the same
     cell of about 100 metres or a touching one. The list shows a photo, first name and last initial, the note, an introduction and
@@ -125,7 +125,7 @@ cannot be bypassed.
   \bottomrule
   \endfoot
   \multicolumn{3}{@{}l}{\textsf{\textbf{Going live and nearby}}} \\
-  Live duration & 30, 60 or 120 minutes & \code{go_green}; \code{DURATIONS} in \code{constants.ts} \\
+  Live duration & 15 minutes to 12 hours & \code{go_green}; \code{LIVE_MINUTES} in \code{constants.ts} \\
   Live note length & 0 to 60 characters on one line & check constraints; \code{go_green}, \code{update_note} \\
   Nearby & the same cell of about 100\,m or a touching one (cell centres at most 150\,m apart); the reported accuracy is stored as 0--50\,m and changes nothing & \code{nearby}, \code{private.near_each_other}, \code{private.cell_center} \\
   Nearby list size & at most 50 people & \code{nearby} \\
