@@ -26,6 +26,7 @@ import type {
 } from '@/data/types';
 import { cleanLine, cleanLines } from '@/lib/clean-text';
 import { errorMessage } from '@/lib/error-message';
+import { displayName } from '@/lib/format-person';
 import { clampRadiusKm, forgetPrefs, loadPrefs, savePrefs } from '@/state/saved-prefs';
 
 export type NearbyAlert =
@@ -275,7 +276,7 @@ async function loadBlockedList() {
   const blockedNames: Record<string, string> = {};
   for (const person of blocked) {
     blockedIds.push(person.id);
-    blockedNames[person.id] = `${person.firstName} ${person.lastInitial}.`;
+    blockedNames[person.id] = displayName(person);
   }
   set({ blockedIds, blockedNames });
 }

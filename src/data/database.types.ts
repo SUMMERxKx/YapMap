@@ -266,7 +266,7 @@ export type Database = {
           interests: string[];
           intro: string;
           is_adult: boolean;
-          last_name: string;
+          last_name: string | null;
           photo_path: string | null;
           photo_paths: string[];
           show_gender: boolean;
@@ -282,7 +282,7 @@ export type Database = {
           interests: string[];
           intro: string;
           is_adult: boolean;
-          last_name: string;
+          last_name?: string | null;
           photo_path?: string | null;
           photo_paths?: string[];
           show_gender?: boolean;
@@ -297,7 +297,7 @@ export type Database = {
           interests?: string[];
           intro?: string;
           is_adult?: boolean;
-          last_name?: string;
+          last_name?: string | null;
           photo_path?: string | null;
           photo_paths?: string[];
           show_gender?: boolean;

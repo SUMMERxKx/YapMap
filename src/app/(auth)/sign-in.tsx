@@ -1,8 +1,8 @@
 // Sign in with email and password.
 
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, View, type TextInputInstance } from 'react-native';
 
 import { Button, IconButton } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/info-note';
@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/error-message';
 import { signInWithPassword } from '@/state/store';
 
 export default function SignIn() {
+  const passwordInput = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export default function SignIn() {
     setSigningIn(true);
     try {
       const result = await signInWithPassword(trimmedEmail, password);
+      Keyboard.dismiss();
       // When signed in, the root layout moves on by itself.
       if (result === 'unconfirmed') {
         // The account was never confirmed: send a fresh code and go to the code screen.
@@ -52,12 +54,14 @@ export default function SignIn() {
   return (
     <Screen
       scroll
+      compact
       footer={
         <>
           <Button label="Sign in" onPress={signIn} loading={signingIn} disabled={!canSignIn} />
           <Button label="New here? Create an account" variant="ghost" onPress={() => router.replace('/sign-up')} />
         </>
-      }>
+      }
+    >
       <TopBar leading={<IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />} />
       <ScreenHeader title="Welcome back" />
       <TextField
@@ -70,9 +74,11 @@ export default function SignIn() {
         autoComplete="email"
         textContentType="emailAddress"
         returnKeyType="next"
-        autoFocus
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordInput.current?.focus()}
       />
       <PasswordField
+        ref={passwordInput}
         label="Password"
         value={password}
         onChangeText={setPassword}

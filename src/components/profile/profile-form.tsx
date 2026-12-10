@@ -47,7 +47,6 @@ export function ProfileForm({ initial, submitLabel, onSubmit, showAgeCheck = tru
   if (!photoUri) missing.push('a profile picture');
   if (photos.length < PHOTO_RANGE.min) missing.push(`at least ${PHOTO_RANGE.min} more photos`);
   if (!hasVisibleText(firstName)) missing.push('your first name');
-  if (!hasVisibleText(lastName)) missing.push('your last name');
   if (!gender) missing.push('your gender');
   if (!hasVisibleText(intro)) missing.push('an intro');
   if (interests.length < INTEREST_RANGE.min) missing.push(`at least ${INTEREST_RANGE.min} interests`);
@@ -163,8 +162,7 @@ export function ProfileForm({ initial, submitLabel, onSubmit, showAgeCheck = tru
           </View>
           <View style={styles.flex}>
             <TextField
-              label="Last name"
-              required
+              label="Last name (optional)"
               value={lastName}
               onChangeText={setLastName}
               maxLength={LIMITS.lastName}
@@ -175,7 +173,7 @@ export function ProfileForm({ initial, submitLabel, onSubmit, showAgeCheck = tru
           </View>
         </View>
         <AppText variant="caption" color="textSecondary">
-          Others see your first name and last initial only.
+          Others see your first name, plus your last initial if you add a last name.
         </AppText>
       </View>
 

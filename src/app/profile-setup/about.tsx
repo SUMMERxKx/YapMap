@@ -25,7 +25,6 @@ export default function AboutStep() {
         maxLength={LIMITS.intro}
         showCounter
         multiline
-        autoFocus
         placeholder="e.g. Studying computer science, always up for talking about startups, films or the best coffee in town."
       />
     </SetupStep>

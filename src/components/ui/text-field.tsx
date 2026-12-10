@@ -1,26 +1,30 @@
 // Labelled text input with focus/error borders, an optional character counter and an
 // optional accessory inside the input on the right (e.g. a show/hide password button).
 
-import { useState, type ReactNode, type Ref } from 'react';
+import { useContext, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { FieldLabel } from '@/components/ui/form-section';
+import { KeyboardFieldContext } from '@/components/ui/screen';
 
 type Props = Omit<TextInputProps, 'style'> & {
   ref?: Ref<TextInputInstance>;
   label: string;
   required?: boolean;
   error?: string | null;
+  note?: ReactNode; // shown under the field and kept in view with it while typing
   showCounter?: boolean;
   accessory?: ReactNode;
 };
 
-export function TextField({ label, required, error, showCounter, accessory, maxLength, value, ...rest }: Props) {
+export function TextField({ label, required, error, note, showCounter, accessory, maxLength, value, ...rest }: Props) {
   const { colors, layout, radius, spacing, type } = useTheme();
   const [focused, setFocused] = useState(false);
+  const field = useRef<ComponentRef<typeof View>>(null);
+  const revealField = useContext(KeyboardFieldContext);
   const hasError = Boolean(error);
 
   // An error wins over focus, so the red border stays while the user fixes it.
@@ -54,7 +58,14 @@ export function TextField({ label, required, error, showCounter, accessory, maxL
   const showCounterText = Boolean(showCounter) && Boolean(maxLength);
 
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View
+      ref={field}
+      collapsable={false}
+      onLayout={() => {
+        if (focused) revealField?.(field.current);
+      }}
+      style={{ gap: spacing.sm }}
+    >
       <View style={styles.labelRow}>
         <FieldLabel label={label} required={required} />
         {showCounterText && (
@@ -62,7 +73,8 @@ export function TextField({ label, required, error, showCounter, accessory, maxL
             variant="caption"
             color="textSecondary"
             accessibilityLabel={`${length} of ${maxLength} characters`}
-            style={styles.counter}>
+            style={styles.counter}
+          >
             {length}/{maxLength}
           </AppText>
         )}
@@ -76,10 +88,12 @@ export function TextField({ label, required, error, showCounter, accessory, maxL
           placeholderTextColor={colors.textSecondary}
           onFocus={(e) => {
             setFocused(true);
+            revealField?.(field.current);
             rest.onFocus?.(e);
           }}
           onBlur={(e) => {
             setFocused(false);
+            revealField?.(null);
             rest.onBlur?.(e);
           }}
           style={[
@@ -105,6 +119,7 @@ export function TextField({ label, required, error, showCounter, accessory, maxL
           {error}
         </AppText>
       )}
+      {note}
     </View>
   );
 }

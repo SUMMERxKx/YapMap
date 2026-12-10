@@ -6,7 +6,7 @@ export type Gender = 'woman' | 'man' | 'non-binary' | 'prefer-not';
 export type Profile = {
   id: string;
   firstName: string;
-  lastName: string; // only the initial is ever shown to other people
+  lastName: string; // empty when omitted; only the initial is shown to other people
   gender: Gender;
   showGender: boolean; // when false, other people don't see gender
   intro: string; // max 300 characters

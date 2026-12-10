@@ -10,7 +10,7 @@ This is the final project for **COMP 2160 (Section 01), Mobile App Development 1
 
 ## How it works
 
-1. Sign in and set up a short profile.
+1. Create an account or sign in, then set up a short profile.
 2. Press the green button to go live for 30, 60 or 120 minutes, with an optional "How to find me" note.
 3. See other people nearby who are live too. Personal location pins and distances are not shown, but being nearby, and meeting details you write, can show you are close.
 4. Say hi to one person. They have 5 minutes to accept or decline.
@@ -43,9 +43,19 @@ npm start          # scan the QR code with Expo Go on an iPhone or Android phone
 press `s` in the terminal to switch, or use `npm start`.
 
 Testing against the real backend:
-- Create an account with a real email address and a password (8+ characters). An 8-digit
-  code is emailed to confirm the address; after that you sign in with email and password.
+- Start at the Yap mascot and brand screen: **Create account** or **Sign in**.
+  Create account asks for email, then a password (8+ characters, with a show/hide control),
+  on separate screens. The password step shows the Terms, Community Guidelines and Privacy
+  Policy agreement above **Next**. Supabase then emails an 8-digit code to confirm the address.
+  The email, password and code screens count 1/3 to 3/3 with Back. After the existing 18+
+  consent screen, profile setup counts on its own from 1/6 (a required first name and optional
+  last name) to 6/6. After setup, sign in with email and password.
   Emails are sent through the custom SMTP sender configured on the Supabase project.
+- Auth and profile-setup fields do not autofocus. Tap a field to open the keyboard; Next and the
+  password-step agreement stay above it. The question can scroll on small screens or with large text.
+  Check on an iPhone SE and Android with the keyboard open, including validation errors,
+  showing/hiding the password, returning to email, and following each agreement link.
+- Phone/SMS verification and Apple/Google sign-in are deferred to the backlog; this flow uses email only.
 - Forgot your password? "Forgot password" on the sign-in screen emails an 8-digit code,
   then you choose a new password. Accounts created before passwords existed (when sign-in
   was by emailed code only) have no password yet: they use "Forgot password" once to set
@@ -133,6 +143,7 @@ email links, so every email shows an 8-digit code (`{{ .Token }}`) instead.
 ```bash
 npm run typecheck    # generates the Expo Router route types, then runs TypeScript
 npm run lint
+npm run test:auth    # stepped auth, verification/reset, optional names and keyboard scaffold
 npx expo-doctor
 ```
 
