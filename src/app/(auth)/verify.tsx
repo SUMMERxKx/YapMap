@@ -218,8 +218,8 @@ export default function Verify() {
         <Button label={resendLabel} variant="link" onPress={resend} disabled={cooldown > 0} />
       </View>
 
-      {/* Sign-up never says whether the email already has an account, and Supabase emails
-          nothing to one, so point those people to signing in instead. */}
+      {/* Sign-up sends people with a confirmed account to Sign in, but a code that never
+          arrives can still mean the email is already in use, so offer both ways in. */}
       {purpose === 'signup' && (
         <AppText variant="caption" color="textSecondary">
           No code? If you already have an account,{' '}

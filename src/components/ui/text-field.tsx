@@ -1,8 +1,11 @@
 // Labelled text input with focus/error borders, an optional character counter and an
 // optional accessory inside the input on the right (e.g. a show/hide password button).
+//
+// A single-line field is a fixed-height box: it never grows, shrinks or shifts while typing.
+// Long text (an email, say) stays on one line and scrolls sideways inside the box.
 
 import { useContext, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps, type TextStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
@@ -39,19 +42,28 @@ export function TextField({ label, required, error, note, showCounter, accessory
   if (focused || hasError) {
     borderWidth = 2;
   }
-
-  // Multiline fields are taller and start typing at the top.
-  let minHeight: number = layout.controlHeight;
-  let textAlignVertical: 'top' | 'center' = 'center';
-  if (rest.multiline) {
-    minHeight = 104;
-    textAlignVertical = 'top';
-  }
+  // The thicker border eats into the padding, so the text doesn't move when focus changes.
+  const borderInset = borderWidth - 1;
 
   // Leave room on the right so typed text never runs under the accessory.
-  let paddingRight: number = spacing.lg;
+  let paddingRight: number = spacing.lg - borderInset;
   if (accessory) {
-    paddingRight = layout.touchTarget + spacing.sm;
+    paddingRight = layout.touchTarget + spacing.sm - borderInset;
+  }
+
+  // A single-line field has a fixed height and no line height: on iOS a line height taller
+  // than the font clips the glyphs and lets the box grow from 52 to 56 points on the first
+  // keystroke (the empty placeholder is measured without it). Multiline fields are taller,
+  // grow with their text and start typing at the top.
+  let sizeStyle: TextStyle = {
+    fontSize: type.body.fontSize,
+    fontWeight: type.body.fontWeight,
+    height: layout.controlHeight,
+    paddingVertical: 0,
+    textAlignVertical: 'center',
+  };
+  if (rest.multiline) {
+    sizeStyle = { ...type.body, minHeight: 104, paddingVertical: 14, textAlignVertical: 'top' };
   }
 
   const length = value?.length ?? 0;
@@ -96,19 +108,17 @@ export function TextField({ label, required, error, note, showCounter, accessory
             revealField?.(null);
             rest.onBlur?.(e);
           }}
+          maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? 1.8}
           style={[
-            type.body,
-            styles.input,
+            sizeStyle,
             {
-              paddingLeft: spacing.lg,
+              paddingLeft: spacing.lg - borderInset,
               color: colors.textPrimary,
               backgroundColor: colors.surface,
               borderColor,
               borderWidth,
               borderRadius: radius.md,
-              minHeight,
               paddingRight,
-              textAlignVertical,
             },
           ]}
         />
@@ -127,6 +137,5 @@ export function TextField({ label, required, error, note, showCounter, accessory
 const styles = StyleSheet.create({
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   counter: { fontVariant: ['tabular-nums'] },
-  input: { paddingVertical: 14 },
   accessory: { position: 'absolute', right: 4, top: 0, bottom: 0, justifyContent: 'center' },
 });

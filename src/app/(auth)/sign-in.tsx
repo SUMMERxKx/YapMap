@@ -1,6 +1,6 @@
-// Sign in with email and password.
+// Sign in with email and password. Sign-up passes the email along when it already has an account.
 
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Keyboard, View, type TextInputInstance } from 'react-native';
 
@@ -17,8 +17,9 @@ import { errorMessage } from '@/lib/error-message';
 import { signInWithPassword } from '@/state/store';
 
 export default function SignIn() {
+  const params = useLocalSearchParams<{ email?: string }>(); // filled in from sign-up
   const passwordInput = useRef<TextInputInstance>(null);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(params.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);

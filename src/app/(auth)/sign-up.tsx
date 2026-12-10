@@ -1,10 +1,12 @@
-// Email and password are separate questions. Supabase sends the code after the password.
+// Email and password are separate questions. Supabase sends the code after the password;
+// an email that already has an account is offered Sign in instead.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Keyboard, Linking } from 'react-native';
+import { BackHandler, Keyboard, Linking, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { AuthStep } from '@/components/ui/auth-step';
+import { Button } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/info-note';
 import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
@@ -14,19 +16,23 @@ import { useOneAtATime } from '@/hooks/use-one-at-a-time';
 import { errorMessage } from '@/lib/error-message';
 import { passwordProblem } from '@/lib/password-problem';
 import { signUp } from '@/state/store';
+import { useTheme } from '@/theme';
 
 export default function SignUp() {
+  const { spacing } = useTheme();
   const [step, setStep] = useState<'email' | 'password'>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [accountExists, setAccountExists] = useState(false);
   const [creating, setCreating] = useState(false);
   const canContinue = step === 'email' ? email.trim().includes('@') : password.length > 0;
 
   const clearErrors = () => {
     setProblem(null);
     setServerError(null);
+    setAccountExists(false);
   };
 
   const back = () => {
@@ -45,6 +51,7 @@ export default function SignUp() {
           Keyboard.dismiss();
           setProblem(null);
           setServerError(null);
+          setAccountExists(false);
           setStep('email');
         }
         return true;
@@ -70,15 +77,38 @@ export default function SignUp() {
     setCreating(true);
     try {
       const trimmedEmail = email.trim();
-      const needsCode = await signUp(trimmedEmail, password);
+      const result = await signUp(trimmedEmail, password);
       Keyboard.dismiss();
-      if (needsCode) router.push({ pathname: '/verify', params: { email: trimmedEmail, purpose: 'signup' } });
+      if (result === 'account-exists') setAccountExists(true);
+      else if (result === 'code-sent')
+        router.push({ pathname: '/verify', params: { email: trimmedEmail, purpose: 'signup' } });
     } catch (error) {
       setServerError(errorMessage(error, 'Something went wrong. Try again.'));
     } finally {
       setCreating(false);
     }
   });
+
+  const signInInstead = () => {
+    Keyboard.dismiss();
+    router.replace({ pathname: '/sign-in', params: { email: email.trim() } });
+  };
+
+  let passwordNote;
+  if (accountExists) {
+    passwordNote = (
+      <View style={{ gap: spacing.sm }}>
+        <InfoNote icon="person-circle-outline">You already have an account with this email.</InfoNote>
+        <Button label="Sign in" variant="secondary" onPress={signInInstead} />
+      </View>
+    );
+  } else if (serverError) {
+    passwordNote = (
+      <InfoNote tone="danger" icon="alert-circle-outline">
+        {serverError}
+      </InfoNote>
+    );
+  }
 
   const agreement = (
     <AppText variant="caption" color="textSecondary" align="center">
@@ -145,13 +175,7 @@ export default function SignUp() {
           returnKeyType="go"
           onSubmitEditing={next}
           error={problem}
-          note={
-            serverError ? (
-              <InfoNote tone="danger" icon="alert-circle-outline">
-                {serverError}
-              </InfoNote>
-            ) : undefined
-          }
+          note={passwordNote}
         />
       )}
       {step === 'email' && (

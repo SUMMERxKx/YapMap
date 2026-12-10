@@ -25,6 +25,8 @@ function harness(params = {}) {
   const calls = { push: [], replace: [], signUp: [], dismiss: 0, confirm: [], reset: [], signIn: [] };
   const draft = { firstName: '', lastName: '', gender: null, showGender: true, intro: '', interests: [], photoUri: null, photos: [] };
   let signUpError = null;
+  let signUpResult = 'code-sent';
+  let supabaseSignUp = async () => ({ data: { user: null, session: null }, error: null });
   let platform = 'ios';
   const primitives = Object.fromEntries(
     ['View', 'TextInput', 'Pressable', 'ScrollView', 'KeyboardAvoidingView'].map((n) => [n, n]),
@@ -56,7 +58,7 @@ function harness(params = {}) {
       signUp: async (...args) => {
         calls.signUp.push(args);
         if (signUpError) throw new Error(signUpError);
-        return true;
+        return signUpResult;
       },
       confirmSignUp: async (...args) => calls.confirm.push(args),
       signInWithPassword: async (...args) => {
@@ -65,6 +67,11 @@ function harness(params = {}) {
       },
     },
     '@/data/api': { requestPasswordReset: async (...args) => calls.reset.push(args), resendSignUpCode: async () => {} },
+    './supabase-client': { supabase: { auth: { signUp: (...args) => supabaseSignUp(...args) } } },
+    '@supabase/supabase-js': { isAuthRetryableFetchError: () => false },
+    'expo-file-system': { File: class {} },
+    'expo-image-manipulator': {},
+    '@expo/vector-icons/Ionicons': 'Ionicons',
     '@/components/mascot/mascot': { Mascot: 'Mascot' },
     '@/components/ui/glass-backdrop': { GlassBackdrop: 'GlassBackdrop' },
     'expo-image-picker': {},
@@ -93,6 +100,10 @@ function harness(params = {}) {
     }).outputText;
     function localRequire(id) {
       if (mocks[id]) return mocks[id];
+      if (id.startsWith('./')) {
+        const target = path.join(path.dirname(filename), id.slice(2));
+        return load(fs.existsSync(target + '.tsx') ? target + '.tsx' : target + '.ts');
+      }
       if (id.startsWith('@/')) {
         const target = path.join(root, 'src', id.slice(2));
         return load(fs.existsSync(target + '.tsx') ? target + '.tsx' : target + '.ts');
@@ -115,6 +126,12 @@ function harness(params = {}) {
     draft,
     failSignUp: (message) => {
       signUpError = message;
+    },
+    signUpResult: (result) => {
+      signUpResult = result;
+    },
+    supabaseSignUp: (answer) => {
+      supabaseSignUp = async () => answer;
     },
     platform: (p) => {
       platform = p;
@@ -357,5 +374,119 @@ test('a server rejection is a note under the password, not a password-rule error
   await act(async () => tree.root.findByType('IconButton').props.onPress());
   await act(async () => button(tree, 'Next').props.onPress());
   assert.equal(field(tree, 'PasswordField', 'Password').props.note, undefined);
+  await act(async () => tree.unmount());
+});
+
+test('an email with a confirmed account offers Sign in with the email filled in, not the code screen', async () => {
+  const h = harness();
+  h.signUpResult('account-exists');
+  const tree = await render(h.screen('(auth)/sign-up'));
+  await act(async () => field(tree, 'TextField', 'Email').props.onChangeText(' alex@example.com '));
+  await act(async () => button(tree, 'Next').props.onPress());
+  await act(async () => field(tree, 'PasswordField', 'Password').props.onChangeText('valid-password'));
+  await act(async () => button(tree, 'Next').props.onPress());
+  assert.deepEqual(h.calls.signUp, [['alex@example.com', 'valid-password']]);
+  assert.equal(h.calls.push.length, 0, 'no code screen');
+  const note = await render(() => field(tree, 'PasswordField', 'Password').props.note);
+  assert.equal(note.root.findByType('InfoNote').props.children, 'You already have an account with this email.');
+  await act(async () => button(note, 'Sign in').props.onPress());
+  await act(async () => note.unmount());
+  assert.deepEqual(h.calls.replace, [{ pathname: '/sign-in', params: { email: 'alex@example.com' } }]);
+  // Going back to fix the email clears the message.
+  await act(async () => tree.root.findByType('IconButton').props.onPress());
+  await act(async () => button(tree, 'Next').props.onPress());
+  assert.equal(field(tree, 'PasswordField', 'Password').props.note, undefined);
+  await act(async () => tree.unmount());
+});
+
+test('sign in fills in the email passed from sign-up', async () => {
+  const h = harness({ email: 'alex@example.com' });
+  const tree = await render(h.screen('(auth)/sign-in'));
+  assert.equal(field(tree, 'TextField', 'Email').props.value, 'alex@example.com');
+  assert.equal(field(tree, 'PasswordField', 'Password').props.autoFocus, undefined);
+  await act(async () => tree.unmount());
+});
+
+test('api.signUp tells a confirmed account apart from a new or unconfirmed one', async () => {
+  const h = harness();
+  const api = h.load(path.join(root, 'src/data/api.ts'));
+  const user = (identities) => ({ id: 'u1', identities });
+  const cases = [
+    // New email, or an unconfirmed account that Supabase sent a fresh code to.
+    [{ data: { user: user([{ id: 'i1' }]), session: null }, error: null }, 'code-sent'],
+    // A confirmed account: Supabase sends nothing and hides its identities.
+    [{ data: { user: user([]), session: null }, error: null }, 'account-exists'],
+    // With "Confirm email" off, an existing account is an error instead.
+    [{ data: { user: null, session: null }, error: { code: 'user_already_exists', message: 'User already registered' } }, 'account-exists'],
+    // A code went out less than a minute ago and still works.
+    [{ data: { user: null, session: null }, error: { code: 'over_email_send_rate_limit', message: 'rate limit' } }, 'code-sent'],
+    [{ data: { user: user([{ id: 'i1' }]), session: { access_token: 't' } }, error: null }, 'signed-in'],
+  ];
+  for (const [answer, expected] of cases) {
+    h.supabaseSignUp(answer);
+    assert.equal(await api.signUp('alex@example.com', 'valid-password'), expected, JSON.stringify(answer));
+  }
+});
+
+const flatten = (style) => (Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style ?? {});
+
+test('a single-line field keeps one fixed size and text position from empty to typed to focused', async () => {
+  const h = harness();
+  const { TextField } = h.load(path.join(root, 'src/components/ui/text-field.tsx'));
+  const shapes = [];
+  for (const [value, accessory] of [
+    ['', null],
+    ['a', null],
+    ['a-very-long-address-that-scrolls-inside-the-box@example.com', null],
+    ['secret', 'Eye'],
+  ]) {
+    const tree = await render(() => React.createElement(TextField, { label: 'Email', value, accessory }));
+    const shape = () => {
+      const style = flatten(tree.root.findByType('TextInput').props.style);
+      assert.equal(style.height, tokens.layout.controlHeight, 'fixed height');
+      assert.equal(style.minHeight, undefined, 'never grows with its text');
+      assert.equal(style.lineHeight, undefined, 'no line height to clip glyphs');
+      assert.equal(style.paddingVertical, 0);
+      return [style.paddingLeft + style.borderWidth, style.paddingRight + style.borderWidth];
+    };
+    const resting = shape();
+    await act(async () => tree.root.findByType('TextInput').props.onFocus({}));
+    assert.deepEqual(shape(), resting, 'focus border does not move the text');
+    assert.equal(tree.root.findByType('TextInput').props.multiline, undefined, 'stays on one line');
+    if (!accessory) shapes.push(resting);
+    await act(async () => tree.unmount());
+  }
+  assert.ok(shapes.every((x) => x[0] === shapes[0][0] && x[1] === shapes[0][1]), 'same box at every length');
+});
+
+test('show/hide password only changes the masking, keeps the field mounted and the cursor at the end', async () => {
+  const h = harness();
+  const { PasswordField } = h.load(path.join(root, 'src/components/ui/password-field.tsx'));
+  let mounts = 0;
+  const typed = [];
+  const ref = (node) => {
+    if (node) mounts++;
+  };
+  const props = { ref, label: 'Password', value: 'secret12', onChangeText: (t) => typed.push(t) };
+  const tree = await render(() => React.createElement(PasswordField, props), { createNodeMock: () => ({}) });
+  const input = () => tree.root.findByType('TextField');
+  assert.equal(input().props.secureTextEntry, true);
+  assert.equal(input().props.selection, undefined);
+  assert.equal(input().props.autoCorrect, false);
+  assert.equal(input().props.spellCheck, false);
+  const toggle = () => input().props.accessory.props.onPress();
+  await act(async () => toggle());
+  assert.equal(input().props.secureTextEntry, false);
+  assert.deepEqual(input().props.selection, { start: 8, end: 8 });
+  assert.equal(input().props.accessory.props.accessibilityLabel, 'Hide password');
+  // The next cursor move or keystroke is the user's again.
+  await act(async () => input().props.onSelectionChange({ nativeEvent: { selection: { start: 8, end: 8 } } }));
+  assert.equal(input().props.selection, undefined);
+  await act(async () => toggle());
+  assert.equal(input().props.secureTextEntry, true);
+  await act(async () => input().props.onChangeText('secret123'));
+  assert.equal(input().props.selection, undefined);
+  assert.deepEqual(typed, ['secret123']);
+  assert.equal(mounts, 1, 'never remounted');
   await act(async () => tree.unmount());
 });

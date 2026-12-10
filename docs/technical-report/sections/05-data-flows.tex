@@ -52,10 +52,12 @@ project sends carries an 8-digit code that the user types into the app (\cref{fi
 \paragraph{Creating an account} The sign-up screen checks that the password has at least eight
 characters and matches its confirmation, then calls \code{signUp}. Supabase creates the user and emails a
 confirmation code. If the email already belongs to a confirmed account, Supabase returns a user with no
-identities and sends nothing. The app opens the code screen exactly as for a new email, and
-\ui{Resend code} behaves the same too, so sign-up never shows whether someone has an account; a note
-under the code says \ui{No code? If you already have an account, sign in or reset your password}, with
-both as links. If \ui{Confirm email} were
+identities and sends nothing (or, with \ui{Confirm email} off, a \code{user\_already\_exists} error). The
+app then stays on the password step and says \ui{You already have an account with this email}, with a
+\ui{Sign in} button that opens the sign-in screen with the email filled in, so sign-up does show whether
+an email has a confirmed account. An account that exists but was never confirmed is sent a fresh code and
+goes to the code screen like a new one. A note under the code says \ui{No code? If you already have an
+account, sign in or reset your password}, with both as links. If \ui{Confirm email} were
 switched off in the dashboard, sign-up would return a session at once and the code screen would be
 skipped.
 
