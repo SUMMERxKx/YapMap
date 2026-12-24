@@ -109,8 +109,8 @@ export function EditPhotoGrid({ photoUri, photos, onChangeMain, onChangePhotos }
       );
     }
 
-    // Empty: the profile picture and the first few extras are required, so they get the
-    // stronger dashed outline.
+    // Empty: a dashed outline dark enough to see (3:1 or better), the same for every slot;
+    // screen readers also hear which slots are required.
     const required = tile === 0 || tile - 1 < PHOTO_RANGE.min;
     let accessibilityLabel = `Add ${name(tile)}`;
     if (required) {
@@ -125,7 +125,7 @@ export function EditPhotoGrid({ photoUri, photos, onChangeMain, onChangePhotos }
         style={[
           tileStyle,
           styles.empty,
-          { backgroundColor: colors.surface, borderColor: required ? colors.inputBorder : colors.border },
+          { backgroundColor: colors.surface, borderColor: colors.inputBorder },
         ]}>
         <Ionicons name="add" size={size.iconLarge} color={colors.green} />
       </Pressable>

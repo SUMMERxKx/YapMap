@@ -173,7 +173,8 @@ type IconButtonProps = {
   label: string; // required: icon-only buttons need a screen-reader label
   onPress: () => void;
   // `outlined` is a white circle with a thin border, for a header that floats over a backdrop.
-  variant?: 'plain' | 'outlined';
+  // `bare` has no circle until pressed, for a bar with its own background and divider.
+  variant?: 'plain' | 'outlined' | 'bare';
 };
 
 export function IconButton({ icon, label, onPress, variant = 'plain' }: IconButtonProps) {
@@ -185,6 +186,9 @@ export function IconButton({ icon, label, onPress, variant = 'plain' }: IconButt
     resting = colors.surface;
     pressedColor = colors.surfaceMuted;
     outline = { borderWidth: 1, borderColor: colors.border };
+  } else if (variant === 'bare') {
+    resting = colors.background;
+    pressedColor = colors.surfaceMuted;
   }
   const press = usePressFeedback(resting, pressedColor);
   // A double tap on Back goes back one screen, not two.

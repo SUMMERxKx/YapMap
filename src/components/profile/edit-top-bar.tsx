@@ -28,7 +28,7 @@ export function EditTopBar({ title, onDone, doneHint }: Props) {
           borderBottomColor: colors.border,
         },
       ]}>
-      <IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />
+      <IconButton icon="arrow-back" label="Back" variant="bare" onPress={() => router.back()} />
       <AppText variant="titleSmall" align="center" numberOfLines={1} accessibilityRole="header" style={styles.title}>
         {title}
       </AppText>
