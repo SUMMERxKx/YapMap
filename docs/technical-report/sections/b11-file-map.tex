@@ -49,10 +49,10 @@ describes the files in \code{src/app} individually.
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{Assets and scripts}}} \\
   \code{assets/brand/yap-mark.svg} & The brand mark; source of every icon \\
-  \code{assets/expo.icon/} & iOS icon bundle (\code{icon.json} and a copy of the mark) \\
+  \code{assets/expo.icon/} & iOS icon bundle (\code{icon.json} and the mark on the icon's green) \\
   \code{assets/images/*.png} & Generated icon, Android icon layers, splash images and favicon \\
   \code{assets/mascot/*.svg} & The Yap cat: \code{dizzy}, \code{happy}, \code{searching}, \code{sleepy}, \code{waiting} \\
-  \code{scripts/make-icons.sh} & \code{npm run icons}: images from the mark (ImageMagick 7) \\
+  \code{scripts/make-icons.mjs} & \code{npm run icons}: images from the mark (resvg) \\
   \code{scripts/make-mascot.mjs} & \code{npm run mascot}: \code{mascot-art.ts} from the drawings \\
   \code{scripts/make-licenses.mjs} & \code{npm run licenses}: \code{third-party-licenses.json} from the packages in both release bundles \\
   \code{scripts/db-types.sh} & \code{npm run db:types} and \code{db:types:check}: \code{database.types.ts} from the local database \\
@@ -99,11 +99,13 @@ describes the files in \code{src/app} individually.
   \multicolumn{2}{@{}l}{\textsf{\textbf{\code{src/components}}}} \\
   \code{account/cant-load.tsx} & \ui{Can't reach Yap} retry screen \\
   \code{account/switch-account-button.tsx} & \ui{Use a different account} \\
+  \code{brand/yap-logo.tsx} & The Live Beacon mark and the mark-and-\ui{Yap} lockup \\
   \code{chat/active-chat-bar.tsx} & Bar that reopens the open chat \\
   \code{chat/chat-header.tsx} & Chat top bar \\
   \code{chat/chat-thread.tsx} & Message list and composer for both chat kinds \\
   \code{events/event-icon.tsx} & Category icon badge \\
-  \code{live/hero-button.tsx} & The \ui{YAP} and \ui{LIVE} button \\
+  \code{live/hero-button.tsx} & The \ui{YAP} and \ui{LIVE} button, with its halo and radar rings \\
+  \code{live/live-status-pill.tsx} & The offline or live status above the button \\
   \code{live/duration-picker.tsx} & Hours-and-minutes duration picker \\
   \code{live/nearby-toast.tsx} & The nearby prompt \\
   \code{mascot/mascot.tsx}, \code{mascot-art.ts} & The Yap cat and its generated drawings \\
@@ -111,9 +113,11 @@ describes the files in \code{src/app} individually.
   \code{profile/person-card.tsx} & Nearby list card and its placeholder \\
   \code{profile/person-details.tsx} & Full profile and its placeholder \\
   \code{profile/photo-grid.tsx} & Further photo slots, three per row \\
-  \code{profile/profile-form.tsx} & Single-page profile form \\
+  \code{profile/edit-photo-grid.tsx} & Edit profile's photo grid, main photo first \\
+  \code{profile/edit-top-bar.tsx} & Back, title and \ui{Done} on the Edit profile screens \\
+  \code{profile/profile-summary.tsx} & The Profile tab's photo, name, actions and Yap card \\
   \code{profile/setup-step.tsx} & One setup question per screen with progress \\
   \code{safety/safety-menu.tsx} & \ui{Report} and \ui{Block} menu, with \ui{Report this event} on an event \\
-  \code{ui/*} & Shared primitives: \code{app-text}, \code{badge}, \code{button}, \code{card}, \code{checkbox}, \code{chip}, \code{empty-state}, \code{form-section}, \code{glass-backdrop}, \code{info-note}, \code{list-row}, \code{offline-banner}, \code{password-field}, \code{press-feedback}, \code{radio-option}, \code{screen}, \code{screen-header}, \code{skeleton}, \code{text-field}, \code{toggle-row}, \code{top-bar} \\
+  \code{ui/*} & Shared primitives: \code{ambient-ripples}, \code{app-text}, \code{badge}, \code{button}, \code{card}, \code{checkbox}, \code{chip}, \code{empty-state}, \code{form-section}, \code{glass-backdrop}, \code{info-note}, \code{list-row}, \code{offline-banner}, \code{password-field}, \code{press-feedback}, \code{radio-option}, \code{screen}, \code{screen-header}, \code{segmented-control}, \code{skeleton}, \code{text-field}, \code{toggle-row}, \code{top-bar} \\
 \end{longtable}
 \endgroup

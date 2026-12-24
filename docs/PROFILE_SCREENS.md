@@ -36,7 +36,7 @@ safety menu behave as before.
 
 ## Checks
 
-Run `npm run test:profiles`, `npm run typecheck` and `npm run lint`. Rendering regressions
+Run `npm run test:profiles`, `npm run test:edit-profile`, `npm run typecheck` and `npm run lint`. Rendering regressions
 cover photo/text order, image labels, empty and single-photo profiles, private fields,
 self-view navigation, the incoming request's pinned answer controls, unavailable people, and
 pending/active-chat request rules. They stub native controls and the network/store boundary;
@@ -47,7 +47,7 @@ On iPhone SE (320-point width) and Android, check these scenarios with two test 
 1. Open a profile from Nearby, then from a chat. Scroll through every photo and confirm
    intro, interests and the live note remain readable. Say hi stays reachable; the safety
    menu still offers report and block. Active chats and pending requests retain their rules.
-2. On Profile, open Edit profile and the Settings gear. Return, open Preview profile, then use
+2. On Profile, open Edit profile and the Settings gear. Return, open Preview, then use
    Back to my profile. Confirm edits appear in both the preview and public screen.
 3. Say hi from one account. On the other, scroll the incoming request's profile to the last
    photo: the countdown, Not now and Accept stay pinned. Check answering, letting it expire,

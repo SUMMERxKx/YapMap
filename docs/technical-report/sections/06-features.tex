@@ -77,13 +77,15 @@ steps follow, one question per screen, each with a progress bar and its number:
 The \ui{Profile} tab shows the user's profile exactly as other people see it, built by
 \code{asSeenByOthers} from the stored profile: first and last name, gender only if shown, the live
 note while the user is live, the further photos, the introduction and the interests. A gear opens
-\ui{Settings} and \ui{Edit profile} opens a single-page form with every setup field except the 18+
-confirmation, which keeps its original answer. The form lists anything still missing (\ui{Add at least 4
-more photos, \dots{} to continue}) and saves through the same action as setup.
+\ui{Settings} and \ui{Edit profile} opens the profile editor: a photo grid with the main photo first,
+an \ui{About you} list (name, gender, intro) whose rows each open their own editor, the interests, and
+a \ui{Preview} of the unsaved changes. The editors share one draft and every setup field except the 18+
+confirmation, which keeps its original answer. \ui{Done} lists anything still missing (\ui{Add at least 4
+more photos \dots{} to save}) and saves through the same action as setup.
 
 \implemented
-  {\code{(app)/(tabs)/profile}, \code{(app)/edit-profile}}
-  {\code{ProfileForm}, \code{PersonDetails}, \code{asSeenByOthers}, \code{saveProfile}}
+  {\code{(app)/(tabs)/profile}, \code{(app)/edit-profile/*}}
+  {\code{ProfileIdentity}, \code{YapCard}, \code{EditPhotoGrid}, \code{missingProfileParts}, \code{asSeenByOthers}, \code{saveProfile}}
   {Column grants: a client may update only the editable profile columns}
 
 \section{Going live}
