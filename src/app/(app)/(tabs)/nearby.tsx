@@ -38,7 +38,7 @@ function NotLive() {
         <EmptyState
           mascot="dizzy"
           title="Go live to see who's around"
-          body="You only see people who can see you too. Turn green and everyone nearby who's up for a chat shows up here.">
+          body="You only see people who can see you too. Once you're live, everyone nearby who's up for a chat shows up here.">
           <Button label="Go live" onPress={() => router.navigate('/')} />
         </EmptyState>
       </View>
@@ -72,7 +72,7 @@ function NearbyList() {
       <EmptyState
         mascot="dizzy"
         size="small"
-        title="Nobody else is green here yet"
+        title="Nobody else is live here yet"
         body="Stay live and we'll let you know if someone says hi."
       />
     );
@@ -98,8 +98,9 @@ function NearbyList() {
                 Nearby
               </AppText>
               <View style={[styles.liveRow, { gap: spacing.sm }]}>
-                <View style={[styles.dot, { backgroundColor: colors.green }]} />
-                <AppText variant="caption" color="greenText">
+                {/* The same live red as the Go live button and status pill. */}
+                <View style={[styles.dot, { backgroundColor: colors.live }]} />
+                <AppText variant="caption" color="liveText">
                   {`You're live, ${formatMinutesLeft(left)}`}
                 </AppText>
               </View>

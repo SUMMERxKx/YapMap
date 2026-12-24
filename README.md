@@ -2,7 +2,7 @@
 
 **The app that gets you off the app.**
 
-Yap is a mobile app for iOS and Android that helps people in the same place, like a café or a campus lounge, have a spontaneous conversation in person. You turn green when you're up for a chat, see who nearby is up for one too, say hi, and if they accept, you go and talk.
+Yap is a mobile app for iOS and Android that helps people in the same place, like a café or a campus lounge, have a spontaneous conversation in person. You go live when you're up for a chat, see who nearby is up for one too, say hi, and if they accept, you go and talk.
 
 This is the final project for **COMP 2160 (Section 01), Mobile App Development 1**.
 
