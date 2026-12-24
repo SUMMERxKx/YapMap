@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button';
 import { TagList } from '@/components/ui/chip';
 import { AnimatedPressable, useGuardedPress, usePressFeedback } from '@/components/ui/press-feedback';
 import type { Profile } from '@/data/types';
-import { displayName, genderLabel } from '@/lib/format-person';
+import { displayName } from '@/lib/format-person';
 import { photoSource } from '@/lib/photo-source';
-import { missingProfileParts, PHOTO_TOTAL, photoCount } from '@/lib/profile-checks';
+import { missingProfileParts } from '@/lib/profile-checks';
 import { useTheme } from '@/theme';
 
 type Props = {
@@ -20,15 +20,6 @@ type Props = {
   onEdit: () => void;
   onPreview: () => void;
 };
-
-/** "Man · 5 of 7 photos", with the gender only when it is shown to other people. */
-export function identityLine(profile: Profile) {
-  const parts: string[] = [];
-  const gender = profile.showGender ? genderLabel(profile.gender) : null;
-  if (gender) parts.push(gender);
-  parts.push(`${photoCount(profile)} of ${PHOTO_TOTAL} photos`);
-  return parts.join(' · ');
-}
 
 /** The round profile picture with a pencil that opens Edit profile. */
 function Portrait({ profile, onEdit }: Pick<Props, 'profile' | 'onEdit'>) {
@@ -82,20 +73,15 @@ function Portrait({ profile, onEdit }: Pick<Props, 'profile' | 'onEdit'>) {
   );
 }
 
-/** Photo, name, the gender and photo count, then Edit profile and Preview side by side. */
+/** Photo and name, then Edit profile and Preview side by side. */
 export function ProfileIdentity({ profile, onEdit, onPreview }: Props) {
   const { spacing } = useTheme();
   return (
     <View style={[styles.identity, { gap: spacing.sm, paddingTop: spacing.sm }]}>
       <Portrait profile={profile} onEdit={onEdit} />
-      <View style={styles.centre}>
-        <AppText variant="headline" align="center" accessibilityRole="header">
-          {displayName(profile)}
-        </AppText>
-        <AppText variant="bodyMedium" color="textSecondary" align="center">
-          {identityLine(profile)}
-        </AppText>
-      </View>
+      <AppText variant="headline" align="center" accessibilityRole="header">
+        {displayName(profile)}
+      </AppText>
       <View style={[styles.actions, { gap: spacing.sm, paddingTop: spacing.xs }]}>
         <Button label="Edit profile" icon="create-outline" size="small" onPress={onEdit} style={styles.action} />
         <Button
@@ -174,7 +160,6 @@ export function YapCard({ profile }: { profile: Profile }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   identity: { alignItems: 'center' },
-  centre: { alignItems: 'center' },
   portrait: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 2 },
   badge: { position: 'absolute', right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   actions: { flexDirection: 'row', alignSelf: 'stretch' },

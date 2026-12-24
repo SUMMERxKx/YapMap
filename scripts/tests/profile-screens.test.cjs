@@ -250,11 +250,11 @@ test('self-view has one Edit profile entry, the Settings gear, and can open prev
   assert.match(render(Profile), /Your Yap card/);
 });
 
-test('the Profile tab shows the name, a gender and photo count line, and the Yap card', () => {
+test('the Profile tab shows the name with nothing under it, and the Yap card', () => {
   let html = render(Profile);
-  assert.match(html, /Sam Khanna/);
-  // Gender is hidden from others here, so the line only counts photos: 1 main + 2 more of 7.
-  assert.match(html, />3 of 7 photos</);
+  assert.match(html, /role="header">Sam Khanna</);
+  // No gender or photo count line under the name, whether gender is shown or hidden.
+  assert.doesNotMatch(html, /of 7 photos|Non-binary/);
   assert.match(html, /Your Yap card/);
   assert.match(html, /Ask me about pottery\./);
   assert.match(html, /aria-label="Interests: Art, Coffee"/);
@@ -267,7 +267,7 @@ test('the Profile tab shows the name, a gender and photo count line, and the Yap
     interests: ['Art', 'Coffee', 'Books'],
   };
   html = render(Profile);
-  assert.match(html, />Non-binary · 5 of 7 photos</);
+  assert.doesNotMatch(html, /of 7 photos|Non-binary/);
   assert.match(html, />Ready</);
   assert.match(html, /<img src="https:\/\/photos.test\/a\?token=signed"/, 'the card shows the first extra photo');
 });
