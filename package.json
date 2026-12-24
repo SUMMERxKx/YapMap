@@ -57,6 +57,7 @@
     "lint": "expo lint",
     "test:auth": "node --test scripts/auth-flow.test.cjs",
     "test:profiles": "node --test scripts/tests/profile-screens.test.cjs",
+    "test:edit-profile": "node --test scripts/tests/edit-profile.test.cjs",
     "test:brand": "node --test scripts/tests/brand.test.cjs",
     "test:layout": "node --test scripts/tests/fixed-layout.test.cjs",
     "test:clock": "node --test scripts/tests/server-clock.test.cjs",
