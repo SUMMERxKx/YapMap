@@ -76,6 +76,7 @@ function harness(params = {}) {
     'expo-image-manipulator': {},
     '@expo/vector-icons/Ionicons': 'Ionicons',
     '@/components/mascot/mascot': { Mascot: 'Mascot' },
+    '@/components/brand/yap-logo': { YapLockup: 'YapLockup' },
     '@/components/live/live-preferences-fields': { LivePreferencesFields: 'LivePreferencesFields' },
     '@/components/ui/glass-backdrop': { GlassBackdrop: 'GlassBackdrop' },
     'expo-image-picker': {},

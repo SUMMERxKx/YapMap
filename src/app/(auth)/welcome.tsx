@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { YapLockup } from '@/components/brand/yap-logo';
 import { Mascot } from '@/components/mascot/mascot';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -9,8 +10,11 @@ import { GlassBackdrop } from '@/components/ui/glass-backdrop';
 import { Screen } from '@/components/ui/screen';
 import { useTheme } from '@/theme';
 
+// The logo's wordmark size on Welcome, bigger than anything in the type scale.
+const WORDMARK_SIZE = 72;
+
 export default function Welcome() {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const { height } = useWindowDimensions();
   return (
     <Screen
@@ -24,14 +28,7 @@ export default function Welcome() {
     >
       <View style={[styles.hero, { gap: spacing.md }]}>
         <Mascot pose="happy" size={height < 650 ? 96 : 160} />
-        <AppText
-          accessibilityRole="header"
-          accessibilityLabel="Yap"
-          maxFontSizeMultiplier={1.2}
-          style={[styles.wordmark, { color: colors.green }]}
-        >
-          Yap
-        </AppText>
+        <YapLockup header markSize={WORDMARK_SIZE * 1.1} fontSize={WORDMARK_SIZE} />
         <AppText variant="heading" align="center">
           A little hello. A real connection.
         </AppText>
@@ -44,5 +41,4 @@ export default function Welcome() {
 }
 const styles = StyleSheet.create({
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  wordmark: { fontSize: 72, lineHeight: 80, fontWeight: '800', letterSpacing: -2 },
 });

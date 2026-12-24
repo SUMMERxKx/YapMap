@@ -40,6 +40,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
@@ -56,10 +57,11 @@
     "lint": "expo lint",
     "test:auth": "node --test scripts/auth-flow.test.cjs",
     "test:profiles": "node --test scripts/tests/profile-screens.test.cjs",
+    "test:brand": "node --test scripts/tests/brand.test.cjs",
     "test:layout": "node --test scripts/tests/fixed-layout.test.cjs",
     "test:clock": "node --test scripts/tests/server-clock.test.cjs",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
-    "icons": "sh scripts/make-icons.sh",
+    "icons": "node scripts/make-icons.mjs",
     "mascot": "node scripts/make-mascot.mjs",
     "db:types": "sh scripts/db-types.sh",
     "db:types:check": "sh scripts/db-types.sh --check",
