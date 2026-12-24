@@ -227,15 +227,19 @@ test('one photo appears once, and an extra signed photo can be the hero when the
 
 test('self-view has one Edit profile entry, the Settings gear, and can open preview', () => {
   const overview = render(Profile);
+  assert.match(overview, /role="header">Profile</);
   assert.equal((overview.match(/aria-label="Edit profile"/g) ?? []).length, 1);
   assert.equal((overview.match(/aria-label="Settings"/g) ?? []).length, 1);
   assert.equal(buttons.has('Photos'), false);
   assert.equal(buttons.has('Interests'), false);
   buttons.get('Edit profile').press();
   assert.equal(navigation, '/edit-profile');
+  navigation = null;
+  buttons.get('Edit profile photo').press();
+  assert.equal(navigation, '/edit-profile', 'the pencil on the photo opens Edit profile too');
   buttons.get('Settings').press();
   assert.equal(navigation, '/settings');
-  buttons.get('Preview profile').press();
+  buttons.get('Preview').press();
   const html = render(Profile);
   assert.match(html, /Profile preview/);
   assert.match(html, /Ask me about pottery\./);
@@ -243,7 +247,29 @@ test('self-view has one Edit profile entry, the Settings gear, and can open prev
   assert.match(html, /Sam Khanna/);
   assert.doesNotMatch(html, /Non-binary/);
   buttons.get('Back to my profile').press();
-  assert.match(render(Profile), /My profile/);
+  assert.match(render(Profile), /Your Yap card/);
+});
+
+test('the Profile tab shows the name with nothing under it, and the Yap card', () => {
+  let html = render(Profile);
+  assert.match(html, /role="header">Sam Khanna</);
+  // No gender or photo count line under the name, whether gender is shown or hidden.
+  assert.doesNotMatch(html, /of 7 photos|Non-binary/);
+  assert.match(html, /Your Yap card/);
+  assert.match(html, /Ask me about pottery\./);
+  assert.match(html, /aria-label="Interests: Art, Coffee"/);
+  // Only 2 extra photos (4 are needed) and 2 interests (3 are needed): not ready yet.
+  assert.match(html, />Incomplete</);
+  state.profile = {
+    ...state.profile,
+    showGender: true,
+    photos: ['a', 'b', 'c', 'd'].map((x) => `https://photos.test/${x}?token=signed`),
+    interests: ['Art', 'Coffee', 'Books'],
+  };
+  html = render(Profile);
+  assert.doesNotMatch(html, /of 7 photos|Non-binary/);
+  assert.match(html, />Ready</);
+  assert.match(html, /<img src="https:\/\/photos.test\/a\?token=signed"/, 'the card shows the first extra photo');
 });
 
 test('self preview honors surname, no last name, gender visibility and live note privacy', () => {

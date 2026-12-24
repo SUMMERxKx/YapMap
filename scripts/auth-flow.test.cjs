@@ -65,6 +65,9 @@ function harness(params = {}) {
         calls.signIn.push(args);
         return 'unconfirmed';
       },
+      useStore: (select) => select({ livePreferences: { minutes: 30, note: '' } }),
+      saveLivePreferences: async () => {},
+      saveProfile: async () => {},
     },
     '@/data/api': { requestPasswordReset: async (...args) => calls.reset.push(args), resendSignUpCode: async () => {} },
     './supabase-client': { supabase: { auth: { signUp: (...args) => supabaseSignUp(...args) } } },
@@ -73,6 +76,8 @@ function harness(params = {}) {
     'expo-image-manipulator': {},
     '@expo/vector-icons/Ionicons': 'Ionicons',
     '@/components/mascot/mascot': { Mascot: 'Mascot' },
+    '@/components/brand/yap-logo': { YapLockup: 'YapLockup' },
+    '@/components/live/live-preferences-fields': { LivePreferencesFields: 'LivePreferencesFields' },
     '@/components/ui/glass-backdrop': { GlassBackdrop: 'GlassBackdrop' },
     'expo-image-picker': {},
     '@/components/profile/avatar': { Avatar: 'Avatar' },
@@ -154,7 +159,7 @@ const progress = (tree) => {
   return { ...bar.props.accessibilityValue, label: bar.props.accessibilityLabel };
 };
 // Profile setup screens in the order the Next buttons push them.
-const SETUP_ROUTES = ['name', 'gender', 'about', 'interests', 'photo', 'photos'];
+const SETUP_ROUTES = ['name', 'gender', 'about', 'interests', 'photo', 'photos', 'live-preferences'];
 
 test('welcome has only Create account and Sign in; no provider login', async () => {
   const h = harness();

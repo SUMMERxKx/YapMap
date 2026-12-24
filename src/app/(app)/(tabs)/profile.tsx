@@ -1,4 +1,5 @@
-// Your photo, an Edit button, and a preview using the same profile story others see.
+// Your photo and name, Edit profile and Preview, and your Yap card. Preview shows the same
+// profile story others see.
 
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -6,7 +7,8 @@ import { View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button, IconButton } from '@/components/ui/button';
-import { PersonProfile, ProfileHero } from '@/components/profile/person-profile';
+import { PersonProfile } from '@/components/profile/person-profile';
+import { ProfileIdentity, YapCard } from '@/components/profile/profile-summary';
 import { Screen } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
 import { asSeenByOthers } from '@/lib/format-person';
@@ -14,7 +16,7 @@ import { useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 
 export default function Profile() {
-  const { layout, spacing } = useTheme();
+  const { layout } = useTheme();
   const [preview, setPreview] = useState(false);
   const profile = useStore((state) => state.profile);
   // While you're live, people nearby also see your note.
@@ -31,10 +33,15 @@ export default function Profile() {
           ) : undefined
         }
         trailing={
-          <IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
+          <IconButton
+            icon="settings-outline"
+            label="Settings"
+            variant="outlined"
+            onPress={() => router.push('/settings')}
+          />
         }>
-        <AppText variant="heading" accessibilityRole="header" style={{ flexShrink: 1 }}>
-          {preview ? 'Profile preview' : 'My profile'}
+        <AppText variant="headline" accessibilityRole="header" style={{ flexShrink: 1 }}>
+          {preview ? 'Profile preview' : 'Profile'}
         </AppText>
       </TopBar>
 
@@ -46,18 +53,14 @@ export default function Profile() {
         </>
       ) : (
         <View style={{ gap: layout.sectionGap }}>
-          {person && <ProfileHero person={person} />}
-          <View style={{ gap: spacing.sm }}>
+          {profile ? (
+            <>
+              <ProfileIdentity profile={profile} onEdit={edit} onPreview={() => setPreview(true)} />
+              <YapCard profile={profile} />
+            </>
+          ) : (
             <Button label="Edit profile" icon="create-outline" onPress={edit} />
-            {person && (
-              <Button
-                label="Preview profile"
-                icon="eye-outline"
-                variant="secondary"
-                onPress={() => setPreview(true)}
-              />
-            )}
-          </View>
+          )}
         </View>
       )}
     </Screen>

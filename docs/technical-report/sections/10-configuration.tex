@@ -217,11 +217,11 @@ Three scripts regenerate files from their sources, so the sources are the single
 (\cref{tab:scripts}); \code{db:types} is described in \cref{sec:migrations}.
 
 \begin{description}
-  \item[Icons.] \code{npm run icons} runs \code{scripts/make-icons.sh}, which uses ImageMagick 7 to draw
-    the brand mark in \code{assets/brand/yap-mark.svg} into the app icon, the three Android adaptive-icon
-    layers, the light and dark splash images and the favicon, and copies the SVG into the iOS icon bundle.
-    Colours come from the theme tokens. It strips metadata from every image, so re-running it without
-    changes leaves the working tree clean.
+  \item[Icons.] \code{npm run icons} runs \code{scripts/make-icons.mjs}, which uses resvg to draw
+    the Live Beacon mark in \code{assets/brand/yap-mark.svg} into the app icon, the three Android
+    adaptive-icon layers, the light and dark splash images and the favicon, writes the iOS icon bundle's
+    layer and copies the app icon to the support site. Colours come from the theme tokens. The output is
+    identical on every run, so re-running it without changes leaves the working tree clean.
   \item[Mascot.] \code{npm run mascot} runs \code{scripts/make-mascot.mjs}, which reads each drawing in
     \code{assets/mascot}, removes titles and comments, and writes them as strings into
     \code{src/components/mascot/mascot-art.ts}. Each file name becomes a pose, drawn with
@@ -248,7 +248,7 @@ Three scripts regenerate files from their sources, so the sources are the single
     \code{web} & \code{expo start --web} & From the Expo template; the web target is not supported (\cref{ch:limitations}) \\
     \code{lint} & \code{expo lint} & ESLint with the Expo configuration \\
     \code{typecheck} & \code{expo customize tsconfig.json}, then \code{tsc --noEmit} & Generate the typed routes, then type-check (\cref{ch:testing}) \\
-    \code{icons} & \code{sh scripts/make-icons.sh} & Regenerate icons, splash images and favicon \\
+    \code{icons} & \code{node scripts/make-icons.mjs} & Regenerate icons, splash images and favicon \\
     \code{mascot} & \code{node scripts/make-mascot.mjs} & Regenerate the mascot drawings module \\
     \code{db:types} & \code{sh scripts/db-types.sh} & Regenerate \code{src/data/database.types.ts} from the local database \\
     \code{db:types:check} & \code{sh scripts/db-types.sh --check} & Fail if that file does not match the migrations \\

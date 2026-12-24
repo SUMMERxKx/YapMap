@@ -12,10 +12,12 @@ import { AppText } from '@/components/ui/app-text';
 import { AnimatedPressable, useGuardedPress, usePressFeedback } from '@/components/ui/press-feedback';
 
 // `link` is a text-only action (e.g. "Forgot password?") that lines up with the text around it.
-type Variant = 'primary' | 'secondary' | 'ghost' | 'link' | 'inverse' | 'destructive' | 'destructiveSoft';
+// `outline` is a white pill with a thin border, e.g. Live preferences on Go live.
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'link' | 'inverse' | 'destructive' | 'destructiveSoft';
 
-// `compact` is the smaller button that sits inside a header or a row.
-type Size = 'regular' | 'compact';
+// `compact` is the smaller button that sits inside a header or a row. `small` is a short pill
+// with small text, for secondary actions under a hero (Go live, Profile).
+type Size = 'regular' | 'compact' | 'small';
 
 type Props = {
   label: string;
@@ -49,6 +51,7 @@ export function Button({
   const looks = {
     primary: { bg: colors.green, pressed: colors.greenPressed, fg: colors.onGreen, border: undefined },
     secondary: { bg: colors.surfaceMuted, pressed: colors.border, fg: colors.textPrimary, border: colors.border },
+    outline: { bg: colors.surface, pressed: colors.surfaceMuted, fg: colors.textPrimary, border: colors.border },
     ghost: { bg: 'transparent', pressed: colors.surfaceMuted, fg: colors.textPrimary, border: undefined },
     link: { bg: 'transparent', pressed: 'transparent', fg: colors.greenText, border: undefined },
     // Black in light mode, white in dark mode: Apple's sign-in button guidelines.
@@ -77,7 +80,9 @@ export function Button({
   const inactive = Boolean(disabled) || isLoading;
 
   let borderWidth = 0;
-  if (look.border) {
+  if (variant === 'outline') {
+    borderWidth = 1;
+  } else if (look.border) {
     borderWidth = StyleSheet.hairlineWidth;
   }
 
@@ -100,11 +105,18 @@ export function Button({
   // so their text lines up with the text around them.
   let minHeight: number = layout.controlHeight;
   let paddingHorizontal: number = spacing.xl;
-  let labelVariant: 'button' | 'bodyStrong' | 'fieldLabel' = 'button';
+  let labelVariant: 'button' | 'bodyStrong' | 'fieldLabel' | 'labelMedium' = 'button';
+  let iconSize: number = sizes.iconMedium;
   if (size === 'compact') {
     minHeight = layout.touchTarget;
     paddingHorizontal = spacing.lg;
     labelVariant = 'fieldLabel';
+  }
+  if (size === 'small') {
+    minHeight = layout.touchTarget;
+    paddingHorizontal = spacing.lg;
+    labelVariant = 'labelMedium';
+    iconSize = sizes.iconSmall;
   }
   if (variant === 'link') {
     minHeight = layout.touchTarget;
@@ -132,7 +144,7 @@ export function Button({
   } else {
     content = (
       <View style={styles.row}>
-        {icon !== undefined && <Ionicons name={icon} size={sizes.iconMedium} color={look.fg} />}
+        {icon !== undefined && <Ionicons name={icon} size={iconSize} color={look.fg} />}
         <AppText variant={labelVariant} align="center" style={[styles.label, { color: look.fg }]}>
           {label}
         </AppText>
@@ -160,11 +172,25 @@ type IconButtonProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string; // required: icon-only buttons need a screen-reader label
   onPress: () => void;
+  // `outlined` is a white circle with a thin border, for a header that floats over a backdrop.
+  // `bare` has no circle until pressed, for a bar with its own background and divider.
+  variant?: 'plain' | 'outlined' | 'bare';
 };
 
-export function IconButton({ icon, label, onPress }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, variant = 'plain' }: IconButtonProps) {
   const { colors, layout, size } = useTheme();
-  const press = usePressFeedback(colors.surfaceMuted, colors.border);
+  let resting: string = colors.surfaceMuted;
+  let pressedColor: string = colors.border;
+  let outline = null;
+  if (variant === 'outlined') {
+    resting = colors.surface;
+    pressedColor = colors.surfaceMuted;
+    outline = { borderWidth: 1, borderColor: colors.border };
+  } else if (variant === 'bare') {
+    resting = colors.background;
+    pressedColor = colors.surfaceMuted;
+  }
+  const press = usePressFeedback(resting, pressedColor);
   // A double tap on Back goes back one screen, not two.
   const guarded = useGuardedPress(onPress);
 
@@ -179,6 +205,7 @@ export function IconButton({ icon, label, onPress }: IconButtonProps) {
       style={[
         styles.icon,
         { width: layout.touchTarget, height: layout.touchTarget, borderRadius: layout.touchTarget / 2 },
+        outline,
         press.style,
       ]}>
       <Ionicons name={icon} size={size.iconLarge} color={colors.textPrimary} />

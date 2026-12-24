@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { YapLockup } from '@/components/brand/yap-logo';
 import { ActiveChatBar } from '@/components/chat/active-chat-bar';
-import { Button } from '@/components/ui/button';
-import { AppText } from '@/components/ui/app-text';
-import { GlassBackdrop } from '@/components/ui/glass-backdrop';
 import { HeroButton } from '@/components/live/hero-button';
+import { LiveStatusPill } from '@/components/live/live-status-pill';
+import { AmbientRipples } from '@/components/ui/ambient-ripples';
+import { AppText } from '@/components/ui/app-text';
+import { Button, IconButton } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/info-note';
 import { useForegroundLocation } from '@/hooks/use-foreground-location';
 import { errorMessage } from '@/lib/error-message';
@@ -15,7 +17,7 @@ import { formatMinutesLeft } from '@/lib/format-time';
 import { dismissExpired, goGreen, goOffline, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 
-/** Go live: just the button. Green YAP to go live, red while live, tap it again to stop. */
+/** Go live: just the button. Green YAP to go live, red LIVE while live, tap it again to stop. */
 export default function GoLive() {
   const { colors, layout, spacing } = useTheme();
   const availability = useStore((state) => state.availability);
@@ -25,6 +27,7 @@ export default function GoLive() {
   const location = useForegroundLocation();
   const left = useCountdown(availability?.expiresAt);
   const live = availability !== null;
+  const timeLeft = formatMinutesLeft(left);
 
   const onHeroPress = async () => {
     if (live) {
@@ -50,17 +53,26 @@ export default function GoLive() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.background }]}>
-      <GlassBackdrop />
+      <AmbientRipples />
       {/* The YAP button sits at one fixed point: the centre of the screen between the status
-          bar and the tab bar. The header and what shows above the button share the top half,
-          the rest gets the bottom half (each scrolling if it doesn't fit), so going live, the
-          spinner, notes coming and going, and Live preferences appearing never move it. */}
+          bar and the tab bar. The header, the notes and the status pill share the top half, the
+          rest gets the bottom half (each scrolling if it doesn't fit), so going live, the
+          spinner and notes coming and going never move it. */}
       <View style={styles.flex}>
         <View style={styles.flex}>
-          <View style={[styles.header, { paddingHorizontal: layout.screenPadding }]}>
-            <AppText variant="heading" style={{ color: colors.green, fontWeight: '800' }}>
-              Yap
-            </AppText>
+          {/* Same top space and height as the Profile tab's header, so the two line up. */}
+          <View
+            style={[
+              styles.header,
+              { paddingHorizontal: layout.screenPadding, paddingTop: spacing.lg, minHeight: layout.topBarHeight + spacing.lg },
+            ]}>
+            <YapLockup header />
+            <IconButton
+              icon="settings-outline"
+              label="Settings"
+              variant="outlined"
+              onPress={() => router.push('/settings')}
+            />
           </View>
           <ScrollView
             style={styles.flex}
@@ -77,34 +89,25 @@ export default function GoLive() {
               </InfoNote>
             )}
           </ScrollView>
+          <View style={[styles.status, { paddingHorizontal: layout.screenPadding, paddingBottom: spacing.xxl }]}>
+            <LiveStatusPill live={live} timeLeft={timeLeft} />
+          </View>
         </View>
 
         <View style={styles.hero}>
-          <HeroButton live={live} timeLeft={formatMinutesLeft(left)} onPress={onHeroPress} />
+          <HeroButton live={live} timeLeft={timeLeft} onPress={onHeroPress} />
         </View>
 
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[
             styles.below,
-            { paddingHorizontal: layout.screenPadding, paddingBottom: spacing.lg, gap: spacing.lg },
+            { paddingHorizontal: layout.screenPadding, paddingBottom: spacing.xxl, gap: spacing.lg },
           ]}>
-          {live && (
-            <>
-              {!!availability.note && (
-                <AppText color="textSecondary" align="center" numberOfLines={2}>
-                  {availability.note}
-                </AppText>
-              )}
-              <View style={styles.bottom}>
-                <Button
-                  label="Live preferences"
-                  variant="ghost"
-                  icon="options-outline"
-                  onPress={() => router.push('/live-preferences')}
-                />
-              </View>
-            </>
+          {live && !!availability.note && (
+            <AppText color="textSecondary" align="center" numberOfLines={2}>
+              {availability.note}
+            </AppText>
           )}
           {location.denied && !live && (
             <View style={{ alignSelf: 'stretch' }}>
@@ -115,6 +118,15 @@ export default function GoLive() {
               <Button label="Open Settings" icon="settings-outline" onPress={() => Linking.openSettings()} />
             </View>
           )}
+          <View style={styles.bottom}>
+            <Button
+              label="Live preferences"
+              variant="outline"
+              size="small"
+              icon="options-outline"
+              onPress={() => router.push('/live-preferences')}
+            />
+          </View>
         </ScrollView>
       </View>
     </SafeAreaView>
@@ -123,8 +135,9 @@ export default function GoLive() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  status: { alignItems: 'center' },
   hero: { alignItems: 'center' },
   below: { flexGrow: 1, alignItems: 'center' },
-  bottom: { flexGrow: 1, alignSelf: 'stretch', justifyContent: 'flex-end' },
+  bottom: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end' },
 });

@@ -29,6 +29,8 @@ const tokens = (() => {
 
 let storeState;
 let location;
+let reduceMotion = true;
+let pushed = [];
 
 const mocks = {
   'react-native': {
@@ -40,23 +42,28 @@ const mocks = {
   'react-native-reanimated': {
     __esModule: true,
     default: { View: 'Animated.View', createAnimatedComponent: () => 'AnimatedPressable' },
-    Easing: { out: () => null, quad: null },
+    Easing: { out: () => null, quad: null, bezier: () => null },
     useAnimatedStyle: () => ({}),
-    useReducedMotion: () => true,
+    useReducedMotion: () => reduceMotion,
     useSharedValue: (value) => ({ value }),
     withRepeat: () => 0,
     withTiming: () => 0,
+    withDelay: () => 0,
+    cancelAnimation() {},
+    interpolate: () => 0,
     interpolateColor: () => null,
   },
   'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
   'expo-haptics': { selectionAsync() {}, impactAsync() {}, ImpactFeedbackStyle: { Heavy: 'heavy', Light: 'light' } },
-  'expo-router': { router: { push() {} } },
+  'expo-router': { router: { push: (route) => pushed.push(route) } },
   '@expo/vector-icons/Ionicons': 'Ionicons',
   '@/theme': { useTheme: () => ({ ...tokens, colors: tokens.palette.light, scheme: 'light' }) },
   '@/components/ui/app-text': { AppText: 'AppText' },
-  '@/components/ui/button': { Button: 'Button' },
+  '@/components/ui/button': { Button: 'Button', IconButton: 'IconButton' },
   '@/components/ui/info-note': { InfoNote: 'InfoNote' },
-  '@/components/ui/glass-backdrop': { GlassBackdrop: 'GlassBackdrop' },
+  '@/components/ui/ambient-ripples': { AmbientRipples: 'AmbientRipples' },
+  '@/components/brand/yap-logo': { YapLockup: 'YapLockup' },
+  '@/components/live/live-status-pill': { LiveStatusPill: 'LiveStatusPill' },
   '@/components/ui/form-section': { FieldLabel: 'FieldLabel' },
   '@/components/ui/screen': { KeyboardFieldContext: React.createContext(null) },
   '@/components/chat/active-chat-bar': { ActiveChatBar: 'ActiveChatBar' },
@@ -152,9 +159,10 @@ test('the YAP button sits at the centre between two equal halves in every Go liv
   for (const { denied, ...state } of states) {
     storeState = { ...state, livePreferences: { minutes: 60, note: '' } };
     location = { denied, request: async () => ({ ok: false }) };
+    const live = state.availability !== null;
     const tree = await render(React.createElement(GoLive));
     const hero = tree.root.findByType('HeroButton');
-    assert.equal(hero.props.live, state.availability !== null);
+    assert.equal(hero.props.live, live);
     const stage = hero.parent.parent;
     const parts = stage.children;
     assert.equal(parts.length, 3, 'only the two halves and the button');
@@ -163,17 +171,28 @@ test('the YAP button sits at the centre between two equal halves in every Go liv
       assert.equal(flatten(half.props.style).flex, 1, 'equal halves, whatever they hold');
     }
     assert.equal(parts[2].type, 'ScrollView');
-    // The header shares the top half, so the button is centred on the whole screen below the
-    // status bar, not pushed down by the header.
-    const [header, top] = parts[0].children;
-    assert.equal(flatten(header.props.style).minHeight, 56);
+    // The header, the notes and the status pill share the top half, so the button is centred
+    // on the whole screen below the status bar, not pushed down by them.
+    const [header, top, status] = parts[0].children;
+    assert.equal(flatten(header.props.style).minHeight, tokens.layout.topBarHeight + tokens.spacing.lg, 'lines up with the Profile header');
     assert.equal(top.type, 'ScrollView');
     assert.equal(flatten(top.props.style).flex, 1);
+    const pill = status.findByType('LiveStatusPill');
+    assert.equal(pill.props.live, live);
+    assert.equal(pill.props.timeLeft, '30 min left');
     assert.equal(flatten(stage.props.style).flex, 1);
     const screen = stage.parent;
     assert.equal(screen.type, 'SafeAreaView');
     assert.deepEqual(screen.children.filter((x) => x.type === 'View'), [stage], 'nothing above the stage');
     assert.deepEqual(flatten(hero.parent.props.style), { alignItems: 'center' }, 'centred left to right');
+    // The logo, the Settings gear and Live preferences are there in every state.
+    assert.equal(header.findByType('YapLockup').props.header, true);
+    pushed = [];
+    header.findByType('IconButton').props.onPress();
+    const preferences = parts[2].findAllByType('Button').find((x) => x.props.label === 'Live preferences');
+    assert.ok(preferences, 'Live preferences shows offline and live');
+    preferences.props.onPress();
+    assert.deepEqual(pushed, ['/settings', '/live-preferences']);
     const text = JSON.stringify(tree.toJSON());
     assert.doesNotMatch(text, /Keep Yap open/, 'no "keep Yap open" hint');
     await act(async () => tree.unmount());
@@ -184,19 +203,43 @@ test('the YAP button is green to go live, red while live, and the same size eith
   const { HeroButton } = load('src/components/live/hero-button.tsx');
   const colors = tokens.palette.light;
   const cases = [
-    { live: false, fill: colors.green, text: colors.onGreen, label: 'Go live' },
-    { live: true, fill: colors.destructive, text: colors.onDestructive, label: 'Stop being live' },
+    { live: false, fill: colors.green, text: colors.onGreen, label: 'Go live', words: ['YAP', 'Tap to go live'] },
+    { live: true, fill: colors.live, text: colors.onLive, label: 'Stop being live', words: ['LIVE', 'Tap to get off'] },
   ];
   const shapes = [];
-  for (const { live, fill: expected, text, label } of cases) {
+  for (const { live, fill: expected, text, label, words } of cases) {
     const tree = await render(React.createElement(HeroButton, { live, timeLeft: '30 min left', onPress() {} }));
-    const fill = tree.root.findAll((x) => x.type === 'View' && flatten(x.props.style).backgroundColor !== undefined)[0];
-    const style = flatten(fill.props.style);
+    const style = flatten(tree.root.findByProps({ testID: 'hero-fill' }).props.style);
     assert.equal(style.backgroundColor, expected);
-    assert.equal(tree.root.findByType('Pressable').props.accessibilityLabel, label);
-    for (const word of tree.root.findAllByType('AppText')) assert.equal(flatten(word.props.style).color, text);
+    assert.equal(style.borderColor, colors.surface, 'white ring around the button');
+    const pressable = tree.root.findByType('Pressable');
+    assert.equal(pressable.props.accessibilityLabel, label);
+    if (live) assert.match(pressable.props.accessibilityHint, /30 min left/, 'time left is still read out');
+    const appTexts = tree.root.findAllByType('AppText');
+    assert.deepEqual(appTexts.map((x) => x.props.children), words);
+    for (const word of appTexts) assert.equal(flatten(word.props.style).color, text);
+    assert.equal(tree.root.findByType('Ionicons').props.color, text);
     shapes.push([style.width, style.height]);
     await act(async () => tree.unmount());
   }
   assert.deepEqual(shapes[1], shapes[0]);
+  assert.deepEqual(shapes[0], [tokens.size.heroButton, tokens.size.heroButton]);
+});
+
+test('radar rings go out only while live, and never with reduced motion', async () => {
+  const { HeroButton } = load('src/components/live/hero-button.tsx');
+  const rings = async (live, reduced) => {
+    reduceMotion = reduced;
+    const tree = await render(React.createElement(HeroButton, { live, onPress() {} }));
+    const count = tree.root.findAllByType('Animated.View').length;
+    await act(async () => tree.unmount());
+    return count;
+  };
+  try {
+    assert.equal(await rings(true, false), 3);
+    assert.equal(await rings(false, false), 0);
+    assert.equal(await rings(true, true), 0);
+  } finally {
+    reduceMotion = true;
+  }
 });

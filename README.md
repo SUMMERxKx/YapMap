@@ -2,7 +2,7 @@
 
 **The app that gets you off the app.**
 
-Yap is a mobile app for iOS and Android that helps people in the same place, like a café or a campus lounge, have a spontaneous conversation in person. You turn green when you're up for a chat, see who nearby is up for one too, say hi, and if they accept, you go and talk.
+Yap is a mobile app for iOS and Android that helps people in the same place, like a café or a campus lounge, have a spontaneous conversation in person. You go live when you're up for a chat, see who nearby is up for one too, say hi, and if they accept, you go and talk.
 
 This is the final project for **COMP 2160 (Section 01), Mobile App Development 1**.
 
@@ -24,10 +24,16 @@ the safety menu is at the top. An incoming request shows the same story, with th
 Not now and Accept pinned at the bottom. Profiles show a first name and, when given, the full last name,
 and gender only when shared. They never display a location or distance.
 
-The Profile tab starts with your main photo and name. **Edit profile** opens the profile
-editor; the gear opens Settings.
-**Preview profile** shows the same story other people see, including your note only while
+The Profile tab starts with your main photo and name, then your Yap card (a photo, your intro
+and interests, marked Ready once the profile is complete). **Edit profile** or the pencil on the
+photo opens the profile editor; the gear opens Settings.
+**Preview** shows the same story other people see, including your note only while
 live. Use its back arrow to return to your profile overview.
+
+Edit profile has a photo grid (your main photo first, then up to six more), an About you list
+(name, gender, intro) and your interests. Each row opens its own editor, and **Preview** shows
+the unsaved changes as people nearby will see them. Nothing is saved until **Done**, which checks
+the same rules as setup.
 
 This release has no selfie or face verification, and profiles are not verified. The earlier
 selfie code is parked on the `future/face-verification` branch and tracked on the backlog (see
@@ -123,8 +129,10 @@ Run the live preference storage and session regression tests with
   Supabase project address and the legal and support links are in `src/config/`.
 - **Event icons:** `EVENT_CATEGORIES` in `src/data/constants.ts` maps the value stored on each
   event to its Ionicons icon and spoken name; `src/components/events/event-icon.tsx` draws it.
-- **App icon, splash and favicon** are all generated from `assets/brand/yap-mark.svg`. After
-  changing the SVG, run `npm run icons` (needs ImageMagick) and commit the new images.
+- **App icon, splash and favicon** are all generated from `assets/brand/yap-mark.svg`, the
+  Live Beacon mark. After changing the SVG, run `npm run icons` and commit the new images. The
+  app draws the same mark with `src/components/brand/yap-logo.tsx`, and `npm run test:brand`
+  checks the two match.
 - **The Yap cat** (the mascot on empty, waiting and error screens) is drawn in
   `assets/mascot/*.svg`, one file per pose. After changing a drawing, run `npm run mascot` to
   regenerate `src/components/mascot/mascot-art.ts` and commit both; `<Mascot pose="dizzy" />`

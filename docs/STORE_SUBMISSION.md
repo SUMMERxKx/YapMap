@@ -154,7 +154,7 @@ selfie code is parked on the `future/face-verification` branch.
 | --- | --- | --- | --- |
 | App name | 30 chars | 30 chars | `Yap: Meet People Nearby` (plain "Yap" is probably taken) |
 | Subtitle / short description | 30 chars | 80 chars | `Say hi to people near you` / `See who nearby is up for a chat, say hi, and meet in person.` |
-| Promotional text | 170 chars | – | `Turn green when you're up for a chat. See who nearby is too, say hi, and go talk in person. No distances and no personal location pins.` |
+| Promotional text | 170 chars | – | `Go live when you're up for a chat. See who nearby is too, say hi, and go talk in person. No distances and no personal location pins.` |
 | Description | 4000 chars | 4000 chars | From the README's first paragraphs and "How it works" |
 | Keywords | 100 chars | – | `meet,nearby,chat,friends,people,campus,cafe,events,social,talk` |
 | Category | Social Networking | Social | |

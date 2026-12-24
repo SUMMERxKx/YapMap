@@ -49,10 +49,10 @@ does not appear in the URL. \Cref{sec:navigation} explains the guards.
   \multicolumn{3}{@{}l}{\textsf{\textbf{Signed in: \code{(app)}}}} \\
   \code{(app)/_layout.tsx} & --- & Stack; nearby polling and prompts, end-of-session timer, request and chat takeovers, tutorial, keep-awake \\
   \code{(app)/(tabs)/_layout.tsx} & --- & Bottom tabs with haptics: \ui{Go live}, \ui{Nearby}, \ui{Map}, \ui{Profile} \\
-  \code{(app)/(tabs)/index.tsx} & --- & \ui{Go live}: the \ui{YAP} button, note, expiry and pending-offline notices, active chat bar \\
+  \code{(app)/(tabs)/index.tsx} & --- & \ui{Go live}: the \ui{YAP} button, status pill, note, expiry and pending-offline notices, active chat bar, \ui{Live preferences}, Settings gear \\
   \code{(app)/(tabs)/nearby.tsx} & --- & \ui{Nearby}: person cards, waiting-request bar, active chat bar; empty state when not live \\
   \code{(app)/(tabs)/map.tsx} & --- & \ui{Map}: event pins, radius slider and circle, recentre, \ui{Create event here} \\
-  \code{(app)/(tabs)/profile.tsx} & --- & \ui{Profile}: the user as others see them, \ui{Edit profile}, Settings gear \\
+  \code{(app)/(tabs)/profile.tsx} & --- & \ui{Profile}: photo, name, \ui{Edit profile}, \ui{Preview} (the user as others see them), Yap card, Settings gear \\
   \code{(app)/go-available.tsx} & \code{mode} (\code{edit}) & Sheet: duration and note, then \code{goGreen}; in edit mode, \code{updateNote} \\
   \code{(app)/person/[id].tsx} & \code{id} & Sheet: a person's profile, safety menu, \ui{Say hi} \\
   \code{(app)/waiting.tsx} & --- & Modal: waiting for the answer, countdown, \ui{Cancel request}, \ui{Not this time} \\
@@ -62,7 +62,8 @@ does not appear in the URL. \Cref{sec:navigation} explains the guards.
   \code{(app)/event/[id].tsx} & \code{id} & Sheet: event details, host, \ui{Join and open chat} or \ui{Open group chat}; \ui{Delete event} for the host; \ui{This event was deleted} when a join finds it gone \\
   \code{(app)/group/[id].tsx} & \code{id} & An event's group chat; \ui{Leave} for guests; long press to report or block \\
   \code{(app)/report/[id].tsx} & \code{id}, \code{name}, optional \code{messageId}, \code{eventId}, \code{requestId} & Modal: report reason, details, \ui{Also block}; reports the message or event when one is given \\
-  \code{(app)/edit-profile.tsx} & --- & Single-page profile form \\
+  \code{(app)/edit-profile/index.tsx} & --- & Profile editor: photo grid, \ui{About you} rows, interests, \ui{Preview}, \ui{Done} \\
+  \code{(app)/edit-profile/name.tsx}, \code{gender.tsx}, \code{intro.tsx}, \code{interests.tsx} & --- & One editor per part; \ui{Done} keeps the change in the draft \\
   \code{(app)/settings.tsx} & --- & Account, help, and safety and legal rows (guidelines, privacy policy, terms, acknowledgements, support); sign out; delete account (opens the next screen); version \\
   \code{(app)/delete-account.tsx} & --- & What is deleted; type your first name to enable \ui{Delete my account} \\
   \code{(app)/blocked.tsx} & --- & Blocked users with \ui{Unblock} \\

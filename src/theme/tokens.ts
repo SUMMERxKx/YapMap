@@ -22,6 +22,12 @@ export const palette = {
     destructiveSoft: '#FEE2E2',
     warningText: '#92400E', // the board's #D97706 text was 3.2:1
     warningSoft: '#FEF3C7',
+    live: '#DC2626', // the Yap button while live: white text 4.8:1
+    onLive: '#FFFFFF',
+    liveSoft: '#FEE2E2', // the halo behind the live button
+    liveText: '#DC2626', // red text, e.g. the live status: 4.8:1 on white
+    accent: '#F2A541', // the Live Beacon's spark and the warm backdrop ripple (decorative only)
+    beaconArc: '#15803D', // the Live Beacon's arcs on a plain background
     scrim: 'rgba(28, 25, 23, 0.45)',
   },
   dark: {
@@ -43,6 +49,12 @@ export const palette = {
     destructiveSoft: '#3B1414',
     warningText: '#FCD34D',
     warningSoft: '#422006',
+    live: '#DC2626',
+    onLive: '#FFFFFF',
+    liveSoft: '#3B1414',
+    liveText: '#F87171', // 5.7:1 on the dark surface (#DC2626 would be 3.3:1)
+    accent: '#F2A541',
+    beaconArc: '#22C55E',
     scrim: 'rgba(0, 0, 0, 0.6)',
   },
 } as const;
@@ -79,6 +91,8 @@ export const radius = {
   xs: 6, // message bubble tails, checkboxes
   sm: 8, // skeleton bars
   md: 14, // inputs, option rows, the duration picker
+  tile: 12, // photo tiles and the small photo on the Yap card
+  panel: 16, // cards on Go live, Profile and Edit profile
   lg: 20, // cards
   xl: 28, // sheets
   pill: 9999,
@@ -95,6 +109,18 @@ export const size = {
   iconMedium: 20,
   iconLarge: 24,
   iconHero: 48,
+  avatarProfile: 112, // the round photo at the top of Profile
+  editBadge: 36, // the pencil on that photo
+  photoAction: 28, // the round remove button on a photo tile
+  yapCardPhotoWidth: 64,
+  yapCardPhotoHeight: 80,
+  logoMark: 28, // the Live Beacon next to the "Yap" wordmark in a header
+  statusDot: 10,
+  heroButton: 192, // the Yap button on Go live
+  heroHalo: 224, // the soft circle behind it
+  heroStage: 288, // room for the radar rings around it
+  heroRing: 4, // the white ring around the button
+  avatarRing: 4, // the soft green ring around the Profile photo
 } as const;
 
 // System fonts (SF Pro on iOS, Roboto on Android) so Dynamic Type and font scaling just work.
@@ -110,6 +136,12 @@ export const type = {
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   label: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.8 },
   button: { fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.2 },
+  // Go live, Profile and Edit profile (from the Stitch screens).
+  heroWord: { fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1.3 }, // YAP and LIVE
+  headline: { fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.7 }, // screen titles, names
+  titleSmall: { fontSize: 16, lineHeight: 22, fontWeight: '700', letterSpacing: -0.2 }, // section titles
+  bodyMedium: { fontSize: 15, lineHeight: 22, fontWeight: '500' }, // row values, the intro
+  labelMedium: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.1 }, // pills, chips, row labels
 } as const;
 
 export type TypeVariant = keyof typeof type;
@@ -140,4 +172,12 @@ export const motion = {
   pressInMs: 90,
   pressOutMs: 180,
   skeletonPulseMs: 900,
+  stateChangeMs: 180, // colour changes, e.g. the Yap button going live
+  // The radar rings around the live Yap button: each grows and fades over one cycle, and the
+  // three start a third of a cycle apart.
+  radarCycleMs: 2600,
+  radarStaggerMs: 850,
+  radarScaleFrom: 0.95,
+  radarScaleTo: 1.44,
+  radarOpacity: 0.55,
 } as const;
