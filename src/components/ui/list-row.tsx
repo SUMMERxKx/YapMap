@@ -67,13 +67,64 @@ export function ListRow({ label, onPress, trailing = 'chevron', detail, last }: 
   );
 }
 
-export function ListGroup({ children }: { children: ReactNode }) {
+/** A row with a small label above its value and a chevron, e.g. "Name / Sam Khanna" on Edit profile. */
+export function DetailRow({
+  label,
+  value,
+  onPress,
+  last,
+}: {
+  label: string;
+  value: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  const { colors, size, spacing } = useTheme();
+  const press = usePressFeedback(colors.surface, colors.surfaceMuted, 1);
+  const guarded = useGuardedPress(onPress);
+
+  let borderBottomWidth = StyleSheet.hairlineWidth;
+  if (last) {
+    borderBottomWidth = 0;
+  }
+
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      accessibilityHint={`Edit your ${label.toLowerCase()}`}
+      onPress={guarded.onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={[
+        styles.row,
+        {
+          padding: spacing.lg,
+          gap: spacing.lg,
+          borderBottomWidth,
+          borderBottomColor: colors.border,
+        },
+        press.style,
+      ]}>
+      <View style={styles.text}>
+        <AppText variant="labelMedium" color="textSecondary">
+          {label}
+        </AppText>
+        <AppText variant="bodyMedium">{value}</AppText>
+      </View>
+      <Ionicons name="chevron-forward" size={size.iconMedium} color={colors.textSecondary} />
+    </AnimatedPressable>
+  );
+}
+
+// `panel` uses the tighter corners of the cards on Edit profile.
+export function ListGroup({ children, corners = 'card' }: { children: ReactNode; corners?: 'card' | 'panel' }) {
   const { colors, radius } = useTheme();
   return (
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: radius.lg,
+        borderRadius: corners === 'panel' ? radius.panel : radius.lg,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.border,
         overflow: 'hidden',
@@ -85,4 +136,5 @@ export function ListGroup({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
+  text: { flex: 1, minWidth: 0 },
 });

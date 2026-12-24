@@ -12,6 +12,7 @@ export const KeyboardFieldContext = createContext<((field: FieldView | null) => 
 type Props = {
   children: ReactNode;
   scroll?: boolean;
+  header?: ReactNode; // pinned to the top, above the scrolling content (e.g. Edit profile's top bar)
   footer?: ReactNode; // pinned to the bottom, above the home indicator
   backdrop?: ReactNode; // decorative layer behind everything (e.g. <GlassBackdrop />)
   edges?: Edge[];
@@ -22,6 +23,7 @@ type Props = {
 export function Screen({
   children,
   scroll,
+  header,
   footer,
   backdrop,
   edges = ['top', 'bottom'],
@@ -102,6 +104,7 @@ export function Screen({
   return (
     <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors[surface] }]}>
       {backdrop}
+      {header}
       <KeyboardAvoidingView style={styles.flex} behavior={keyboardBehavior}>
         <KeyboardFieldContext.Provider value={compact ? revealField : null}>
           {body}

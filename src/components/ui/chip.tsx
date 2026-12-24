@@ -118,6 +118,43 @@ function ChoiceChip({ label, selected, onPress, disabled, role = 'checkbox' }: C
   );
 }
 
+/**
+ * A small read-only pill with tighter text than Chip, e.g. interests on the Yap card. `soft`
+ * is pale green with green text, `solid` is green with white text (picked interests).
+ */
+export function Tag({ label, tone = 'soft' }: { label: string; tone?: 'soft' | 'solid' }) {
+  const { colors, radius, spacing } = useTheme();
+  let backgroundColor = colors.greenSoft;
+  let color = colors.greenText;
+  if (tone === 'solid') {
+    backgroundColor = colors.green;
+    color = colors.onGreen;
+  }
+  return (
+    <View
+      style={[
+        styles.tag,
+        { backgroundColor, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+      ]}>
+      <AppText variant="labelMedium" style={{ color }}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+/** A wrapping row of Tags, read as one list by screen readers. */
+export function TagList({ labels, tone }: { labels: string[]; tone?: 'soft' | 'solid' }) {
+  const { spacing } = useTheme();
+  return (
+    <View accessible accessibilityLabel={`Interests: ${labels.join(', ')}`} style={[styles.tags, { gap: spacing.sm }]}>
+      {labels.map((label) => (
+        <Tag key={label} label={label} tone={tone} />
+      ))}
+    </View>
+  );
+}
+
 /** Read-only row of interest chips, e.g. on a person card. */
 export function InterestList({ interests, max }: { interests: string[]; max?: number }) {
   let shown = interests;
@@ -150,4 +187,6 @@ const styles = StyleSheet.create({
   tick: { width: TICK_SIZE, alignItems: 'center' },
   readOnly: { minHeight: 28, borderWidth: 0 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tag: { justifyContent: 'center', minHeight: 24 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap' },
 });
