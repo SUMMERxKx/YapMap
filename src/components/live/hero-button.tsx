@@ -68,7 +68,7 @@ function RadarRing({ index, color }: { index: number; color: string }) {
  * while a tap is pending, so it never moves.
  */
 export function HeroButton({ onPress, live = false, timeLeft }: Props) {
-  const { colors, elevation, size, spacing } = useTheme();
+  const { colors, size, spacing } = useTheme();
   const reduceMotion = useReducedMotion();
 
   let fill = colors.green;
@@ -120,7 +120,6 @@ export function HeroButton({ onPress, live = false, timeLeft }: Props) {
       <View
         testID="hero-fill"
         style={[
-          elevation.floating,
           {
             width: button,
             height: button,

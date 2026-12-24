@@ -25,6 +25,7 @@ export const palette = {
     live: '#DC2626', // the Yap button while live: white text 4.8:1
     onLive: '#FFFFFF',
     liveSoft: '#FEE2E2', // the halo behind the live button
+    liveText: '#DC2626', // red text, e.g. the live status: 4.8:1 on white
     accent: '#F2A541', // the Live Beacon's spark and the warm backdrop ripple (decorative only)
     beaconArc: '#15803D', // the Live Beacon's arcs on a plain background
     scrim: 'rgba(28, 25, 23, 0.45)',
@@ -51,6 +52,7 @@ export const palette = {
     live: '#DC2626',
     onLive: '#FFFFFF',
     liveSoft: '#3B1414',
+    liveText: '#F87171', // 5.7:1 on the dark surface (#DC2626 would be 3.3:1)
     accent: '#F2A541',
     beaconArc: '#22C55E',
     scrim: 'rgba(0, 0, 0, 0.6)',

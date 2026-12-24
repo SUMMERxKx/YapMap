@@ -17,7 +17,7 @@ export function LiveStatusPill({ live, timeLeft }: Props) {
   let text = 'Offline · Tap to go live';
   if (live) {
     dot = colors.live;
-    textColor = colors.live;
+    textColor = colors.liveText;
     text = timeLeft ? `You are live nearby · ${timeLeft}` : 'You are live nearby';
   }
 

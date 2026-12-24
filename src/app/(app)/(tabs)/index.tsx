@@ -60,7 +60,12 @@ export default function GoLive() {
           spinner and notes coming and going never move it. */}
       <View style={styles.flex}>
         <View style={styles.flex}>
-          <View style={[styles.header, { paddingHorizontal: layout.screenPadding }]}>
+          {/* Same top space and height as the Profile tab's header, so the two line up. */}
+          <View
+            style={[
+              styles.header,
+              { paddingHorizontal: layout.screenPadding, paddingTop: spacing.lg, minHeight: layout.topBarHeight + spacing.lg },
+            ]}>
             <YapLockup header />
             <IconButton
               icon="settings-outline"
@@ -130,7 +135,7 @@ export default function GoLive() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   status: { alignItems: 'center' },
   hero: { alignItems: 'center' },
   below: { flexGrow: 1, alignItems: 'center' },

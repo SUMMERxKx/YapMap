@@ -174,7 +174,7 @@ test('the YAP button sits at the centre between two equal halves in every Go liv
     // The header, the notes and the status pill share the top half, so the button is centred
     // on the whole screen below the status bar, not pushed down by them.
     const [header, top, status] = parts[0].children;
-    assert.equal(flatten(header.props.style).minHeight, 56);
+    assert.equal(flatten(header.props.style).minHeight, tokens.layout.topBarHeight + tokens.spacing.lg, 'lines up with the Profile header');
     assert.equal(top.type, 'ScrollView');
     assert.equal(flatten(top.props.style).flex, 1);
     const pill = status.findByType('LiveStatusPill');
