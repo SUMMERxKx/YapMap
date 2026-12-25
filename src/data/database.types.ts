@@ -269,7 +269,7 @@ export type Database = {
           last_name: string | null;
           photo_path: string | null;
           photo_paths: string[];
-          prompts: Json;
+          prompts: NonNullable<Json>;
           show_gender: boolean;
           status: string;
           verified: boolean;
@@ -286,7 +286,7 @@ export type Database = {
           last_name?: string | null;
           photo_path?: string | null;
           photo_paths?: string[];
-          prompts?: Json;
+          prompts?: NonNullable<Json>;
           show_gender?: boolean;
           status?: string;
           verified?: boolean;
@@ -302,7 +302,7 @@ export type Database = {
           last_name?: string | null;
           photo_path?: string | null;
           photo_paths?: string[];
-          prompts?: Json;
+          prompts?: NonNullable<Json>;
           show_gender?: boolean;
           status?: string;
           verified?: boolean;
