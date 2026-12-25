@@ -481,11 +481,13 @@ function photoFilesInUse(photoPaths: string[]) {
  * Makes the small avatar copy of a stored photo that has just become the main one, when it has
  * none yet. Optional: without it, avatars use the full photo.
  */
-async function ensureStoredThumb(url: string, path: string, userId: string) {
+async function ensureStoredThumb(path: string, userId: string) {
   const thumbPath = thumbPathFor(path);
   if (!thumbPath) return;
   try {
     if ((await listMyPhotoPaths(userId)).includes(thumbPath)) return;
+    const url = (await signPaths([path]))[path];
+    if (!url) return;
     const downloaded = await File.downloadFileAsync(url, new File(Paths.cache, `main-${Date.now()}.jpg`));
     try {
       await uploadJpeg(downloaded.uri, THUMB_WIDTH, thumbPath);
@@ -566,7 +568,7 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
     photoPaths.push(await ensureUploaded(values.photos[i]!, `photo${i}`, userId, i === 0));
   }
   if (!mainPhoto.startsWith('file:')) {
-    await ensureStoredThumb(mainPhoto, photoPaths[0]!, userId);
+    await ensureStoredThumb(photoPaths[0]!, userId);
   }
 
   // Only the columns a client may change after the row exists.

@@ -202,7 +202,7 @@ test('a new profile uploads its photos, the first with the small avatar copy, an
 test('making a stored photo main saves it first and makes its small copy once', async () => {
   row = profileRow();
   stored = ['u1/main.jpg', 'u1/main-small.jpg', 'u1/a.jpg', 'u1/b.jpg'];
-  const photos = ['u1/b.jpg', 'u1/main.jpg', 'u1/a.jpg'].map(signed);
+  const photos = ['u1/b.jpg', 'u1/main.jpg', 'u1/a.jpg'].map((file) => signed(file).replace('token=t', 'token=expired'));
   await api.saveProfile(values({ photos }));
 
   const update = writes.find((write) => write.update).update;
@@ -211,7 +211,7 @@ test('making a stored photo main saves it first and makes its small copy once', 
   assert.deepEqual(
     writes.filter((write) => write.download || write.upload).map((write) => write.download ?? write.upload),
     [signed('u1/b.jpg'), 'u1/b-small.jpg'],
-    'no photo is uploaded again, only the new small copy',
+    'no photo is uploaded again, only the new small copy, made from a freshly signed link',
   );
   assert.match(writes.find((write) => write.deleteLocal).deleteLocal, /^file:\/\/\/cache\/main-\d+\.jpg$/, 'the download is deleted');
   assert.ok(stored.includes('u1/b-small.jpg'));

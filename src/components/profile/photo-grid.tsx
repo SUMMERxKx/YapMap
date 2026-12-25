@@ -49,7 +49,7 @@ export function PhotoGrid({ photos, onChange }: Props) {
       { text: 'Remove', style: 'destructive', onPress: () => remove(index) },
       { text: 'Cancel', style: 'cancel' },
     );
-    Alert.alert(index === 0 ? 'Main photo' : `Photo ${index + 1}`, undefined, options);
+    Alert.alert(index === 0 ? 'Main photo' : `Photo ${index + 1}`, undefined, options, { cancelable: true });
   };
 
   // Screen readers get the same choices as the menu, straight from the tile.

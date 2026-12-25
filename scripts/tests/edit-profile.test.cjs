@@ -43,7 +43,10 @@ const mocks = {
   'react-native': {
     ...Object.fromEntries(primitives.map((name) => [name, name])),
     StyleSheet: { create: (x) => x, absoluteFill: {}, hairlineWidth: 1 },
-    Alert: { alert: (title, message, buttons) => alerts.push(buttons ? { title, message, buttons } : { title, message }) },
+    Alert: {
+      alert: (title, message, buttons, options) =>
+        alerts.push(buttons ? { title, message, buttons, options } : { title, message }),
+    },
     Platform: { OS: 'ios' },
   },
   'react-native-reanimated': {
@@ -200,6 +203,7 @@ test('Make main photo moves a photo to the front, and the rest keep their order'
   const tree = await open('index');
   const menu = await choose(tree, 'Photo 3', 'Make main photo');
   assert.deepEqual(menu.buttons.map((button) => button.text), ['Make main photo', 'Replace', 'Remove', 'Cancel']);
+  assert.equal(menu.options?.cancelable, true, 'Android shows only 3 buttons, so Back or a tap outside must close the menu');
   assert.equal(tileImage(tree, 'Main photo'), 'https://photos.test/three');
   assert.equal(tileImage(tree, 'Photo 2'), 'https://photos.test/main');
   assert.equal(tileImage(tree, 'Photo 3'), 'https://photos.test/two');
