@@ -469,15 +469,6 @@ async function ensureUploaded(uri: string, slot: string, userId: string, withThu
   return path;
 }
 
-/**
- * A profile's photo paths in order, main first. Rows from before the photo list kept the profile
- * picture apart from the other photos, so one missing from the list joins its front.
- */
-function orderedPhotoPaths(photoPath: string | null, photoPaths: string[]): string[] {
-  if (photoPath && !photoPaths.includes(photoPath)) return [photoPath, ...photoPaths];
-  return photoPaths;
-}
-
 /** The files a saved profile uses: its photos and the main photo's small copy. */
 function photoFilesInUse(photoPaths: string[]) {
   const files = [...photoPaths];
@@ -531,7 +522,7 @@ export async function fetchMyAccount(): Promise<{ profile: Profile | null; restr
   if (error) throw new Error(friendlyRpcError(error));
   if (!data) return { profile: null, restricted: false };
 
-  const photoPaths = orderedPhotoPaths(data.photo_path, data.photo_paths);
+  const photoPaths = data.photo_paths;
   const urls = await signPaths(photoPaths);
   const profile: Profile = {
     id: data.id,
@@ -561,11 +552,11 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
 
   // The saved row, if any. Files left over from an earlier save that failed halfway are
   // removed first: the storage only takes 16 files per person.
-  const existing = await supabase.from('profiles').select('photo_path, photo_paths').eq('id', userId).maybeSingle();
+  const existing = await supabase.from('profiles').select('photo_paths').eq('id', userId).maybeSingle();
   if (existing.error) throw new Error(friendlyRpcError(existing.error));
   let filesInUse: string[] = [];
   if (existing.data) {
-    filesInUse = photoFilesInUse(orderedPhotoPaths(existing.data.photo_path, existing.data.photo_paths));
+    filesInUse = photoFilesInUse(existing.data.photo_paths);
   }
   await removeUnusedPhotos(userId, filesInUse);
 
@@ -664,7 +655,7 @@ async function toPeople(cards: PersonCard[]): Promise<NearbyPerson[]> {
     photoUri: urlForPath(urls, card.photoPath),
     thumbUri: urlForPath(urls, thumbPathFor(card.photoPath)),
     photos: [],
-    photoPaths: orderedPhotoPaths(card.photoPath, card.photoPaths),
+    photoPaths: card.photoPaths,
     note: card.note,
   }));
 }

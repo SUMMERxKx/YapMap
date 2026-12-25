@@ -14,7 +14,7 @@ select plan(40);
 
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-00000000ef' || lpad(n::text, 2, '0'))::uuid, 'prompts' || n || '@example.test'
-from generate_series(1, 4) as n;
+from generate_series(1, 3) as n;
 
 create function pg_temp.id_of(person int) returns uuid
 language sql as $$
@@ -42,7 +42,7 @@ $$;
 
 insert into public.profiles (id, first_name, last_name, gender, intro, interests, is_adult)
 select pg_temp.id_of(n), 'Person', 'Tester', 'prefer-not', 'Here to test.', array['Coffee', 'Books', 'Music'], true
-from generate_series(1, 3) as n;
+from generate_series(1, 2) as n;
 
 -- Prompts --------------------------------------------------------------------------------
 
@@ -140,6 +140,36 @@ select throws_ok(
      where id = pg_temp.id_of(1) $$,
   'P0001', 'objectionable text', 'an answer with a blocked word is refused, like the intro');
 
+select throws_ok(
+  $$ update public.profiles set prompts = jsonb_build_array(pg_temp.answer('hot-take', 'Hi' || chr(10) || 'kys'))
+     where id = pg_temp.id_of(1) $$,
+  'P0001', 'objectionable text', 'a blocked word at the start of a new line is refused');
+
+select throws_ok(
+  $$ update public.profiles set prompts = jsonb_build_array(pg_temp.answer('hot-take', 'Hi' || chr(9) || 'kys'))
+     where id = pg_temp.id_of(1) $$,
+  'P0001', 'objectionable text', 'a blocked word right after a tab is refused');
+
+select throws_ok(
+  $$ update public.profiles set prompts = jsonb_build_array(pg_temp.answer('hot-take', 'Hi' || chr(13) || 'kys'))
+     where id = pg_temp.id_of(1) $$,
+  'P0001', 'objectionable text', 'a blocked word right after a carriage return is refused');
+
+select throws_ok(
+  $$ update public.profiles set prompts = jsonb_build_array(
+       pg_temp.answer('ask-me-about', 'Film cameras.'), pg_temp.answer('hot-take', 'Honestly kys.'))
+     where id = pg_temp.id_of(1) $$,
+  'P0001', 'objectionable text', 'a blocked word in a later answer is refused');
+
+-- Only what the person typed is checked. The prompt ids and the "prompt" and "answer" keys are
+-- the app's own words, so listing one as a blocked word must not refuse every answer.
+insert into private.blocked_words (word) values ('answer'), ('prompt'), ('take');
+select lives_ok(
+  $$ update public.profiles set prompts = jsonb_build_array(pg_temp.answer('hot-take', 'Pineapple belongs on pizza.'))
+     where id = pg_temp.id_of(1) $$,
+  'the prompt id and the field names are not checked as the person''s words');
+delete from private.blocked_words where word in ('answer', 'prompt', 'take');
+
 update public.profiles set prompts = jsonb_build_array(
   pg_temp.answer('ask-me-about', 'Film cameras.'), pg_temp.answer('say-hi-if', 'You know a good bakery.'))
 where id = pg_temp.id_of(1);
@@ -176,8 +206,8 @@ select throws_ok(
 
 select throws_ok(
   $$ insert into public.profiles (id, first_name, gender, intro, interests, is_adult, photo_paths)
-     values (pg_temp.id_of(4), 'Person', 'prefer-not', 'Here to test.', array['Coffee', 'Books', 'Music'], true,
-       pg_temp.photos(4, 7)) $$,
+     values (pg_temp.id_of(3), 'Person', 'prefer-not', 'Here to test.', array['Coffee', 'Books', 'Music'], true,
+       pg_temp.photos(3, 7)) $$,
   'P0001', 'too many photos', 'a new profile with 7 photos is refused');
 
 select lives_ok(
@@ -190,22 +220,19 @@ select lives_ok(
 select is((select photo_path from public.profiles where id = pg_temp.id_of(2)), pg_temp.photo(2, 'p4'),
   'the photo moved to the front becomes the main photo, whatever photo_path said');
 
-select lives_ok(
-  $$ update public.profiles set photo_path = pg_temp.photo(2, 'old-build-picture'), photo_paths = pg_temp.photos(2, 2)
-     where id = pg_temp.id_of(2) $$,
-  'an older app build can still save its profile picture apart from the other photos');
-
-select is((select photo_paths from public.profiles where id = pg_temp.id_of(2)),
-  array[pg_temp.photo(2, 'old-build-picture'), pg_temp.photo(2, 'p1'), pg_temp.photo(2, 'p2')],
-  'that profile picture joins the front of the list');
-
-select throws_ok(
-  $$ update public.profiles set photo_path = pg_temp.photo(2, 'old-build-picture-2'), photo_paths = pg_temp.photos(2, 6)
-     where id = pg_temp.id_of(2) $$,
-  'P0001', 'too many photos', 'an older build''s profile picture plus 6 photos is refused');
-
-update public.profiles set photo_paths = pg_temp.photos(2, 3) where id = pg_temp.id_of(2);
+update public.profiles set photo_path = pg_temp.photo(2, 'apart'), photo_paths = pg_temp.photos(2, 2)
+where id = pg_temp.id_of(2);
+select is((select photo_paths from public.profiles where id = pg_temp.id_of(2)), pg_temp.photos(2, 2),
+  'a main photo written apart from the list does not join it');
 select is((select photo_path from public.profiles where id = pg_temp.id_of(2)), pg_temp.photo(2, 'p1'),
+  'and the first photo in the list stays the main photo');
+
+update public.profiles set photo_path = pg_temp.photo(2, 'apart') where id = pg_temp.id_of(2);
+select is((select photo_path from public.profiles where id = pg_temp.id_of(2)), pg_temp.photo(2, 'p1'),
+  'a write to the main photo alone changes nothing');
+
+update public.profiles set photo_paths = array[pg_temp.photo(2, 'p3'), pg_temp.photo(2, 'p1')] where id = pg_temp.id_of(2);
+select is((select photo_path from public.profiles where id = pg_temp.id_of(2)), pg_temp.photo(2, 'p3'),
   'a write that only changes the list also changes the main photo');
 
 update public.profiles set photo_paths = '{}' where id = pg_temp.id_of(2);
@@ -215,33 +242,6 @@ select is((select photo_path from public.profiles where id = pg_temp.id_of(2)), 
 select throws_ok(
   $$ update public.profiles set photo_paths = array[pg_temp.photo(1, 'someone-else')] where id = pg_temp.id_of(2) $$,
   '23514', null, 'a photo from someone else''s folder is still refused');
-
--- A row above the limit, put there by hand with the trigger off (the migration trims every
--- profile to 6), can still be edited and moderated, but never grow.
-alter table public.profiles disable trigger profiles_photo_list;
-update public.profiles set photo_path = pg_temp.photo(3, 'p1'), photo_paths = pg_temp.photos(3, 7)
-where id = pg_temp.id_of(3);
-alter table public.profiles enable trigger profiles_photo_list;
-
-select lives_ok(
-  $$ update public.profiles set intro = 'Still here.', photo_paths = pg_temp.photos(3, 7) where id = pg_temp.id_of(3) $$,
-  'a row holding 7 photos can still save other changes with the same photos');
-
-select lives_ok(
-  $$ update public.profiles set status = 'hidden' where id = pg_temp.id_of(3) $$,
-  'and can still be moderated');
-update public.profiles set status = 'active' where id = pg_temp.id_of(3);
-
-select lives_ok(
-  $$ update public.profiles set photo_paths = pg_temp.photos(3, 6) where id = pg_temp.id_of(3) $$,
-  'removing one brings it to 6');
-
-select throws_ok(
-  $$ update public.profiles set photo_paths = pg_temp.photos(3, 7) where id = pg_temp.id_of(3) $$,
-  'P0001', 'too many photos', 'after that, a 7th photo is refused again');
-
-select is((select cardinality(photo_paths) from public.profiles where id = pg_temp.id_of(3)), 6,
-  'and the profile keeps its 6 photos');
 
 select * from finish();
 rollback;

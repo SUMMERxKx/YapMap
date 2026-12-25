@@ -1,6 +1,6 @@
 // Run the real profile calls in src/data/api.ts against a fake Supabase client, and check how a
-// profile's photo list and prompts are read and saved: the main photo first, older rows that kept
-// the profile picture apart, the small avatar copy of a new main photo, and the refusals.
+// profile's photo list and prompts are read and saved: the main photo first, the small avatar
+// copy of a new main photo, and the refusals.
 /* global __dirname */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -166,12 +166,6 @@ test('a profile reads as one photo list, main first, without repeating the main 
   const profile = await api.fetchMyProfile();
   assert.deepEqual(profile.photos, ['u1/main.jpg', 'u1/a.jpg', 'u1/b.jpg'].map(signed));
   assert.equal('photoUri' in profile, false);
-});
-
-test('a row from before the photo list, with the profile picture apart, reads with it first', async () => {
-  row = profileRow({ photo_path: 'u1/picture.jpg', photo_paths: ['u1/a.jpg', 'u1/b.jpg'] });
-  const profile = await api.fetchMyProfile();
-  assert.deepEqual(profile.photos, ['u1/picture.jpg', 'u1/a.jpg', 'u1/b.jpg'].map(signed));
 });
 
 test('prompts read in order, leaving out ones this build cannot show', async () => {

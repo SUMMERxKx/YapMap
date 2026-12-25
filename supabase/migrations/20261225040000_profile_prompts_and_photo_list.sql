@@ -6,9 +6,9 @@
 -- person card, under the same visibility rules as before.
 --
 -- Photos: `photo_paths` now holds every photo in display order, and its first entry is the main
--- photo. `photo_path` stays in step with that first entry, so older app builds, avatars, event
--- hosts and the storage policy (can_see_photo) keep working unchanged. A trigger keeps the two
--- in step and refuses a save that brings a profile above 6 photos.
+-- photo. `photo_path` always equals that first entry, so avatars, event hosts and the storage
+-- policy (can_see_photo) keep reading it as before. A trigger sets it from the list and refuses
+-- any row with more than 6 photos.
 --
 -- The new check constraint is on a new column that starts empty on every row, so it can't fail
 -- on the hosted data. Before pushing, this read-only query in the SQL editor lists the profiles
@@ -40,9 +40,9 @@ $$;
 
 -- True for a list of prompt answers a profile may hold: [{"prompt": "<id>", "answer": "<text>"}].
 -- This is the one place the server sets how many a profile holds (0 to 3) and how long an
--- answer is (1 to 150 characters). The fewest is 0, so accounts made before prompts existed,
--- and older app builds that don't send them, can still save. The app asks for at least one at
--- sign-up (PROMPT_RANGE in src/data/constants.ts).
+-- answer is (1 to 150 characters). The fewest is 0, because prompts are optional for every
+-- account. The app recommends them at sign-up and never requires them (PROMPT_RANGE.min in
+-- src/data/constants.ts is 0).
 create function private.valid_prompts(prompts jsonb)
 returns boolean
 language sql immutable set search_path = ''
@@ -87,18 +87,42 @@ comment on column public.profiles.prompts is
 -- Clients may write prompts like the other profile text.
 grant insert (prompts), update (prompts) on public.profiles to authenticated;
 
--- Prompt answers go through the blocked word filter with the intro and interests. The jsonb is
--- checked as its text, which splits into words the same way.
-drop trigger profiles_word_filter on public.profiles;
-create trigger profiles_word_filter
-  before insert or update of intro, interests, prompts on public.profiles
-  for each row execute function private.refuse_blocked_words('intro', 'interests', 'prompts');
+-- Prompt answers go through the blocked word filter like the intro and interests. Each answer
+-- is checked as its own text, never as the JSON text of the list: JSON writes a line break as
+-- the two characters \n, which would join onto the word after it and hide that word from the
+-- filter. The prompt ids and the "prompt" and "answer" keys are not user text, so they stay out
+-- of the check.
+create function private.refuse_blocked_prompt_words()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  -- Any other shape is left for the profiles_prompts_valid check to refuse.
+  if jsonb_typeof(new.prompts) = 'array' then
+    if exists (
+      select 1 from jsonb_array_elements(new.prompts) as entry
+      where private.has_blocked_word(entry ->> 'answer')
+    ) then
+      raise exception 'objectionable text';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function private.refuse_blocked_prompt_words () from public, anon, authenticated;
+
+create trigger profiles_prompts_word_filter
+  before insert or update of prompts on public.profiles
+  for each row execute function private.refuse_blocked_prompt_words();
 
 -- photos -------------------------------------------------------------------------------
 
--- The list now includes the main photo, so it can hold 7 entries for a profile that had a
--- profile picture and 6 more. The 6 photo limit moves to the trigger below, which counts the
--- main photo too.
+-- The list is about to take in the main photo, so a profile that had a profile picture and 6
+-- more photos holds 7 entries until it is trimmed below. The old limit would refuse that step,
+-- so it goes here. The trigger at the end of this section sets the new limit of 6, main photo
+-- included. It is created after both updates, once every row is within the limit, so it cannot
+-- refuse them.
 alter table public.profiles drop constraint profiles_photo_paths_max;
 
 -- Every profile picture joins the front of its photo list. Nothing is removed.
@@ -118,35 +142,20 @@ update public.profiles
 set photo_paths = photo_paths[1:6]
 where cardinality(photo_paths) > 6;
 
--- Keeps `photo_path` as the first entry of `photo_paths`, and refuses a save that brings a
--- profile above 6 photos. An older app build writes a new profile picture apart from the other
--- photos, so a newly written `photo_path` missing from the list joins its front. Otherwise the
--- list decides, so a write that only changes `photo_paths` also changes the main photo. A save
--- that keeps or lowers the count is always accepted, so a row above the limit (put there by hand,
--- for one) can still be edited or moderated.
+-- Sets `photo_path` to the first entry of `photo_paths`, and refuses any row with more than 6
+-- photos. The list alone decides the main photo, so whatever a save writes to `photo_path` is
+-- replaced, and a write that only changes `photo_paths` also changes the main photo.
 create function private.keep_photo_list()
 returns trigger
 language plpgsql set search_path = ''
 as $$
 declare
   max_photos constant integer := 6;  -- PHOTO_RANGE.max in src/data/constants.ts
-  previous integer := 0;
 begin
-  if tg_op = 'UPDATE' then
-    previous := cardinality(old.photo_paths);
-  end if;
-
-  if new.photo_path is not null
-    and not (new.photo_path = any (new.photo_paths))
-    and (tg_op = 'INSERT' or new.photo_path is distinct from old.photo_path)
-  then
-    new.photo_paths := array_prepend(new.photo_path, new.photo_paths);
-  end if;
-  new.photo_path := new.photo_paths[1];
-
-  if cardinality(new.photo_paths) > max_photos and cardinality(new.photo_paths) > previous then
+  if cardinality(new.photo_paths) > max_photos then
     raise exception 'too many photos';
   end if;
+  new.photo_path := new.photo_paths[1];
   return new;
 end;
 $$;
