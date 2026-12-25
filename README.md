@@ -171,6 +171,8 @@ npm run typecheck    # generates the Expo Router route types, then runs TypeScri
 npm run lint
 npm run test:auth    # stepped auth, verification/reset, optional names and keyboard scaffold
 npm run test:profiles # profile rendering, privacy, navigation and request-state regressions
+npm run test:theme   # the theme choice in Settings: applying, saving and falling back to System
+npm run test:duration # the live duration slider: 5-minute steps from 5 to 60, live readout, screen readers
 npx expo-doctor
 ```
 
