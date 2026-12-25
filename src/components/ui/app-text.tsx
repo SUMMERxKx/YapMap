@@ -4,9 +4,6 @@ import { Text, type TextProps } from 'react-native';
 
 import { useTheme, type ColorName, type TypeVariant } from '@/theme';
 
-/** The largest the system text size can make app text, so layouts stay usable at the biggest sizes. */
-export const MAX_FONT_SCALE = 1.8;
-
 type Props = TextProps & {
   variant?: TypeVariant;
   color?: ColorName;
@@ -19,7 +16,7 @@ export function AppText({ variant = 'body', color = 'textPrimary', align, style,
     <Text
       {...rest}
       // Respect the system text size, but cap it so layouts stay usable at the largest sizes.
-      maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? MAX_FONT_SCALE}
+      maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? 1.8}
       style={[type[variant], { color: colors[color], textAlign: align }, style]}
     />
   );

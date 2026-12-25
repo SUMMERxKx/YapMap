@@ -63,7 +63,7 @@
     "test:layout": "node --test scripts/tests/fixed-layout.test.cjs",
     "test:clock": "node --test scripts/tests/server-clock.test.cjs",
     "test:theme": "node --test scripts/tests/theme-choice.test.cjs",
-    "test:wheel": "node --test scripts/tests/duration-wheel.test.cjs",
+    "test:duration": "node --test scripts/tests/duration-field.test.cjs",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "icons": "node scripts/make-icons.mjs",
     "mascot": "node scripts/make-mascot.mjs",

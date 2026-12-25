@@ -84,8 +84,6 @@ export const layout = {
   touchTarget: 44, // the smallest thing anyone has to tap
   controlHeight: 52, // buttons and text inputs
   maxTextWidth: 340, // centred paragraphs stay readable on wide screens
-  wheelRowHeight: 44, // one row of a scroll wheel, such as the live duration
-  wheelVisibleRows: 5, // the chosen row in the middle, two above and two below
 } as const;
 
 // Softer, rounder corners on the big surfaces (cards, sheets), tighter ones on small controls.
@@ -123,6 +121,7 @@ export const size = {
   heroStage: 288, // room for the radar rings around it
   heroRing: 4, // the white ring around the button
   avatarRing: 4, // the soft green ring around the Profile photo
+  numberField: 72, // a short typed number, such as the live duration in minutes
 } as const;
 
 // System fonts (SF Pro on iOS, Roboto on Android) so Dynamic Type and font scaling just work.
@@ -182,11 +181,4 @@ export const motion = {
   radarScaleFrom: 0.95,
   radarScaleTo: 1.44,
   radarOpacity: 0.55,
-  // The scroll wheel: rows tilt away from the middle as if printed on a drum and fade as they
-  // go. With reduced motion on, the rows stay flat and only fade.
-  wheelTiltDeg: 20, // the tilt of a row one step from the middle
-  wheelPerspective: 600,
-  wheelShrink: 0.06, // how much smaller each step from the middle is drawn
-  wheelFade: [1, 0.55, 0.28, 0.12], // opacity at 0, 1, 2 and 3 steps from the middle
-  wheelSettleMs: 120, // how long a wheel must be still before it counts as stopped
 } as const;

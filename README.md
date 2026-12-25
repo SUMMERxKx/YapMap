@@ -172,7 +172,7 @@ npm run lint
 npm run test:auth    # stepped auth, verification/reset, optional names and keyboard scaffold
 npm run test:profiles # profile rendering, privacy, navigation and request-state regressions
 npm run test:theme   # the theme choice in Settings: applying, saving and falling back to System
-npm run test:wheel   # the live duration wheel: values, settling, ticks, screen readers, reduced motion
+npm run test:duration # the live duration box: typed minutes from 5 to 60, errors, never saving outside the range
 npx expo-doctor
 ```
 

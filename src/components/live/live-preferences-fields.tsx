@@ -1,21 +1,18 @@
-import { DurationPicker } from '@/components/live/duration-picker';
-import { FormSection } from '@/components/ui/form-section';
+import { DurationField } from '@/components/live/duration-field';
 import { InfoNote } from '@/components/ui/info-note';
 import { TextField } from '@/components/ui/text-field';
 import { LIMITS } from '@/data/constants';
-import type { LivePreferences } from '@/state/saved-prefs';
+import type { LivePreferencesDraft } from '@/lib/live-duration';
 
 type Props = {
-  value: LivePreferences;
-  onChange: (value: LivePreferences) => void;
+  value: LivePreferencesDraft;
+  onChange: (value: LivePreferencesDraft) => void;
 };
 
 export function LivePreferencesFields({ value, onChange }: Props) {
   return (
     <>
-      <FormSection label="Duration">
-        <DurationPicker value={value.minutes} onChange={(minutes) => onChange({ ...value, minutes })} />
-      </FormSection>
+      <DurationField value={value.minutes} onChange={(minutes) => onChange({ ...value, minutes })} />
       <TextField
         label="Note (optional)"
         value={value.note}

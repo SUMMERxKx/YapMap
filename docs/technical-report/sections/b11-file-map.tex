@@ -92,7 +92,6 @@ describes the files in \code{src/app} individually.
   \code{photo-source.ts} & Image source with a token-free cache key \\
   \code{picked-photo.ts} & \code{photoProblem}: turns away videos and huge files from the picker \\
   \code{server-clock.ts} & \code{serverNow}, \code{syncServerClock}: the phone's clock corrected to the server's \\
-  \code{wheel.ts} & \code{wheelIndexAt}, \code{wheelRowLook}: the scroll wheel's row arithmetic and drum look \\
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{\code{src/theme}}}} \\
   \code{tokens.ts} & Palettes (light, dark), spacing, layout, radius, size, type, elevation, motion \\
@@ -109,7 +108,8 @@ describes the files in \code{src/app} individually.
   \code{events/event-icon.tsx} & Category icon badge \\
   \code{live/hero-button.tsx} & The \ui{YAP} and \ui{LIVE} button, with its halo and radar rings \\
   \code{live/live-status-pill.tsx} & The offline or live status above the button \\
-  \code{live/duration-picker.tsx} & Scroll wheel of 5 to 60 minutes for how long to stay live \\
+  \code{live/duration-field.tsx} & Small box where the minutes to stay live are typed, 5 to 60 \\
+  \code{live/live-preferences-fields.tsx} & The duration box, note and location notice, shared by Live preferences and profile setup \\
   \code{live/nearby-toast.tsx} & The nearby prompt \\
   \code{mascot/mascot.tsx}, \code{mascot-art.ts} & The Yap cat and its generated drawings \\
   \code{profile/avatar.tsx} & Photo or initial, small copy at 64 points or less \\
@@ -121,6 +121,6 @@ describes the files in \code{src/app} individually.
   \code{profile/profile-summary.tsx} & The Profile tab's photo, name, actions and Yap card \\
   \code{profile/setup-step.tsx} & One setup question per screen with progress \\
   \code{safety/safety-menu.tsx} & \ui{Report} and \ui{Block} menu, with \ui{Report this event} on an event \\
-  \code{ui/*} & Shared primitives: \code{ambient-ripples}, \code{app-text}, \code{badge}, \code{button}, \code{card}, \code{checkbox}, \code{chip}, \code{empty-state}, \code{form-section}, \code{glass-backdrop}, \code{info-note}, \code{list-row}, \code{offline-banner}, \code{password-field}, \code{press-feedback}, \code{radio-option}, \code{screen}, \code{screen-header}, \code{segmented-control}, \code{skeleton}, \code{text-field}, \code{toggle-row}, \code{top-bar}, \code{wheel-picker} \\
+  \code{ui/*} & Shared primitives: \code{ambient-ripples}, \code{app-text}, \code{badge}, \code{button}, \code{card}, \code{checkbox}, \code{chip}, \code{empty-state}, \code{form-section}, \code{glass-backdrop}, \code{info-note}, \code{list-row}, \code{offline-banner}, \code{password-field}, \code{press-feedback}, \code{radio-option}, \code{screen}, \code{screen-header}, \code{segmented-control}, \code{skeleton}, \code{text-field}, \code{toggle-row}, \code{top-bar} \\
 \end{longtable}
 \endgroup

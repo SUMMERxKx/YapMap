@@ -75,23 +75,23 @@ test('unsupported stored values and unreadable storage fall back safely', async 
   assert.deepEqual((await prefs.loadPrefs('alice')).livePreferences, { minutes: 30, note: '' });
 });
 
-test('live durations run from 5 to 60 minutes in 5-minute steps', () => {
+test('live durations are any whole number of minutes from 5 to 60', () => {
   const { clampLiveMinutes } = liveDuration;
-  assert.deepEqual(constants.LIVE_MINUTES, { min: 5, max: 60, step: 5, default: 30 });
-  for (const minutes of [5, 10, 30, 45, 60]) assert.equal(clampLiveMinutes(minutes), minutes);
+  assert.deepEqual(constants.LIVE_MINUTES, { min: 5, max: 60, default: 30 });
+  for (const minutes of [5, 6, 17, 30, 32, 33, 45, 59, 60]) assert.equal(clampLiveMinutes(minutes), minutes);
+  assert.equal(clampLiveMinutes(32.4), 32);
+  assert.equal(clampLiveMinutes(32.6), 33);
   assert.equal(clampLiveMinutes(0), 5);
   assert.equal(clampLiveMinutes(-30), 5);
-  assert.equal(clampLiveMinutes(32), 30);
-  assert.equal(clampLiveMinutes(33), 35);
-  assert.equal(clampLiveMinutes(55 + 5), 60);
-  assert.equal(clampLiveMinutes(65), 60);
+  assert.equal(clampLiveMinutes(4), 5);
+  assert.equal(clampLiveMinutes(61), 60);
   assert.equal(clampLiveMinutes(120), 60);
   assert.equal(clampLiveMinutes(NaN), 30);
 });
 
 test('saved 30 and 60 minute preferences keep working, and a saved 120 becomes 60', async () => {
   const { data, prefs } = storageHarness();
-  const saved = { 30: 30, 60: 60, 120: 60, 5: 5, 45: 45, 2: 5, 62: 60 };
+  const saved = { 30: 30, 60: 60, 120: 60, 5: 5, 45: 45, 2: 5, 62: 60, 17: 17, 32.4: 32 };
   for (const [stored, loaded] of Object.entries(saved)) {
     data.set('yap.prefs.saved', JSON.stringify({ livePreferences: { minutes: Number(stored), note: '' } }));
     assert.equal((await prefs.loadPrefs('saved')).livePreferences.minutes, loaded, `saved ${stored}`);
@@ -191,4 +191,18 @@ test('failed preference saves keep the previous values in the app and on disk', 
   await assert.rejects(store.saveLivePreferences({ minutes: 30, note: 'Cafe' }), /Storage full/);
   assert.deepEqual(read().livePreferences, { minutes: 60, note: 'Library' });
   assert.deepEqual((await prefs.loadPrefs('alice')).livePreferences, read().livePreferences);
+});
+
+test('a length outside 5 to 60 whole minutes is never saved, even if a screen let it through', async () => {
+  const { store, read, prefs } = storeHarness();
+  await store.signInWithPassword('alice@example.com', 'password');
+  await store.saveLivePreferences({ minutes: 45, note: 'Library' });
+  for (const minutes of [4, 61, 0, 30.5, NaN]) {
+    await assert.rejects(store.saveLivePreferences({ minutes, note: 'Cafe' }), /whole minutes from 5 to 60/, `minutes ${minutes}`);
+  }
+  assert.deepEqual(read().livePreferences, { minutes: 45, note: 'Library' });
+  assert.deepEqual((await prefs.loadPrefs('alice')).livePreferences, { minutes: 45, note: 'Library' });
+  await store.saveLivePreferences({ minutes: 5, note: '' });
+  await store.saveLivePreferences({ minutes: 60, note: '' });
+  assert.equal(read().livePreferences.minutes, 60);
 });
