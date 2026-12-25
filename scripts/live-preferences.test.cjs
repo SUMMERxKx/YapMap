@@ -135,6 +135,9 @@ function storeHarness() {
     '@/lib/format-person': loadTypeScript('src/lib/format-person.ts', { '@/data/constants': constants }),
     '@/lib/live-duration': liveDuration,
     '@/state/saved-prefs': storage.prefs,
+    // Background live has its own tests (scripts/tests/background-live.test.cjs).
+    '@/live/live-notifications': { notifyLiveEnded: async () => {}, notifySaidHi: async () => {} },
+    '@/live/live-tracking': { startLiveTracking: async () => 'background', stopLiveTracking: async () => {} },
   });
   return { ...storage, store, calls, noteCalls, read: () => store.useStore((state) => state) };
 }

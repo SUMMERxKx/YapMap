@@ -644,6 +644,30 @@ export async function goGreen(args: {
   return { startedAt: times.startedAt, expiresAt: times.expiresAt };
 }
 
+export type LiveCheckIn =
+  | { live: false }
+  | { live: true; expiresAt: number; moved: boolean; tooFast: boolean };
+
+/**
+ * The check-in while live, about once a minute in the foreground or background. The server keeps
+ * the session going, moves the live square if the phone has walked somewhere new, and never
+ * changes the end time. With no position it still counts as a check-in.
+ */
+export async function checkInLive(position: {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+} | null): Promise<LiveCheckIn> {
+  const { data, error } = await supabase.rpc(
+    'live_ping',
+    position
+      ? { lat: position.latitude, lng: position.longitude, accuracy: position.accuracy ?? 0 }
+      : {},
+  );
+  if (error) throw new Error(friendlyRpcError(error));
+  return data as LiveCheckIn;
+}
+
 export async function updateNote(note: string) {
   const { error } = await supabase.rpc('update_note', { note });
   if (error) throw new Error(friendlyRpcError(error));

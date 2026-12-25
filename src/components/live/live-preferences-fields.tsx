@@ -25,8 +25,8 @@ export function LivePreferencesFields({ value, onChange }: Props) {
         placeholder="e.g. Here till 4, happy to talk about anything"
       />
       <InfoNote tone="green" icon="shield-checkmark-outline" title="About your location.">
-        Yap uses your location while the app is open to find people live near you and show nearby events.
-        Personal location pins and distance are not shown. Nearby presence and meeting information you write can
+        Yap uses your location to find people live near you and show nearby events. While you're live, Yap keeps
+        updating your area in the background until you go offline or your time runs out. Personal location pins and distance are not shown. Nearby presence and meeting information you write can
         reveal that you're close by. When you stop, only the area of about 100 m you were last in is kept.
       </InfoNote>
     </>

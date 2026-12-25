@@ -101,7 +101,6 @@
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
-        "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
@@ -130,13 +129,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Yap uses your location while the app is open to find people live near you and show events nearby. Personal location pins and distance are not shown. Nearby presence and meeting information you write can reveal that you are close by.",
+          "locationWhenInUsePermission": "Yap uses your location to find people live near you and show events nearby. While you're live, Yap keeps updating your area in the background until you go offline or your time runs out. Personal location pins and distance are not shown. Nearby presence and meeting information you write can reveal that you are close by.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,
-          "isIosBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": false
+          "isAndroidForegroundServiceEnabled": true,
+          "androidForegroundServiceIcon": "./assets/images/notification-icon.png"
         }
       ],
       [
@@ -147,6 +147,15 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#DC2626",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-widgets",
       "@react-native-community/datetimepicker",
       "expo-font",
       "expo-image",

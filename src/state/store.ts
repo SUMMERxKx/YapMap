@@ -27,7 +27,10 @@ import type {
 import { cleanLine, cleanLines } from '@/lib/clean-text';
 import { errorMessage } from '@/lib/error-message';
 import { displayName } from '@/lib/format-person';
+import type { LivePosition } from '@/lib/live-check-in';
 import { clampLiveMinutes } from '@/lib/live-duration';
+import { notifyLiveEnded, notifySaidHi } from '@/live/live-notifications';
+import { startLiveTracking, stopLiveTracking, type LiveLocationMode } from '@/live/live-tracking';
 import { clampRadiusKm, DEFAULT_LIVE_PREFERENCES, forgetPrefs, loadPrefs, savePrefs, type LivePreferences } from '@/state/saved-prefs';
 
 type State = {
@@ -41,6 +44,9 @@ type State = {
   availability: Availability | null;
   availabilityExpired: boolean; // shows "Your time's up" until dismissed
   offlinePending: boolean; // tapped to get off, but the server didn't hear it yet
+  // While live: whether Yap stays live in the background ('background'), only while open
+  // ('foreground', e.g. in Expo Go), or the phone stopped giving positions ('lost'). Null otherwise.
+  liveLocation: LiveLocationMode | 'lost' | null;
   nearby: NearbyPerson[] | null; // who's live near me; null until loaded, and while not live
   nearbyFailed: boolean; // the last nearby refresh failed
   outgoing: OutgoingRequest | null;
@@ -67,6 +73,7 @@ const initialState: State = {
   availability: null,
   availabilityExpired: false,
   offlinePending: false,
+  liveLocation: null,
   nearby: null,
   nearbyFailed: false,
   outgoing: null,
@@ -128,6 +135,7 @@ function teardownRealtime() {
  */
 function forgetAccount() {
   teardownRealtime();
+  stopTracking();
   api.forgetSession();
   void Image.clearMemoryCache();
   void Image.clearDiskCache();
@@ -293,6 +301,7 @@ async function restoreLiveAndChat() {
         expiresAt: live.expiresAt,
       },
     });
+    if (state.appActive) void startTracking(null);
   }
   if (status.chatId) {
     if (!closedChatIds.has(status.chatId)) await openChat(status.chatId);
@@ -362,6 +371,8 @@ async function catchUpOnce() {
     }
     if (state.chat) await checkChatStillOn(state.chat.id);
   }
+  // Live but not tracked here, e.g. tracking couldn't start while Yap was in the background.
+  if (state.availability && state.appActive) void startTracking(null);
   await checkForMissedRequest();
   // Messages sent while away. A chat opened just now loads them when its channel joins.
   if (chatIdBefore !== null && state.chat?.id === chatIdBefore) await syncChatMessages();
@@ -582,6 +593,10 @@ export async function goGreen(args: {
     availabilityExpired: false,
     offlinePending: false, // going live replaced the session that didn't get removed
   });
+  const position = args.latitude !== null && args.longitude !== null
+    ? { latitude: args.latitude, longitude: args.longitude, accuracy: args.accuracy ?? null }
+    : null;
+  void startTracking(position);
 }
 
 /** Saves a new note. Throws (and puts the old note back) if the server refuses it. */
@@ -600,13 +615,18 @@ export async function updateNote(text: string) {
 
 /** Forgets the live session here: no availability, no nearby list, no waiting request. */
 function clearLiveState(expired: boolean) {
+  const wasLive = state.availability !== null;
+  stopTracking();
   set({
     availability: null,
     outgoing: null,
     nearby: null,
     nearbyFailed: false,
     availabilityExpired: expired,
+    liveLocation: null,
   });
+  // Time ran out with Yap in the background: say so, quietly. On screen, the Go live note does.
+  if (expired && wasLive && !state.appActive) void notifyLiveEnded();
 }
 
 export async function goOffline(reason: 'done' | 'expired' = 'done') {
@@ -638,6 +658,48 @@ async function retryGoOffline() {
 
 export function dismissExpired() {
   set({ availabilityExpired: false });
+}
+
+// ---------------------------------------------------------------- staying live in the background
+
+// The live session the phone is tracking (position updates, the live notice, check-ins), if any.
+let trackedSession: Availability | null = null;
+
+function sameSession(a: Availability | null, b: Availability | null) {
+  return a !== null && b !== null && a.startedAt === b.startedAt && a.expiresAt === b.expiresAt;
+}
+
+/**
+ * Starts keeping the current live session going on the phone, unless it already is. Needs Yap on
+ * screen: iPhone and Android only start background location and the live notice from there.
+ * `position` is where the phone was when going live, if known.
+ */
+async function startTracking(position: LivePosition | null) {
+  const session = state.availability;
+  if (!session || sameSession(trackedSession, session)) return;
+  trackedSession = session;
+  const stillThisSession = () => sameSession(state.availability, session) && sameSession(trackedSession, session);
+  let mode: LiveLocationMode = 'background'; // until startLiveTracking says otherwise
+  mode = await startLiveTracking(session, position, {
+    // The server ended it: time ran out, or it stopped hearing from the phone.
+    onEnded: () => {
+      if (stillThisSession()) clearLiveState(true);
+    },
+    onLost: () => {
+      if (stillThisSession()) set({ liveLocation: 'lost' });
+    },
+    onPosition: () => {
+      if (stillThisSession() && state.liveLocation === 'lost') set({ liveLocation: mode });
+    },
+  });
+  // A position lost while starting stays reported as lost.
+  if (stillThisSession() && state.liveLocation !== 'lost') set({ liveLocation: mode });
+}
+
+function stopTracking() {
+  if (!trackedSession) return;
+  trackedSession = null;
+  void stopLiveTracking();
 }
 
 // ---------------------------------------------------------------- nearby
@@ -756,6 +818,8 @@ async function onIncoming(request: { id: string; expiresAt: number }) {
     if (!from || handledRequestIds.has(request.id)) return;
     if (!state.incoming && !inActiveChat()) {
       set({ incoming: { id: request.id, from, expiresAt: request.expiresAt } });
+      // Live with Yap in the background: the request screen is waiting, so tell them.
+      if (!state.appActive) void notifySaidHi(from.firstName);
     }
   } catch {
     // The request may have expired while we fetched the sender; nothing to show.

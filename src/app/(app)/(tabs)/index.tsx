@@ -11,9 +11,11 @@ import { AppText } from '@/components/ui/app-text';
 import { Button, IconButton } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/info-note';
 import { useForegroundLocation } from '@/hooks/use-foreground-location';
+import { useNotificationsAllowed } from '@/hooks/use-notifications-allowed';
 import { errorMessage } from '@/lib/error-message';
 import { useCountdown } from '@/hooks/use-countdown';
 import { formatMinutesLeft } from '@/lib/format-time';
+import { askForNotificationsOnce } from '@/live/live-notifications';
 import { dismissExpired, goGreen, goOffline, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 
@@ -24,6 +26,8 @@ export default function GoLive() {
   const expired = useStore((state) => state.availabilityExpired);
   const offlinePending = useStore((state) => state.offlinePending);
   const preferences = useStore((state) => state.livePreferences);
+  const liveLocation = useStore((state) => state.liveLocation);
+  const notificationsAllowed = useNotificationsAllowed();
   const location = useForegroundLocation();
   const left = useCountdown(availability?.expiresAt);
   const live = availability !== null;
@@ -36,6 +40,8 @@ export default function GoLive() {
     }
     const result = await location.request();
     if (!result.ok) return;
+    // The first time only: notifications show that you're live and when someone says hi.
+    await askForNotificationsOnce();
     try {
       await goGreen({
         ...preferences,
@@ -83,6 +89,24 @@ export default function GoLive() {
                 We'll finish taking you offline as soon as you're back online.
               </InfoNote>
             )}
+            {live && liveLocation === 'foreground' && (
+              <InfoNote tone="warning" icon="phone-portrait-outline" title="Keep Yap open to stay visible.">
+                This phone can't keep you live with Yap in the background.
+              </InfoNote>
+            )}
+            {live && liveLocation === 'lost' && (
+              <InfoNote tone="warning" icon="location-outline" title="Location stopped.">
+                You're still live where Yap last saw you. Turn location back on in Settings.
+              </InfoNote>
+            )}
+            {live && liveLocation === 'background' && notificationsAllowed === false && (
+              <View style={{ gap: spacing.sm }}>
+                <InfoNote icon="notifications-off-outline" title="Notifications are off.">
+                  Turn them on to see that you're live and hear when someone says hi while Yap is in the background.
+                </InfoNote>
+                <Button label="Open Settings" variant="outline" size="small" icon="settings-outline" onPress={() => Linking.openSettings()} />
+              </View>
+            )}
             {expired && !live && (
               <InfoNote icon="time-outline" title="Your time's up." onDismiss={dismissExpired}>
                 You're no longer visible. Tap YAP whenever you want to go live again.
@@ -112,8 +136,9 @@ export default function GoLive() {
           {location.denied && !live && (
             <View style={{ alignSelf: 'stretch' }}>
               <InfoNote tone="warning" icon="location-outline" title="Location is off.">
-                Yap uses your location while the app is open to find people live near you and show nearby events.
-                You can turn it on in Settings.
+                Yap uses your location to find people live near you and show nearby events. While you're live, it keeps
+                updating your area in the background until you go offline or your time runs out. You can turn it on in
+                Settings.
               </InfoNote>
               <Button label="Open Settings" icon="settings-outline" onPress={() => Linking.openSettings()} />
             </View>
