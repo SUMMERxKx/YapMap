@@ -121,7 +121,7 @@ export function PromptAnswerScreen({ flow }: { flow: PromptFlow }) {
   return (
     <Screen scroll compact header={<EditTopBar title="Your answer" onDone={done} doneHint="Keeps this answer" />}>
       <AppText variant="heading" accessibilityRole="header">
-        {text ?? 'This prompt is no longer offered'}
+        {text}
       </AppText>
       <TextField
         label="Your answer"

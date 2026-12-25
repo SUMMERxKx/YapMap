@@ -139,7 +139,7 @@ message in parentheses where one applies.
   \code{blocked_list}\newline{\scriptsize returns names}
   & The caller's blocked users, newest first, as ID, first name, last name and last initial. \\
   \code{report_user}\newline{\scriptsize target, reason, details, request\_id}
-  & Reports a person. Saves a copy of their profile (name, intro, interests, live note, photo paths)
+  & Reports a person. Saves a copy of their profile (name, intro, interests, profile prompt answers, live note, photo paths)
     in the report's \code{content}, and, when the request is a say-hi or chat between the two users, the
     last 20 messages the reported person sent in it; any other request is dropped. Then files the report
     through \code{private.file_report}, which every report goes through. Its checks: signed in; not the
@@ -394,6 +394,7 @@ directly, as well as the database functions that save a note, an event or a mess
     \textsf{\textbf{Trigger}} & \textsf{\textbf{Columns}} & \textsf{\textbf{Written by}} \\
     \midrule
     \code{profiles_word_filter} & \code{intro}, \code{interests} & The client's own profile saves \\
+    \code{profiles_prompts_word_filter} & each answer in \code{prompts} & The client's own profile saves \\
     \code{availability_word_filter} & \code{note} & \code{go_green}, \code{update_note} \\
     \code{events_word_filter} & \code{title}, \code{description} & \code{create_event} \\
     \code{messages_word_filter} & \code{body} & \code{send_chat_message}, \code{send_event_message} \\

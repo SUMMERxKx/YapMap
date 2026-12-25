@@ -58,7 +58,7 @@ for (const slot of slots) {
     }
     const saved = await admin
       .from('profiles')
-      .update({ photo_path: paths[0], photo_paths: paths }) // every photo, the main one first
+      .update({ photo_paths: paths }) // every photo, the main one first
       .eq('id', id);
     if (saved.error) throw new Error(`Cannot save demo images for review slot ${slot}.`);
   }

@@ -2,7 +2,7 @@
 // rules drive Done on Edit profile and the Ready badge on the Profile tab, and the server
 // enforces the limits too.
 
-import { INTEREST_RANGE, LIMITS, PHOTO_RANGE, PROMPT_RANGE, promptText } from '@/data/constants';
+import { INTEREST_RANGE, LIMITS, PHOTO_RANGE, promptText } from '@/data/constants';
 import type { Profile, PromptAnswer } from '@/data/types';
 import { hasVisibleText } from '@/lib/clean-text';
 
@@ -32,11 +32,6 @@ export function makeMain(photos: string[], index: number): string[] {
 /** True for an answer that can be saved: some visible text, within the length limit. */
 export function isAnswerReady(answer: string) {
   return hasVisibleText(answer) && answer.trim().length <= LIMITS.promptAnswer;
-}
-
-/** True when the prompts are within PROMPT_RANGE. */
-export function promptsInRange(prompts: PromptAnswer[]) {
-  return prompts.length >= PROMPT_RANGE.min && prompts.length <= PROMPT_RANGE.max;
 }
 
 /** Only the prompts this build can show, e.g. dropping one added by a newer app. */

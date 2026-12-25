@@ -23,12 +23,10 @@ export type PromptFlow = keyof typeof PROMPT_ROUTES;
 /** One answer as people see it on a profile: the prompt small, the answer large. */
 export function PromptCard({ entry }: { entry: PromptAnswer }) {
   const { spacing } = useTheme();
-  const text = promptText(entry.prompt);
-  if (!text) return null;
   return (
     <Card style={{ gap: spacing.sm }}>
       <AppText variant="label" color="textSecondary" style={{ textTransform: 'uppercase' }}>
-        {text}
+        {promptText(entry.prompt)}
       </AppText>
       <AppText variant="heading">{entry.answer}</AppText>
     </Card>
@@ -49,7 +47,7 @@ export function PromptEditor({ prompts, flow, showCount = true }: EditorProps) {
   return (
     <View style={{ gap: spacing.sm }}>
       {prompts.map((entry, index) => {
-        const text = promptText(entry.prompt) ?? 'Prompt';
+        const text = promptText(entry.prompt);
         return (
           <Card
             key={entry.prompt}

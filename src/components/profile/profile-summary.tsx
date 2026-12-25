@@ -13,7 +13,7 @@ import { promptText } from '@/data/constants';
 import type { Profile } from '@/data/types';
 import { displayName } from '@/lib/format-person';
 import { photoSource } from '@/lib/photo-source';
-import { knownPrompts, missingProfileParts } from '@/lib/profile-checks';
+import { missingProfileParts } from '@/lib/profile-checks';
 import { useTheme } from '@/theme';
 
 type Props = {
@@ -109,7 +109,7 @@ export function YapCard({ profile, onAddPrompt }: { profile: Profile; onAddPromp
   const ready = missingProfileParts(profile).length === 0;
   // The second photo, so the card doesn't repeat the main photo above it.
   const photo = profile.photos[1] ?? profile.photos[0];
-  const firstPrompt = knownPrompts(profile.prompts)[0];
+  const firstPrompt = profile.prompts[0];
 
   let badgeBackground = colors.greenSoft;
   let badgeText = colors.greenText;

@@ -389,7 +389,6 @@ test('interests lead to the one photo step, which leads to live preferences', as
   const photos = await render(h.screen('profile-setup/photos'));
   await act(async () => button(photos, 'Next').props.onPress());
   assert.deepEqual(h.calls.push, ['/profile-setup/photos', '/profile-setup/live-preferences']);
-  assert.equal(fs.existsSync(path.join(root, 'src/app/profile-setup/photo.tsx')), false, 'no separate profile picture step');
   await act(async () => photos.unmount());
 });
 

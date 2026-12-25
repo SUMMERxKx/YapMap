@@ -162,7 +162,8 @@ cannot be bypassed.
   Introduction & 1 to 300 characters, something visible & check constraints; form limit \\
   Interests & 3 to 5 different ones, each 1 to 30 characters & check constraints; setup and edit forms \\
   Text people type & no control characters, direction overrides or more than 3 stacked accents & check constraints (\code{private.is_clean_text}); \code{src/lib/clean-text.ts} \\
-  Extra photos & 4 to 6 in the app; at most 6 on the server & forms; \code{profiles_photo_paths_max} \\
+  Profile prompts & 0 to 3, each answer 1 to 150 characters & check constraint (\code{private.valid_prompts}), setup and edit forms \\
+  Photos & 3 to 6 in the app, the first being the main photo, and at most 6 on the server & forms, trigger \code{profiles_photo_list} \\
   Picked photo & a photo (not a video), at most 50 megapixels and 50\,MB & \code{photoProblem} in \code{src/lib/picked-photo.ts} \\
   Uploaded photo & JPEG, at most 1080\,px wide and 1920\,px tall, quality 0.8 (0.6 if that is over 1.5\,MiB) & \code{uploadJpeg} \\
   Avatar copy & JPEG, at most 320\,px wide and 569\,px tall & \code{uploadJpeg} \\
@@ -177,7 +178,7 @@ cannot be bypassed.
   Sign-ups & at most 20 per IP address in 24 hours; no banned or throwaway email addresses & \code{public.before_user_created} (auth hook) \\
   Report details & at most 500 characters & \code{private.file_report}; check constraints \\
   Reports & 1 per person, message or event reported per day (a repeat keeps the first); at most 10 a day & \code{private.file_report} \\
-  Word filter & whole words from \code{private.blocked_words}, also with look-alike digits and symbols; intro, interests, live note, event title and details, messages & word-filter triggers (\code{private.refuse_blocked_words}) \\
+  Word filter & whole words from \code{private.blocked_words}, also with look-alike digits and symbols; intro, interests, profile prompt answers, live note, event title and details, messages & word-filter triggers (\code{private.refuse_blocked_words}, \code{private.refuse_blocked_prompt_words}) \\
   Report review & at least once every 24 hours & the owner, by hand (\code{docs/legal/moderation.md}) \\
   Housekeeping & every minute & \code{pg_cron} job \code{yap-expire-stale} \\
 \end{longtable}

@@ -311,16 +311,6 @@ test('prompts weave between the photos, each prompt above its answer', () => {
   assert.match(html, /My go-to spot around here/);
 });
 
-test('a prompt this build does not know, or a blank answer, is left out', () => {
-  const html = render(PersonProfile, {
-    person: person({
-      prompts: [{ prompt: 'from-a-newer-app', answer: 'Hidden.' }, { prompt: 'hot-take', answer: ' ' }, PROMPTS[0]],
-    }),
-  });
-  assert.doesNotMatch(html, /Hidden\.|A hot take/);
-  assert.match(html, /Film cameras\./);
-});
-
 test('the Yap card shows the first prompt, or suggests adding one without marking the profile incomplete', () => {
   state.profile = {
     ...state.profile,

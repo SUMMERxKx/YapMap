@@ -578,7 +578,6 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
     intro: values.intro,
     interests: values.interests,
     prompts: values.prompts,
-    photo_path: photoPaths[0]!,
     photo_paths: photoPaths,
   };
 

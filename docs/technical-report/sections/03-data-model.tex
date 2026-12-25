@@ -30,8 +30,11 @@ keys become null, so a report outlives both accounts.
 \code{profiles} has one row per account, keyed by the Auth user's ID. It holds what the user entered
 during profile setup: first and last name (1 to 30 characters each), gender (one of \code{woman},
 \code{man}, \code{non-binary} and \code{prefer-not}), whether to show the gender, an introduction (1 to
-300 characters) and 3 to 5 interests. \code{photo_path} is the storage path of the profile picture and
-\code{photo_paths} the paths of up to six further photos. Check constraints require every path to name a
+300 characters), 3 to 5 interests and 0 to 3 profile prompt answers (\code{prompts}, each a prompt from a
+fixed list with an answer of 1 to 150 characters). \code{photo_paths} holds the storage paths of up to six
+photos in display order, and its first entry is the main photo. \code{photo_path} always equals that first
+entry: the trigger \code{profiles_photo_list} sets it from the list and refuses a row with more than six
+photos. Check constraints require every path to name a
 file directly inside the owner's own folder (\cref{sec:photo-privacy}).
 
 Three columns are controlled by the server. \code{is_adult} records the 18+ confirmation and must be
@@ -196,8 +199,8 @@ accounts, each with its pair (\cref{sec:review-access}). None of them is readabl
 
 Photo files are objects in the Storage bucket \code{photos}, which is private, accepts JPEG, PNG and
 WebP, and limits each file to 1.5\,MiB. The app names every object
-\code{<user-id>/<slot>-<milliseconds>.jpg}, where the slot is \code{profile} for the profile picture and
-\code{photo0} to \code{photo5} for the others. The profile picture also has a 320-pixel copy at the same
+\code{<user-id>/<slot>-<milliseconds>.jpg}, where the slot is \code{photo0} to \code{photo5}, the place
+the photo had in the list when it was uploaded. The main photo also has a 320-pixel copy at the same
 path with the suffix \code{-small.jpg}, used for small avatars.
 
 \section{Indexes}
@@ -270,7 +273,7 @@ The client does not mirror the tables. It works with a small set of shapes defin
 A \term{person card} is the only form in which one user's profile reaches another user. The helper
 \code{private.person_card(target)} builds it as JSON with these fields: ID, first name, last name, last initial (kept for older app builds),
 gender (only if the owner chose to show it and did not choose \code{prefer-not}), introduction,
-interests, the storage paths of the profile picture and other photos, the live note, and the
+interests, the profile prompt answers, the storage paths of the main photo and of every photo in order, the live note, and the
 \code{verified} flag, which the app ignores. It contains no location and no distance, and the helper returns nothing for a profile
 that is not active (hidden or suspended). Every function that returns
 a full profile (\code{nearby}, \code{request_person}, \code{my_status}) returns person cards, so this helper

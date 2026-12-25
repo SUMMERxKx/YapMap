@@ -193,8 +193,8 @@ test('a new profile uploads its photos, the first with the small avatar copy, an
   assert.match(uploads[0], /^u1\/photo0-\d+\.jpg$/);
   assert.equal(uploads[1], uploads[0].replace('.jpg', '-small.jpg'), 'the small copy is of the main photo');
   const insert = writes.find((write) => write.insert).insert;
-  assert.equal(insert.photo_path, uploads[0], 'photo_path is the main photo');
-  assert.deepEqual(insert.photo_paths, [uploads[0], uploads[2], uploads[3]]);
+  assert.deepEqual(insert.photo_paths, [uploads[0], uploads[2], uploads[3]], 'the main photo is first');
+  assert.equal('photo_path' in insert, false, 'only the list is sent, and the server sets the main photo from it');
   assert.deepEqual(insert.prompts, prompts);
   assert.equal(writes.some((write) => write.download), false);
 });
@@ -206,8 +206,8 @@ test('making a stored photo main saves it first and makes its small copy once', 
   await api.saveProfile(values({ photos }));
 
   const update = writes.find((write) => write.update).update;
-  assert.equal(update.photo_path, 'u1/b.jpg');
   assert.deepEqual(update.photo_paths, ['u1/b.jpg', 'u1/main.jpg', 'u1/a.jpg']);
+  assert.equal('photo_path' in update, false, 'only the list is sent');
   assert.deepEqual(
     writes.filter((write) => write.download || write.upload).map((write) => write.download ?? write.upload),
     [signed('u1/b.jpg'), 'u1/b-small.jpg'],

@@ -43,7 +43,7 @@ and the Android Google Maps key, which is not secret either, is an EAS environme
   Splash & \code{splash-icon.png} on \texttt{\#FAF8F5}, width 76; dark: \code{splash-icon-dark.png} on \texttt{\#181715} \\
   Web & \code{output: static}; favicon \code{assets/images/favicon.png}; not supported (\cref{ch:limitations}) \\
   Plugins & \code{expo-router}, \code{expo-splash-screen}, \code{expo-location}, \code{expo-image-picker}, \code{@react-native-community/datetimepicker}; \code{react-native-maps} with \code{androidGoogleMapsApiKey}, added by \code{app.config.ts} \\
-  Permissions & location when in use; camera; photo library; no microphone, background location or motion \\
+  Permissions & location when in use; photo library; no camera, microphone, background location or motion \\
   Blocked Android permissions & \code{ACCESS_BACKGROUND_LOCATION}, \code{FOREGROUND_SERVICE_LOCATION}, \code{RECORD_AUDIO}, \code{READ_MEDIA_IMAGES}, \code{READ_MEDIA_VIDEO}, \code{READ_MEDIA_AUDIO}, \code{SYSTEM_ALERT_WINDOW} \\
   iOS privacy manifest & \code{NSPrivacyTracking} false; eight collected data types, linked, not tracking, app functionality; required-reason APIs: user defaults, file timestamps, disk space, system boot time \\
   Encryption & \code{ios.config.usesNonExemptEncryption}: false \\

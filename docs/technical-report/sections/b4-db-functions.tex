@@ -116,8 +116,8 @@ platform function \code{public.rls_auto_enable()} has \code{EXECUTE} revoked fro
 
 \begin{description}
   \item[Person card] \texttt{id}, \texttt{firstName}, \texttt{lastName} (null when none), \texttt{lastInitial} (upper case, kept for older app builds), \texttt{gender}
-    (null unless shown and not \code{prefer-not}), \texttt{intro}, \texttt{interests},
-    \texttt{photoPath}, \texttt{photoPaths}, \texttt{note} (empty when not live), \texttt{verified} (ignored by the app).
+    (null unless shown and not \code{prefer-not}), \texttt{intro}, \texttt{interests}, \texttt{prompts},
+    \texttt{photoPath} (the main photo), \texttt{photoPaths} (every photo, main first), \texttt{note} (empty when not live), \texttt{verified} (ignored by the app).
   \item[Event card] \texttt{id}, \texttt{emoji}, \texttt{title}, \texttt{description}, \texttt{latitude},
     \texttt{longitude}, \texttt{startsAt}, \texttt{host} (\texttt{id}, \texttt{firstName},
     \texttt{lastName}, \texttt{lastInitial}, \texttt{photoPath}, null unless the viewer is a member), \texttt{memberCount},

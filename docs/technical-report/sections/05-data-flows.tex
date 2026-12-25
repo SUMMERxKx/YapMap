@@ -96,9 +96,9 @@ has been used up. A signed-in user can also change the password from Settings, w
 \section{Profile setup and saving}
 \label{sec:flow-profile}
 
-A signed-in user without a profile row goes through seven screens: a greeting with the 18+ confirmation,
-then six numbered steps for the name, gender, introduction, interests, profile picture and further
-photos. The answers are kept in the profile draft until the last step, \ui{Finish}, calls the store's
+A signed-in user without a profile row goes through eight screens: a greeting with the 18+ confirmation,
+then seven numbered steps for the name, gender, introduction, profile prompts, interests, photos and live
+preferences. The answers are kept in the profile draft until the last step, \ui{Finish}, calls the store's
 \code{saveProfile}. Editing the profile later uses the same action from a single-page form.
 \Cref{fig:seq-profile} shows what saving does.
 
@@ -110,9 +110,9 @@ photos. The answers are kept in the profile draft until the last step, \ui{Finis
   \label{fig:seq-profile}
 \end{figure}
 
-For each photo, the API layer decides whether it is new. A \code{file://} address comes from the picker
-or the camera: it is re-encoded as a JPEG at most 1080 pixels wide (never enlarged) at quality 0.8 and
-uploaded to \code{<user-id>/<slot>-<milliseconds>.jpg}. The profile picture is also uploaded as a
+For each photo, the API layer decides whether it is new. A \code{file://} address comes from the
+picker: it is re-encoded as a JPEG at most 1080 pixels wide (never enlarged) at quality 0.8 and
+uploaded to \code{<user-id>/<slot>-<milliseconds>.jpg}. The main photo, the first in the list, is also uploaded as a
 320-pixel copy for avatars; if that upload fails, avatars fall back to the full photo. An
 \code{https://} address is a signed URL of a photo already stored, so its storage path is recovered from
 the URL and kept.

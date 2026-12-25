@@ -163,7 +163,7 @@ The previous code is saved on the `future/face-verification` branch, which is th
 
 | Area | Release behavior |
 | --- | --- |
-| App | No selfie screen, no verified badge, no verification prompts and no camera use other than taking a profile photo. |
+| App | No selfie screen, no verified badge, no verification prompts and no camera use. Profile photos come from the library only. |
 | Listing and review notes | Do not claim verified identity, selfie checks or face matching anywhere. |
 | Disclosures | Disclose profile photos only. No selfies or face data are collected, so there is no Sensitive Info or biometric answer to give. |
 | Later release | Review the branch from scratch before reviving it. A later version needs its own disclosure, consent, storage, server enforcement and moderation design. |

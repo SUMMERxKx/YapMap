@@ -11,7 +11,6 @@ import type { NearbyPerson } from '@/data/types';
 import { usePersonPhotos } from '@/hooks/use-person-photos';
 import { displayName, genderLabel } from '@/lib/format-person';
 import { photoSource } from '@/lib/photo-source';
-import { knownPrompts } from '@/lib/profile-checks';
 import { useTheme } from '@/theme';
 
 /** A full-width portrait. Only pass display URLs from the existing photo signing path. */
@@ -79,8 +78,7 @@ export function PersonProfile({ person }: { person: NearbyPerson }) {
     photos[index] && (
       <ProfilePhoto key={photos[index]} uri={photos[index]} name={person.firstName} index={index} />
     );
-  const prompts = knownPrompts(person.prompts);
-  const prompt = (index: number) => prompts[index] && <PromptCard entry={prompts[index]} />;
+  const prompt = (index: number) => person.prompts[index] && <PromptCard entry={person.prompts[index]} />;
 
   return (
     <View style={{ gap: layout.sectionGap }}>
