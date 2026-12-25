@@ -33,9 +33,9 @@ values
   ('00000000-0000-0000-0000-000000000609', 'gone8+again@example.test'),
   ('00000000-0000-0000-0000-000000000610', 'gone8+other@example.test');
 
-insert into public.profiles (id, first_name, last_name, gender, intro, interests, is_adult, photo_path, photo_paths)
+insert into public.profiles (id, first_name, last_name, gender, intro, interests, is_adult, photo_paths)
 select id, 'Person', 'Tester', 'prefer-not', 'Here to test.', array['Coffee', 'Books', 'Music'], true,
-  id || '/profile-1.jpg', array[id || '/gallery-1.jpg', id || '/gallery-2.jpg']
+  array[id || '/profile-1.jpg', id || '/gallery-1.jpg', id || '/gallery-2.jpg']
 from auth.users where email like 'gone%@example.test' and email <> 'gone4@example.test';
 
 -- auth.uid() reads this setting, so it decides who is calling.

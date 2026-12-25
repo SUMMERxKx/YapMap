@@ -250,23 +250,23 @@ most 1.5\,MB; a user's folder holds at most 16 files, and a user may upload at m
 (\code{private.photo_uploads}, filled by a trigger on \code{storage.objects}).
 
 \paragraph{Own folder only} Storage policies let a user upload, overwrite and delete only inside the
-folder named after their own user ID. Check constraints on \code{profiles} require the profile picture and
-every further photo to be a file directly inside the owner's folder, with no deeper path and no
-\code{..}, and allow at most six further photos. A profile therefore cannot show someone else's face.
+folder named after their own user ID. Check constraints on \code{profiles} require
+every photo to be a file directly inside the owner's folder, with no deeper path and no
+\code{..}, and a trigger allows at most six photos, the main photo included. A profile therefore cannot show someone else's face.
 
 \paragraph{Visible people only} Reading an object, which signing a URL and listing a folder both require,
 is allowed for the user's own folder and otherwise only when \code{private.can_see_photo} agrees. It
 allows a photo only if all of the following hold:
 
 \begin{itemize}
-  \item the file is on the owner's current profile (the profile picture, its 320-pixel copy, or one of
-    the further photos), never an older file left in the folder;
+  \item the file is on the owner's current profile (the main photo's 320-pixel copy, or one of
+    the photos in its list), never an older file left in the folder;
   \item both the owner and the user are active (a hidden or suspended person still reads their own
     folder, so deleting the account works);
   \item neither user has blocked the other;
   \item and one of these is true: the owner is on the user's nearby list right now (owner active, live and
     open, and both near each other); a request between them is waiting, or they are chatting or met; or
-    the file is the owner's profile picture and the user has joined an event the owner hosts. Event cards
+    the file is the owner's main photo and the user has joined an event the owner hosts. Event cards
     carry the host's photo path only for the host and the people who joined.
 \end{itemize}
 
@@ -288,10 +288,10 @@ visible or blocks the user in the meantime.
     \textsf{\textbf{Data}} & \textsf{\textbf{Visible to others}} \\
     \midrule
     First and last name & On the person card, in event cards (host) and with every message sent \\
-    Host's profile picture & In event cards and through a signed URL, only to the people who joined the event \\
+    Host's main photo & In event cards and through a signed URL, only to the people who joined the event \\
     Last name, email address & Never \\
     Gender & On the person card, only if the owner chose to show it and did not choose \ui{Prefer not to say} \\
-    Introduction, interests & On the person card \\
+    Introduction, interests, profile prompt answers & On the person card \\
     Photos & Through signed URLs, only while the owner is visible to the viewer (\cref{sec:photo-privacy}) \\
     Live note & On the person card while the owner is live; through \code{request_person} only while the request or chat is still going \\
     Live position, distance & Never \\

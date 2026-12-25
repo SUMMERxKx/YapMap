@@ -9,6 +9,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { TagList } from '@/components/ui/chip';
 import { AnimatedPressable, useGuardedPress, usePressFeedback } from '@/components/ui/press-feedback';
+import { promptText } from '@/data/constants';
 import type { Profile } from '@/data/types';
 import { displayName } from '@/lib/format-person';
 import { photoSource } from '@/lib/photo-source';
@@ -26,6 +27,7 @@ function Portrait({ profile, onEdit }: Pick<Props, 'profile' | 'onEdit'>) {
   const { colors, size } = useTheme();
   const press = usePressFeedback(colors.green, colors.greenPressed);
   const guarded = useGuardedPress(onEdit);
+  const mainPhoto = profile.photos[0] ?? null;
   const diameter = size.avatarProfile;
   const badge = size.editBadge;
   const ring = size.avatarRing;
@@ -37,7 +39,7 @@ function Portrait({ profile, onEdit }: Pick<Props, 'profile' | 'onEdit'>) {
         <View
           accessible
           accessibilityRole="image"
-          accessibilityLabel={profile.photoUri ? `Photo of ${profile.firstName}` : `No photo of ${profile.firstName} yet`}
+          accessibilityLabel={mainPhoto ? `Photo of ${profile.firstName}` : `No photo of ${profile.firstName} yet`}
           style={[
             styles.portrait,
             {
@@ -48,8 +50,8 @@ function Portrait({ profile, onEdit }: Pick<Props, 'profile' | 'onEdit'>) {
               borderColor: colors.surface,
             },
           ]}>
-          {profile.photoUri ? (
-            <Image source={photoSource(profile.photoUri)} style={StyleSheet.absoluteFill} contentFit="cover" />
+          {mainPhoto ? (
+            <Image source={photoSource(mainPhoto)} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : (
             <Ionicons name="person-outline" size={size.iconHero} color={colors.textSecondary} />
           )}
@@ -98,11 +100,16 @@ export function ProfileIdentity({ profile, onEdit, onPreview }: Props) {
   );
 }
 
-/** A short summary of your profile: a photo, your intro and interests, and whether it's complete. */
-export function YapCard({ profile }: { profile: Profile }) {
+/**
+ * A short summary of your profile: a photo, your intro, first prompt and interests, and whether
+ * it's complete. Without prompts it suggests adding one (`onAddPrompt`), since they're optional.
+ */
+export function YapCard({ profile, onAddPrompt }: { profile: Profile; onAddPrompt?: () => void }) {
   const { colors, radius, size, spacing } = useTheme();
   const ready = missingProfileParts(profile).length === 0;
-  const photo = profile.photos[0] ?? profile.photoUri;
+  // The second photo, so the card doesn't repeat the main photo above it.
+  const photo = profile.photos[1] ?? profile.photos[0];
+  const firstPrompt = profile.prompts[0];
 
   let badgeBackground = colors.greenSoft;
   let badgeText = colors.greenText;
@@ -145,6 +152,29 @@ export function YapCard({ profile }: { profile: Profile }) {
             Intro
           </AppText>
           <AppText variant="bodyMedium">{profile.intro.trim() || 'No intro yet.'}</AppText>
+          {firstPrompt && (
+            <View style={{ gap: spacing.xs, paddingTop: spacing.sm }}>
+              <AppText variant="labelMedium" color="textSecondary">
+                {promptText(firstPrompt.prompt)}
+              </AppText>
+              <AppText variant="bodyMedium">{firstPrompt.answer}</AppText>
+            </View>
+          )}
+          {!firstPrompt && onAddPrompt && (
+            <View style={{ gap: spacing.xs, paddingTop: spacing.sm, alignItems: 'flex-start' }}>
+              <AppText variant="caption" color="textSecondary">
+                Prompts give people nearby an easy way to start a chat.
+              </AppText>
+              <Button
+                label="Add a prompt"
+                icon="add"
+                variant="link"
+                size="compact"
+                onPress={onAddPrompt}
+                accessibilityHint="Opens Edit profile"
+              />
+            </View>
+          )}
         </View>
       </View>
 

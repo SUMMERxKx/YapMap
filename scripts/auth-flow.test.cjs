@@ -23,7 +23,7 @@ function loadTokens() {
 
 function harness(params = {}) {
   const calls = { push: [], replace: [], signUp: [], dismiss: 0, confirm: [], reset: [], signIn: [] };
-  const draft = { firstName: '', lastName: '', gender: null, showGender: true, intro: '', interests: [], photoUri: null, photos: [] };
+  const draft = { firstName: '', lastName: '', gender: null, showGender: true, intro: '', interests: [], prompts: [], photos: [] };
   let signUpError = null;
   let signUpResult = 'code-sent';
   let supabaseSignUp = async () => ({ data: { user: null, session: null }, error: null });
@@ -82,6 +82,7 @@ function harness(params = {}) {
     'expo-image-picker': {},
     '@/components/profile/avatar': { Avatar: 'Avatar' },
     '@/components/profile/photo-grid': { PhotoGrid: 'PhotoGrid' },
+    '@/components/profile/prompts': { PromptEditor: 'PromptEditor' },
     '@/components/ui/chip': { Chip: 'Chip' },
     '@/components/ui/radio-option': { RadioOption: 'RadioOption' },
     '@/components/ui/toggle-row': { ToggleRow: 'ToggleRow' },
@@ -159,7 +160,7 @@ const progress = (tree) => {
   return { ...bar.props.accessibilityValue, label: bar.props.accessibilityLabel };
 };
 // Profile setup screens in the order the Next buttons push them.
-const SETUP_ROUTES = ['name', 'gender', 'about', 'interests', 'photo', 'photos', 'live-preferences'];
+const SETUP_ROUTES = ['name', 'gender', 'about', 'prompts', 'interests', 'photos', 'live-preferences'];
 
 test('welcome has only Create account and Sign in; no provider login', async () => {
   const h = harness();
@@ -353,6 +354,56 @@ test('profile setup counts 1 to N of N from the name step, never going backwards
   assert.equal(seen[0].label, `Profile setup, step 1 of ${total}`);
 });
 
+test('the prompts step comes after the intro, recommends prompts and can be skipped', async () => {
+  const h = harness();
+  const about = await render(h.screen('profile-setup/about'));
+  h.draft.intro = 'Film cameras.';
+  await act(async () => about.update(React.createElement(h.screen('profile-setup/about'))));
+  await act(async () => button(about, 'Next').props.onPress());
+  assert.deepEqual(h.calls.push, ['/profile-setup/prompts']);
+  await act(async () => about.unmount());
+
+  const tree = await render(h.screen('profile-setup/prompts'));
+  const skip = button(tree, 'Skip for now');
+  assert.equal(skip.props.disabled, false, 'no prompts is fine');
+  assert.equal(tree.root.findByType('InfoNote').props.title, 'Recommended');
+  assert.equal(tree.root.findByType('PromptEditor').props.flow, 'profile-setup');
+  await act(async () => skip.props.onPress());
+  assert.deepEqual(h.calls.push, ['/profile-setup/prompts', '/profile-setup/interests']);
+
+  h.draft.prompts = [{ prompt: 'ask-me-about', answer: 'Film cameras.' }];
+  await act(async () => tree.update(React.createElement(h.screen('profile-setup/prompts'))));
+  assert.equal(button(tree, 'Skip for now'), undefined);
+  assert.equal(button(tree, 'Next').props.disabled, false);
+  assert.equal(tree.root.findAllByType('InfoNote').length, 0, 'the recommendation goes once a prompt is added');
+  await act(async () => tree.unmount());
+});
+
+test('interests lead to the one photo step, which leads to live preferences', async () => {
+  const h = harness();
+  h.draft.interests = ['Art', 'Coffee', 'Books'];
+  const interests = await render(h.screen('profile-setup/interests'));
+  await act(async () => button(interests, 'Next').props.onPress());
+  await act(async () => interests.unmount());
+  h.draft.photos = ['file:///1.jpg', 'file:///2.jpg', 'file:///3.jpg'];
+  const photos = await render(h.screen('profile-setup/photos'));
+  await act(async () => button(photos, 'Next').props.onPress());
+  assert.deepEqual(h.calls.push, ['/profile-setup/photos', '/profile-setup/live-preferences']);
+  await act(async () => photos.unmount());
+});
+
+test('Finish needs 3 photos, the first being the main one, and no prompts', async () => {
+  const h = harness();
+  Object.assign(h.draft, { firstName: 'Alex', gender: 'woman', intro: 'Hi.', interests: ['Art', 'Coffee', 'Books'] });
+  h.draft.photos = ['file:///1.jpg', 'file:///2.jpg'];
+  const tree = await render(h.screen('profile-setup/live-preferences'));
+  assert.equal(button(tree, 'Finish').props.disabled, true, '2 photos are one short');
+  h.draft.photos = ['file:///1.jpg', 'file:///2.jpg', 'file:///3.jpg'];
+  await act(async () => tree.update(React.createElement(h.screen('profile-setup/live-preferences'))));
+  assert.equal(button(tree, 'Finish').props.disabled, false, '3 photos and no prompts can finish');
+  await act(async () => tree.unmount());
+});
+
 test('profile setup text fields wait for a tap and keep Next above the keyboard on Android', async () => {
   const h = harness();
   h.platform('android');
@@ -360,7 +411,7 @@ test('profile setup text fields wait for a tap and keep Next above the keyboard 
     const tree = await render(h.screen(`profile-setup/${route}`));
     for (const input of tree.root.findAllByType('TextField')) assert.equal(input.props.autoFocus, undefined, route);
     assert.ok(tree.root.findByType('KeyboardAvoidingView').props.behavior, `${route} avoids the keyboard`);
-    const next = (x) => x.props.label === 'Next' || x.props.label === 'Finish';
+    const next = (x) => ['Next', 'Finish', 'Skip for now'].includes(x.props.label);
     assert.equal(tree.root.findByType('ScrollView').findAllByType('Button').filter(next).length, 0, `${route} pins Next`);
     assert.equal(tree.root.findByType('KeyboardAvoidingView').findAllByType('Button').filter(next).length, 1, route);
     await act(async () => tree.unmount());

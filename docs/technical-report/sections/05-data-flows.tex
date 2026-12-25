@@ -96,9 +96,9 @@ has been used up. A signed-in user can also change the password from Settings, w
 \section{Profile setup and saving}
 \label{sec:flow-profile}
 
-A signed-in user without a profile row goes through seven screens: a greeting with the 18+ confirmation,
-then six numbered steps for the name, gender, introduction, interests, profile picture and further
-photos. The answers are kept in the profile draft until the last step, \ui{Finish}, calls the store's
+A signed-in user without a profile row goes through eight screens: a greeting with the 18+ confirmation,
+then seven numbered steps for the name, gender, introduction, profile prompts, interests, photos and live
+preferences. The answers are kept in the profile draft until the last step, \ui{Finish}, calls the store's
 \code{saveProfile}. Editing the profile later uses the same action from a single-page form.
 \Cref{fig:seq-profile} shows what saving does.
 
@@ -110,12 +110,14 @@ photos. The answers are kept in the profile draft until the last step, \ui{Finis
   \label{fig:seq-profile}
 \end{figure}
 
-For each photo, the API layer decides whether it is new. A \code{file://} address comes from the picker
-or the camera: it is re-encoded as a JPEG at most 1080 pixels wide (never enlarged) at quality 0.8 and
-uploaded to \code{<user-id>/<slot>-<milliseconds>.jpg}. The profile picture is also uploaded as a
+For each photo, the API layer decides whether it is new. A \code{file://} address comes from the
+picker: it is re-encoded as a JPEG at most 1080 pixels wide (never enlarged) at quality 0.8 and
+uploaded to \code{<user-id>/<slot>-<milliseconds>.jpg}. The main photo, the first in the list, is also uploaded as a
 320-pixel copy for avatars; if that upload fails, avatars fall back to the full photo. An
 \code{https://} address is a signed URL of a photo already stored, so its storage path is recovered from
-the URL and kept.
+the URL and kept. When such a stored photo is now the main one and has no small copy yet, the API layer
+signs its path afresh, downloads it and uploads the 320-pixel copy; if that fails, avatars use the full
+photo and the next save tries again.
 
 The API layer then inserts the row on the first save, or updates only the editable columns afterwards.
 It lists the user's folder and removes any file the saved profile no longer uses, such as replaced photos
@@ -204,8 +206,8 @@ holds back the next one, although no timer has cleared it.
 \paragraph{The nearby list} One shared list in the store serves the \ui{Nearby} tab, the person sheet and
 the nearby prompts. A single poll refreshes it every 20 seconds while the user is live and the app is in
 the foreground, and pulling the list down refreshes it at once. Each refresh calls \code{nearby}, which
-returns person cards and nothing about where anyone is. The API layer signs the profile pictures and their
-small copies in one batch; a person's further photos are signed only when their profile is opened. A
+returns person cards and nothing about where anyone is. The API layer signs the main photos and their
+small copies in one batch. Every photo of a person, main first, is signed only when their profile is opened. A
 counter discards an answer that arrives after a newer refresh has started.
 
 \paragraph{Nearby prompts} The hook \code{useNearbyAlerts} compares each new list with the people already

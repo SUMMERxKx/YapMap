@@ -29,14 +29,17 @@ summarises the ones that shape behaviour; this appendix is the full list.
   \code{REPORT_REASONS} & 6 values & Report form \\
   \code{LIVE_MINUTES} & 5 to 60, step 5, default 30 & Live durations, in minutes \\
   \code{NEARBY_REFRESH_MS} & 20\,000 & Nearby poll period \\
-  \code{LIMITS} & intro 300; note 60; first and last name 30; message 1000; event title 60; event description 200; report details 500 & Text field limits, in characters \\
+  \code{LIMITS} & intro 300; note 60; first and last name 30; message 1000; event title 60; event description 200; report details 500; profile prompt answer 150 & Text field limits, in characters \\
   \code{INTEREST_RANGE} & 3 to 5 & Interests per profile \\
-  \code{PHOTO_RANGE} & 4 to 6 & Further photos per profile \\
+  \code{PHOTO_RANGE} & 3 to 6 & Photos per profile, the main photo included \\
+  \code{PROMPT_RANGE} & 0 to 3 & Profile prompts per profile \\
+  \code{PROMPT_SECTIONS} & 5 values & Conversation starters, Right now, Around here, About me, Say hi: the groups the prompt picker shows, in order \\
+  \code{PROMPTS} & 22 entries & Stored id, section and wording of each profile prompt. The ids match \code{private.prompt_ids} \\
   \code{PASSWORD_MIN_LENGTH} & 8 & New passwords \\
   \midrule
   \multicolumn{3}{@{}l}{\textsf{\textbf{\code{src/data/api.ts}}}} \\
   \code{INVALID_CODE} & \ui{Invalid or expired code. Please request a new one.} & Any failed code check \\
-  \code{SERVER_REFUSALS} & 34 messages & Refusal sentences (\cref{app:refusals}) \\
+  \code{SERVER_REFUSALS} & 38 messages & Refusal sentences (\cref{app:refusals}) \\
   \code{NO_LOCATION} & \ui{We couldn't get your location. Try again in a moment.} & \code{goGreen} without a position \\
   \code{SIGNED_URL_SECONDS} & 900 & Lifetime of a signed photo URL \\
   \code{SIGNED_URL_MIN_LEFT_MS} & 300\,000 (5 minutes) & Reuse a URL until this much remains \\
@@ -65,10 +68,10 @@ summarises the ones that shape behaviour; this appendix is the full list.
   \code{SHOW_FOR_MS} & 8000 & \code{components/live/nearby-toast.tsx}: prompt duration \\
   \code{THUMB_MAX_SIZE} & 64 & \code{components/profile/avatar.tsx}: largest avatar that uses the small copy, points \\
   \code{SHORT_SCREEN_HEIGHT} & 700 & \code{app/(app)/tutorial.tsx}: smaller art below this height \\
-  \code{SETUP_STEPS} & 6 & \code{state/profile-draft.tsx} \\
+  \code{SETUP_STEPS} & 7 & \code{state/profile-draft.tsx} \\
   \code{DEFAULT_PREFS} & \code{safetyTipViews} 0; \code{eventRadiusKm} 10 & \code{state/saved-prefs.ts}: preferences before anything is saved \\
   Preferences key & \code{yap.prefs.<user-id>} & \code{state/saved-prefs.ts} \\
-  \code{PICKER} & images only; editing on; aspect 1:1; quality 0.8 & \code{app/profile-setup/photo.tsx}: photo picker options \\
+  Photo picker options & images only, quality 0.8, several at a time up to the free places & \code{lib/pick-photos.ts} \\
   \code{MINUTE_MS}, \code{DAY_MS} & 60\,000; 86\,400\,000 & \code{lib/format-time.ts}: relative times \\
   \code{WEBSITE} & \code{https://yap.samarxkx.dev} & \code{config/links.ts}: where the owner publishes the legal pages \\
   \code{LINKS} & \code{WEBSITE/privacy}, \code{WEBSITE/terms}, \code{mailto:} the support address & \code{config/links.ts}; opened by \code{app/(app)/settings.tsx} and \code{app/(auth)/sign-up.tsx} \\
@@ -148,6 +151,7 @@ summarises the ones that shape behaviour; this appendix is the full list.
   Auth sign-in activity records & 6 days, pruned daily, so at most 7 days & \code{prune_audit_log} \\
   Photo object size & 1\,572\,864 bytes & bucket \\
   Photo types & \code{image/jpeg}, \code{image/png}, \code{image/webp} & bucket \\
-  Further photos & 6 & \code{profiles_photo_paths_max} \\
+  Photos per profile & 6, the main photo included & trigger \code{profiles_photo_list} \\
+  Profile prompts & 0 to 3 from the fixed list, each answer 1 to 150 characters & \code{valid_prompts}, check \\
 \end{longtable}
 \endgroup

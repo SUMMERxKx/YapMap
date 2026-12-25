@@ -20,9 +20,9 @@ insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-0000000004' || lpad(n::text, 2, '0'))::uuid, 'restricted' || n || '@example.test'
 from generate_series(1, 6) as n;
 
-insert into public.profiles (id, first_name, last_name, gender, intro, interests, is_adult, photo_path, photo_paths)
+insert into public.profiles (id, first_name, last_name, gender, intro, interests, is_adult, photo_paths)
 select id, 'Person', 'Tester', 'prefer-not', 'Here to test.', array['Coffee', 'Books', 'Music'], true,
-  id || '/profile-1.jpg', array[id || '/gallery-1.jpg']
+  array[id || '/profile-1.jpg', id || '/gallery-1.jpg']
 from auth.users where email like 'restricted%@example.test';
 
 insert into storage.objects (bucket_id, name)

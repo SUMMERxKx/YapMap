@@ -41,7 +41,7 @@ describes the files in \code{src/app} individually.
   \code{CODEOWNERS}, \code{pull_request_template.md} & The owner reviews every pull request; what a pull request description covers \\
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{Backend}}} \\
-  \code{supabase/migrations/*.sql} & The fifteen migrations, each named \code{<version>_<name>.sql} with the version the hosted project recorded (\cref{app:migrations}) \\
+  \code{supabase/migrations/*.sql} & The migrations, each named \code{<version>_<name>.sql} with the version the hosted project recorded (\cref{app:migrations}) \\
   \code{supabase/tests/*.sql} & pgTAP checks run by \code{supabase test db}, locally and in CI \\
   \code{supabase/config.toml} & Local stack configuration only (\cref{tab:local-stack}) \\
   \code{supabase/README.md} & How to change the database (\cref{tab:migration-workflow}) \\
@@ -80,7 +80,7 @@ describes the files in \code{src/app} individually.
   \code{use-nearby.ts} & \code{useNearbyPolling} (20\,s poll) and \code{useNearby} (list and pull-to-refresh) \\
   \code{use-nearby-alerts.ts} & Nearby prompts, each person once per session \\
   \code{use-one-at-a-time.ts} & Runs a submit once at a time when a button and a keyboard key (or a full code) both trigger it \\
-  \code{use-person-photos.ts} & Lazy signing of a person's further photos \\
+  \code{use-person-photos.ts} & Lazy signing of every photo of a person, main first \\
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{\code{src/lib}}}} \\
   \code{clean-text.ts} & \code{cleanLine}, \code{cleanLines}, \code{hasVisibleText}: typed text tidied to the server's rules \\
@@ -123,8 +123,9 @@ describes the files in \code{src/app} individually.
   \code{profile/avatar.tsx} & Photo or initial, small copy at 64 points or less \\
   \code{profile/person-card.tsx} & Nearby list card and its placeholder \\
   \code{profile/person-details.tsx} & Full profile and its placeholder \\
-  \code{profile/photo-grid.tsx} & Further photo slots, three per row \\
-  \code{profile/edit-photo-grid.tsx} & Edit profile's photo grid, main photo first \\
+  \code{profile/photo-grid.tsx} & Photo slots, three per row, the first marked Main \\
+  \code{profile/prompts.tsx} & A profile prompt answer as a card, and the list that adds and opens answers \\
+  \code{profile/prompt-screens.tsx} & The two profile prompt screens: pick a prompt, then write the answer \\
   \code{profile/edit-top-bar.tsx} & Back, title and \ui{Done} on the Edit profile screens \\
   \code{profile/profile-summary.tsx} & The Profile tab's photo, name, actions and Yap card \\
   \code{profile/setup-step.tsx} & One setup question per screen with progress \\

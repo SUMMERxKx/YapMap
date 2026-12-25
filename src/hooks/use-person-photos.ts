@@ -4,7 +4,7 @@ import * as api from '@/data/api';
 import type { NearbyPerson } from '@/data/types';
 
 /**
- * A person's extra photos as display URLs. Lists only sign profile pictures, so these
+ * Every photo of a person as display URLs, main first. Lists only sign main photos, so these
  * are signed here, when someone actually opens the profile.
  */
 export function usePersonPhotos(person: NearbyPerson): string[] {
@@ -20,7 +20,7 @@ export function usePersonPhotos(person: NearbyPerson): string[] {
         if (!cancelled) setSigned({ key: pathsKey, urls });
       },
       () => {
-        // Offline: the profile shows without its extra photos.
+        // Offline: the profile shows only its main photo.
       },
     );
     return () => {

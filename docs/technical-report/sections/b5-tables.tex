@@ -36,16 +36,17 @@ which has no delete policy on that table. The four \emph{Triggers} rows are the 
   \code{show_gender} & \code{boolean}, default true \\
   \code{intro} & \code{text}, 1 to 300 characters; something visible, clean text \\
   \code{interests} & \code{text[]}, 3 to 5 different one-line elements of 1 to 30 characters (\code{valid_interests}) \\
-  \code{photo_path} & \code{text}, nullable; must be a file directly in the owner's folder \\
-  \code{photo_paths} & \code{text[]}, default empty; every element in the owner's folder; at most 6 \\
+  \code{prompts} & \code{jsonb}, default empty list. 0 to 3 answers, each a different prompt from the fixed list with an answer of 1 to 150 characters, something visible, clean text (\code{valid_prompts}) \\
+  \code{photo_path} & \code{text}, nullable. The main photo, always the first element of \code{photo_paths}, set by a trigger \\
+  \code{photo_paths} & \code{text[]}, default empty. Every photo in display order, main first, every element in the owner's folder, at most 6 by a trigger \\
   \code{is_adult} & \code{boolean} \\
   \code{verified} & \code{boolean}, default false; server only \\
   \code{status} & \code{text}, default \code{active}; one of \code{active}, \code{hidden}, \code{suspended} \\
   \code{created_at} & \code{timestamptz}, default \code{now()} \\
-  \emph{Named constraints} & \code{profiles_photo_path_own_folder}, \code{profiles_photo_paths_own_folder}, \code{profiles_photo_paths_max} \\
+  \emph{Named constraints} & \code{profiles_photo_path_own_folder}, \code{profiles_photo_paths_own_folder}, \code{profiles_prompts_valid} \\
   \emph{Policies} & \code{profiles_select_own} (select where \code{id = auth.uid()}); \code{profiles_insert_own} (insert with \code{id = auth.uid()} and \code{is_adult}); \code{profiles_update_own} (update own row); no delete policy, so row-level security refuses every delete despite the default \code{DELETE} grant \\
-  \emph{Grants} & insert on \code{id}, the name, gender, intro, interest and photo columns and \code{is_adult}; update on the same columns except \code{id} and \code{is_adult} \\
-  \emph{Triggers} & \code{profiles_word_filter}: before insert or update of \code{intro}, \code{interests}, refuses a listed word (\code{refuse_blocked_words}) \\[3pt]
+  \emph{Grants} & insert on \code{id}, the name, gender, intro, interest, prompt and photo columns and \code{is_adult}; update on the same columns except \code{id} and \code{is_adult} \\
+  \emph{Triggers} & \code{profiles_word_filter}: before insert or update of \code{intro}, \code{interests}, refuses a listed word (\code{refuse_blocked_words}). \code{profiles_prompts_word_filter}: before insert or update of \code{prompts}, refuses a listed word in any answer (\code{refuse_blocked_prompt_words}). \code{profiles_photo_list}: before insert or update of \code{photo_path}, \code{photo_paths}, refuses more than 6 photos and sets \code{photo_path} to the first of \code{photo_paths} (\code{keep_photo_list}) \\[3pt]
   \tablehead{public.availability: one row per live user}
   \code{user_id} & \code{uuid}, primary key, references \code{profiles} \\
   \code{location} & \code{geography(point, 4326)}; the centre of the user's cell of about 100\,m (\code{private.cell_center}); never returned to clients \\

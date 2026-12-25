@@ -21,7 +21,7 @@ import { useTheme } from '@/theme';
 // Everything that goes with the account: the photos first, then the database rows (each of these
 // is linked to the account and deleted with it). Only safety reports stay, without the account linked.
 const DELETED = [
-  'Your profile: name, gender, intro, interests and every photo',
+  'Your profile: name, gender, intro, prompts, interests and every photo',
   'Your live status, note and location',
   'Every say-hi request and 1:1 chat, with their messages, for both of you',
   'Events you host and their group chats, and your messages in other events',

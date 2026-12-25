@@ -1,4 +1,4 @@
-// Setup step 4: pick 3 to 5 interests.
+// Setup step 5: pick 3 to 5 interests.
 
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -28,12 +28,12 @@ export default function InterestsStep() {
 
   return (
     <SetupStep
-      step={4}
+      step={5}
       total={SETUP_STEPS}
       title="What are you into?"
       subtitle={`Pick ${INTEREST_RANGE.min} to ${INTEREST_RANGE.max}, so people have something to talk about.`}
       canContinue={picked.length >= INTEREST_RANGE.min}
-      onNext={() => router.push('/profile-setup/photo')}>
+      onNext={() => router.push('/profile-setup/photos')}>
       <AppText
         variant="caption"
         color="textSecondary"

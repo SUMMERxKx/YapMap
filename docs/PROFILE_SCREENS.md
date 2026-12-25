@@ -1,7 +1,8 @@
 # Profile screens
 
 The public person screen, the incoming-request screen and the Profile tab use Yap's existing
-warm surfaces, green actions, system type and rounded components. There are no new profile fields or backend calls.
+warm surfaces, green actions, system type and rounded components. Prompt answers show as cards
+woven between the photos, each with the prompt small above the answer.
 
 ## Layout references
 
@@ -25,8 +26,8 @@ story. The Profile tab's preview uses `asSeenByOthers`, so it hides the surname 
 initial and respects the gender visibility toggle. Empty text and interest sections are
 omitted. Without photos, a labelled placeholder keeps the identity and actions usable.
 
-Photos still arrive as existing signed display URLs: the main photo from the store, extras
-through `usePersonPhotos`. Raw storage paths never become image sources. The person route
+Photos arrive as signed display URLs: the main photo with the person's card, then every photo,
+main first, through `usePersonPhotos`. Raw storage paths never become image sources. The person route
 still resolves only people in its existing Nearby/chat/incoming store entries, preserving
 the existing unavailable-person behavior and backend restrictions. This change does not
 alter moderation, block/report handling or request limits. The incoming-request screen shows
@@ -36,8 +37,8 @@ safety menu behave as before.
 
 ## Checks
 
-Run `npm run test:profiles`, `npm run test:edit-profile`, `npm run typecheck` and `npm run lint`. Rendering regressions
-cover photo/text order, image labels, empty and single-photo profiles, private fields,
+Run `npm run test:profiles`, `npm run test:edit-profile`, `npm run test:profile-api`, `npm run typecheck` and `npm run lint`. Rendering regressions
+cover photo/text/prompt order, image labels, empty and single-photo profiles, private fields,
 self-view navigation, the incoming request's pinned answer controls, unavailable people, and
 pending/active-chat request rules. They stub native controls and the network/store boundary;
 they do not replace device or database safety tests.
@@ -52,8 +53,9 @@ On iPhone SE (320-point width) and Android, check these scenarios with two test 
 3. Say hi from one account. On the other, scroll the incoming request's profile to the last
    photo: the countdown, Not now and Accept stay pinned. Check answering, letting it expire,
    and report/block from its safety menu.
-4. Check no photos, one photo, blank intro, no interests and no last name. There should be no
-   empty cards or stray surname punctuation. Check both shared and hidden gender.
+4. Check no photos, one photo, blank intro, no interests, no prompts, three prompts and no last
+   name. There should be no empty cards or stray surname punctuation. Check both shared and
+   hidden gender.
 5. Increase system text size and use VoiceOver/TalkBack. Every image and action should have
    a useful label, buttons should remain reachable, and chips should wrap without horizontal
    scrolling. Check light and dark appearance; text is on themed solid surfaces, never photos.

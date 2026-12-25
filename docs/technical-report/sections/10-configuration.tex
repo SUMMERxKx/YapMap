@@ -53,7 +53,7 @@ running \code{supabase config push}.
 \section{Database migrations}
 \label{sec:migrations}
 
-The schema is defined by fifteen SQL migrations in \code{supabase/migrations}, listed by name in
+The schema is defined by the SQL migrations in \code{supabase/migrations}, listed by name in
 \cref{app:migrations}. Each later migration replaces functions with \code{CREATE OR REPLACE}, which keeps
 their grants, or drops and recreates a function whose arguments or return type change and then grants it
 again in the same way as the original.
@@ -161,7 +161,7 @@ environment variable. iOS uses Apple Maps and needs no key.
     Splash screen & Brand mark on \texttt{\#FAF8F5} (light) or \texttt{\#181715} (dark) \\
     Location permission & When in use only, with the text ``Yap uses your location to find people live near you and show events nearby. While you're live, Yap keeps updating your area in the background until you go offline or your time runs out. Personal location pins and distance are not shown. Nearby presence and meeting information you write can reveal that you are close by.'' The iOS \code{location} background mode and the Android location foreground service are switched on, for use while live; \emph{always} permission, Android background location and motion are switched off \\
     Notifications & \code{expo-notifications} with the white Live Beacon icon (\code{assets/images/notification-icon.png}, also the icon of the Android live notice) and the colour \texttt{\#DC2626}; remote notifications switched off \\
-    Photo and camera permissions & ``Yap uses your photo library so you can choose the photos on your profile.'' and ``Yap uses the camera so you can take a profile photo.''; no microphone \\
+    Photo permission & ``Yap uses your photo library so you can choose the photos on your profile.'' The camera and microphone permissions are switched off \\
     Blocked Android permissions & Background location, microphone, the media-library permissions (photos come through the system picker) and drawing over other apps \\
     iOS privacy manifest & No tracking; the data collected, all linked to the account and used only for app functionality (email, name, user ID, precise location, photos, messages, other user content, other data); the reasons for the system APIs React Native and Expo use \\
     Export compliance & \code{usesNonExemptEncryption} false: only the standard HTTPS built into iOS \\

@@ -1,4 +1,4 @@
--- live_ping and the "still here" rule (20261225000000_background_live.sql). Run against the local
+-- live_ping and the "still here" rule (20261225050000_background_live.sql). Run against the local
 -- stack:
 --
 --   supabase start

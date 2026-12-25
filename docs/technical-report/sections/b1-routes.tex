@@ -42,9 +42,11 @@ does not appear in the URL. \Cref{sec:navigation} explains the guards.
   \code{profile-setup/name.tsx} & --- & Step 1: first and last name \\
   \code{profile-setup/gender.tsx} & --- & Step 2: gender and \ui{Show my gender on my profile} \\
   \code{profile-setup/about.tsx} & --- & Step 3: introduction, up to 300 characters \\
-  \code{profile-setup/interests.tsx} & --- & Step 4: three to five interests \\
-  \code{profile-setup/photo.tsx} & --- & Step 5: profile picture from the library or the front camera \\
-  \code{profile-setup/photos.tsx} & --- & Step 6: four to six further photos; \ui{Finish} saves the profile \\
+  \code{profile-setup/prompts.tsx} & --- & Step 4: up to three profile prompts, optional, with \ui{Skip for now} \\
+  \code{profile-setup/prompt-pick.tsx}, \code{prompt-answer.tsx} & \code{prompt}, \code{index}, \code{answer} (all optional) & Pick a profile prompt, then write its answer of up to 150 characters \\
+  \code{profile-setup/interests.tsx} & --- & Step 5: three to five interests \\
+  \code{profile-setup/photos.tsx} & --- & Step 6: three to six photos from the library, the first being the main photo \\
+  \code{profile-setup/live-preferences.tsx} & --- & Step 7: live preferences. \ui{Finish} saves the profile \\
   \midrule
   \multicolumn{3}{@{}l}{\textsf{\textbf{Signed in: \code{(app)}}}} \\
   \code{(app)/_layout.tsx} & --- & Stack; nearby polling, end-of-session timer, request and chat takeovers, tutorial \\
@@ -62,7 +64,8 @@ does not appear in the URL. \Cref{sec:navigation} explains the guards.
   \code{(app)/event/[id].tsx} & \code{id} & Sheet: event details, host, \ui{Join and open chat} or \ui{Open group chat}; \ui{Delete event} for the host; \ui{This event was deleted} when a join finds it gone \\
   \code{(app)/group/[id].tsx} & \code{id} & An event's group chat; \ui{Leave} for guests; long press to report or block \\
   \code{(app)/report/[id].tsx} & \code{id}, \code{name}, optional \code{messageId}, \code{eventId}, \code{requestId} & Modal: report reason, details, \ui{Also block}; reports the message or event when one is given \\
-  \code{(app)/edit-profile/index.tsx} & --- & Profile editor: photo grid, \ui{About you} rows, interests, \ui{Preview}, \ui{Done} \\
+  \code{(app)/edit-profile/index.tsx} & --- & Profile editor: photo grid, \ui{About you} rows, profile prompts, interests, \ui{Preview}, \ui{Done} \\
+  \code{(app)/edit-profile/prompt-pick.tsx}, \code{prompt-answer.tsx} & \code{prompt}, \code{index}, \code{answer} (all optional) & The same two profile prompt screens as in setup, working on the editor's draft \\
   \code{(app)/edit-profile/name.tsx}, \code{gender.tsx}, \code{intro.tsx}, \code{interests.tsx} & --- & One editor per part; \ui{Done} keeps the change in the draft \\
   \code{(app)/settings.tsx} & --- & Theme (System, Light or Dark), account, help, and safety and legal rows (guidelines, privacy policy, terms, acknowledgements, support); sign out; delete account (opens the next screen); version \\
   \code{(app)/delete-account.tsx} & --- & What is deleted; type your first name to enable \ui{Delete my account} \\
