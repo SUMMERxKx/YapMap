@@ -68,6 +68,7 @@ describes the files in \code{src/app} individually.
   \code{state/store.ts} & The store (\cref{app:store}) \\
   \code{state/profile-draft.tsx} & Profile setup draft context; \code{SETUP_STEPS} \\
   \code{state/saved-prefs.ts} & Per-account preferences in AsyncStorage \\
+  \code{state/saved-theme.ts} & The theme picked in Settings, kept per phone in AsyncStorage and passed to the phone's appearance \\
   \code{config/features.ts} & Feature flags \\
   \code{config/supabase.ts} & Project URL and publishable key \\
   \code{config/links.ts} & Addresses of the privacy policy, terms and support email \\
@@ -104,6 +105,7 @@ describes the files in \code{src/app} individually.
   \multicolumn{2}{@{}l}{\textsf{\textbf{\code{src/theme}}}} \\
   \code{tokens.ts} & Palettes (light, dark), spacing, layout, radius, size, type, elevation, motion \\
   \code{index.ts} & \code{useTheme} \\
+  \code{theme-choice.ts} & The theme choice (System, Light or Dark) in memory, and \code{resolveScheme} \\
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{\code{src/components}}}} \\
   \code{account/cant-load.tsx} & \ui{Can't reach Yap} retry screen \\
@@ -115,7 +117,7 @@ describes the files in \code{src/app} individually.
   \code{events/event-icon.tsx} & Category icon badge \\
   \code{live/hero-button.tsx} & The \ui{YAP} and \ui{LIVE} button, with its halo and radar rings \\
   \code{live/live-status-pill.tsx} & The offline or live status above the button \\
-  \code{live/duration-picker.tsx} & Hours-and-minutes duration picker \\
+  \code{live/duration-picker.tsx} & Slider for how long to stay live, 5 to 60 minutes in 5-minute steps \\
   \code{live/nearby-toast.tsx} & The nearby prompt \\
   \code{mascot/mascot.tsx}, \code{mascot-art.ts} & The Yap cat and its generated drawings \\
   \code{profile/avatar.tsx} & Photo or initial, small copy at 64 points or less \\
