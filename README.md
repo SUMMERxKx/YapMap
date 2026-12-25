@@ -16,6 +16,10 @@ This is the final project for **COMP 2160 (Section 01), Mobile App Development 1
 4. Say hi to one person. They have 5 minutes to accept or decline.
 5. If they accept, you both see each other's photo and note, and meet in person.
 
+While you're live you can leave Yap or lock your phone and stay live until you go offline or your
+time runs out. Android shows a "You're live on Yap" notification and iPhone shows a Live Activity
+with the time left, and someone saying hi raises a notification.
+
 Block and report are always two taps away.
 
 Profiles open as a photo-first story: large rounded portraits, an intro, interest chips and
@@ -58,6 +62,10 @@ npm start          # scan the QR code with Expo Go on an iPhone or Android phone
 `npm start` runs `expo start --go`. Plain `npx expo start` would open in development-build mode
 (the project includes `expo-dev-client` for EAS development builds), which Expo Go can't load;
 press `s` in the terminal to switch, or use `npm start`.
+
+Staying live in the background, the "You're live on Yap" notification and the Live Activity don't
+work in Expo Go: there you stay live only while Yap is open, and Go live says "Keep Yap open to
+stay visible." Use a development or preview build on a real phone to try them.
 
 Testing against the real backend:
 - Start at the Yap mascot and brand screen: **Create account** or **Sign in**.
@@ -124,6 +132,9 @@ Run the live preference storage and session regression tests with
   `src/data/database.types.ts` the types generated from the database.
 - **Hooks** for the clock, countdowns, location and the Nearby list are in `src/hooks/`; small pure
   helpers for wording (times, names) are in `src/lib/`.
+- **Staying live in the background** is in `src/live/`: the position updates with the Android
+  notice, the iPhone Live Activity, the check-in with the server once a minute, and the local
+  notifications. The store starts and stops it with the live session.
 - **Components** are grouped by purpose in `src/components/` (`ui`, `profile`, `live`, `chat`,
   `safety`, `events`, `account`, `mascot`); colours, spacing and type come from `src/theme`. Feature switches, the
   Supabase project address and the legal and support links are in `src/config/`.
@@ -171,6 +182,7 @@ npm run typecheck    # generates the Expo Router route types, then runs TypeScri
 npm run lint
 npm run test:auth    # stepped auth, verification/reset, optional names and keyboard scaffold
 npm run test:profiles # profile rendering, privacy, navigation and request-state regressions
+npm run test:background-live # check-ins, the Android notice text, tracking and notifications while live
 npx expo-doctor
 ```
 

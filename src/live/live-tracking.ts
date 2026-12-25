@@ -6,7 +6,7 @@
 import { checkInLive } from '@/data/api';
 import type { LivePosition } from '@/lib/live-check-in';
 import { createCheckInLoop } from '@/live/check-in-loop';
-import { endLiveActivity, startLiveActivity } from '@/live/live-activity';
+import { endLiveActivity, renewLiveActivity, startLiveActivity } from '@/live/live-activity';
 import { startLiveLocation, stopLiveLocation } from '@/live/live-location';
 
 export type LiveLocationMode = 'background' | 'foreground';
@@ -14,9 +14,8 @@ export type LiveLocationMode = 'background' | 'foreground';
 type Session = { startedAt: number; expiresAt: number };
 
 type Callbacks = {
+  onCheckedIn: () => void; // the server heard from the phone and the session goes on
   onEnded: () => void; // the server ended the session (time ran out, or it stopped hearing from us)
-  onLost: () => void; // the phone stopped giving positions
-  onPosition: () => void; // a position arrived, so location works (again)
 };
 
 let loop: ReturnType<typeof createCheckInLoop> | null = null;
@@ -34,22 +33,26 @@ export async function startLiveTracking(
   await stopLiveTracking();
   starts += 1;
   const thisStart = starts;
-  const thisLoop = createCheckInLoop({ checkIn: checkInLive, onEnded: callbacks.onEnded });
+  const thisLoop = createCheckInLoop({
+    checkIn: checkInLive,
+    onCheckedIn: () => {
+      void renewLiveActivity();
+      callbacks.onCheckedIn();
+    },
+    onEnded: callbacks.onEnded,
+  });
   loop = thisLoop;
   void thisLoop.start(initial);
 
-  const mode = await startLiveLocation(session.expiresAt, {
-    onPosition: (position) => {
-      callbacks.onPosition();
-      thisLoop.onPosition(position);
-    },
-    onLost: callbacks.onLost,
-  });
+  const mode = await startLiveLocation(session.expiresAt, thisLoop.onPosition);
   if (thisStart === starts && mode === 'background') await startLiveActivity(session.startedAt, session.expiresAt);
   return mode;
 }
 
-/** Stops everything: position updates, the notice or Live Activity, and the check-ins. */
+/**
+ * Stops everything: position updates, the notice or Live Activity, and the check-ins. Also
+ * removes a notice or Live Activity left by a run of Yap that was closed while live.
+ */
 export async function stopLiveTracking() {
   starts += 1;
   loop?.stop();

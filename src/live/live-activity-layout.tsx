@@ -6,55 +6,67 @@
 // Load this file only through live-activity.ts: expo-widgets doesn't exist in Expo Go.
 
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { font, foregroundStyle, monospacedDigit } from '@expo/ui/swift-ui/modifiers';
+import { font, foregroundStyle, frame, monospacedDigit, renderingMode, resizable } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 export type LiveActivityProps = {
   startedAt: number; // the session's start on the phone's clock, in ms
   endsAt: number; // the session's end on the phone's clock, in ms
+  beacon: string; // the Live Beacon image file in the directory Yap shares with its widgets
 };
 
 function YapLiveActivity(props: LiveActivityProps, environment: LiveActivityEnvironment) {
   'widget';
-  const live = '#DC2626';
-  // The Live Beacon's dot and arcs, as the closest system symbol.
-  const beacon = 'dot.radiowaves.left.and.right';
+  // iOS marks the activity stale when Yap hasn't checked in for 5 minutes, or the time has run
+  // out, without Yap removing it (live-activity.ts). By then the server has ended the session or
+  // is about to. So a stale activity is grey, and no longer says the person is live.
+  const stale = environment.isStale === true;
   const range = { lower: new Date(props.startedAt), upper: new Date(props.endsAt) };
-  // Counts down by itself while Yap is asleep. Once the end time passes the system marks the
-  // activity stale, and it reads "Time's up" until Yap removes it.
-  const timeLeft = environment.isStale ? (
-    <Text modifiers={[font({ textStyle: 'headline' })]}>{"Time's up"}</Text>
-  ) : (
+  const quiet = foregroundStyle({ type: 'hierarchical', style: 'secondary' });
+  const colour = stale ? quiet : foregroundStyle('#DC2626');
+  // The Live Beacon: the mark's shape from the image, filled with the live red or the grey.
+  const beacon = (
+    <Image uiImage={props.beacon} modifiers={[resizable(), renderingMode('template'), frame({ width: 28, height: 28 }), colour]} />
+  );
+  const smallBeacon = (
+    <Image uiImage={props.beacon} modifiers={[resizable(), renderingMode('template'), frame({ width: 20, height: 20 }), colour]} />
+  );
+  const title = (
+    <Text modifiers={stale ? [font({ textStyle: 'headline' }), quiet] : [font({ textStyle: 'headline' })]}>
+      {stale ? 'You may not be live' : "You're live on Yap"}
+    </Text>
+  );
+  const detail = (
+    <Text modifiers={[font({ textStyle: 'subheadline' }), quiet]}>
+      {stale ? 'Tap to open Yap and check.' : 'Visible nearby. Tap to open Yap.'}
+    </Text>
+  );
+  // Counts down by itself while Yap is asleep. A stale activity shows no time left.
+  const timeLeft = stale ? null : (
     <Text timerInterval={range} countsDown modifiers={[font({ textStyle: 'headline' }), monospacedDigit()]} />
   );
 
   return {
     banner: (
       <HStack spacing={12}>
-        <Image systemName={beacon} color={live} size={28} />
+        {beacon}
         <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[font({ textStyle: 'headline' })]}>{"You're live on Yap"}</Text>
-          <Text modifiers={[font({ textStyle: 'subheadline' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
-            Visible nearby. Tap to open Yap.
-          </Text>
+          {title}
+          {detail}
         </VStack>
         <Spacer />
         {timeLeft}
       </HStack>
     ),
-    compactLeading: <Image systemName={beacon} color={live} />,
-    compactTrailing: (
-      <Text timerInterval={range} countsDown modifiers={[monospacedDigit(), foregroundStyle(live)]} />
+    compactLeading: smallBeacon,
+    compactTrailing: stale ? null : (
+      <Text timerInterval={range} countsDown modifiers={[monospacedDigit(), foregroundStyle('#DC2626')]} />
     ),
-    minimal: <Image systemName={beacon} color={live} />,
-    expandedLeading: <Image systemName={beacon} color={live} size={28} />,
-    expandedCenter: <Text modifiers={[font({ textStyle: 'headline' })]}>{"You're live on Yap"}</Text>,
+    minimal: smallBeacon,
+    expandedLeading: beacon,
+    expandedCenter: title,
     expandedTrailing: timeLeft,
-    expandedBottom: (
-      <Text modifiers={[font({ textStyle: 'subheadline' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
-        Visible nearby. Tap to open Yap.
-      </Text>
-    ),
+    expandedBottom: detail,
   };
 }
 

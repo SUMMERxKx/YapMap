@@ -44,9 +44,9 @@ type State = {
   availability: Availability | null;
   availabilityExpired: boolean; // shows "Your time's up" until dismissed
   offlinePending: boolean; // tapped to get off, but the server didn't hear it yet
-  // While live: whether Yap stays live in the background ('background'), only while open
-  // ('foreground', e.g. in Expo Go), or the phone stopped giving positions ('lost'). Null otherwise.
-  liveLocation: LiveLocationMode | 'lost' | null;
+  // While live: whether Yap stays live in the background ('background') or only while open
+  // ('foreground', e.g. in Expo Go). Null otherwise.
+  liveLocation: LiveLocationMode | null;
   nearby: NearbyPerson[] | null; // who's live near me; null until loaded, and while not live
   nearbyFailed: boolean; // the last nearby refresh failed
   outgoing: OutgoingRequest | null;
@@ -302,6 +302,9 @@ async function restoreLiveAndChat() {
       },
     });
     if (state.appActive) void startTracking(null);
+  } else if (!state.availability) {
+    // Not live: a notice or Live Activity left by a run of Yap that was closed while live goes.
+    stopTracking();
   }
   if (status.chatId) {
     if (!closedChatIds.has(status.chatId)) await openChat(status.chatId);
@@ -679,25 +682,22 @@ async function startTracking(position: LivePosition | null) {
   if (!session || sameSession(trackedSession, session)) return;
   trackedSession = session;
   const stillThisSession = () => sameSession(state.availability, session) && sameSession(trackedSession, session);
-  let mode: LiveLocationMode = 'background'; // until startLiveTracking says otherwise
-  mode = await startLiveTracking(session, position, {
+  const mode = await startLiveTracking(session, position, {
+    // Android stops Yap's timers in the background, and the connection that brings a say-hi
+    // depends on them. The check-ins keep going there, so each one also looks for a say-hi.
+    onCheckedIn: () => {
+      if (stillThisSession() && !state.appActive) void checkForMissedRequest();
+    },
     // The server ended it: time ran out, or it stopped hearing from the phone.
     onEnded: () => {
       if (stillThisSession()) clearLiveState(true);
     },
-    onLost: () => {
-      if (stillThisSession()) set({ liveLocation: 'lost' });
-    },
-    onPosition: () => {
-      if (stillThisSession() && state.liveLocation === 'lost') set({ liveLocation: mode });
-    },
   });
-  // A position lost while starting stays reported as lost.
-  if (stillThisSession() && state.liveLocation !== 'lost') set({ liveLocation: mode });
+  if (stillThisSession()) set({ liveLocation: mode });
 }
 
+/** Stops tracking, and removes a notice or Live Activity left by a run that was closed while live. */
 function stopTracking() {
-  if (!trackedSession) return;
   trackedSession = null;
   void stopLiveTracking();
 }

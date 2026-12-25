@@ -20,16 +20,19 @@ implemented.
   \bottomrule
   \endfoot
   \multicolumn{2}{@{}l}{\textsf{\textbf{Product}}} \\
-  No push notifications & Requests and messages arrive only while the app is open, so the screen stays on while live. A request to a locked or closed phone is shown only if the app returns within its five minutes; otherwise it expires as \ui{Not this time}. Push was deferred; the routes it would open already exist. \\
+  No push notifications & Requests and messages arrive only while the app is running. While the user is live, Yap keeps running in the background and a request raises a notification made on the phone. A phone that is off, or an app that has been swiped away, still misses it: the request is shown only if the app returns within its five minutes; otherwise it expires as \ui{Not this time}. Chat messages raise no notification. Push was deferred; the routes it would open already exist. \\
   One request and one chat at a time & By design. A request that arrives while another request or a chat is on screen is never shown and expires; its sender cannot tell it from a decline. \\
   No verification, social sign-in off & Selfie and face verification is not part of this release and profiles are not verified. Social sign-in is built behind a flag (\cref{sec:feature-flags}), and neither Apple nor Google is configured in Supabase Auth. \\
   Events cannot be edited & A host can delete an event but not change it. Events leave the map three hours after they start. \\
-  Legal pages not yet published & The privacy policy and terms links open the addresses in \code{src/config/links.ts}, under \code{https://yap.samarxkx.dev}. The pages are the static site in \code{site/}, written from the sources in \code{docs/legal/}, which the owner must deploy there before the first store release; at the time of writing those addresses are not live. \ui{Notification settings} opens the phone's settings although the app sends no notifications. \\
+  Legal pages not yet published & The privacy policy and terms links open the addresses in \code{src/config/links.ts}, under \code{https://yap.samarxkx.dev}. The pages are the static site in \code{site/}, written from the sources in \code{docs/legal/}, which the owner must deploy there before the first store release; at the time of writing those addresses are not live. \\
   Bounded lists & At most 50 people nearby, 50 events on the map and the newest 200 messages per chat. \\
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{Platform}}} \\
   No web target & The template's web settings remain (\code{app.json}, \code{npm run web}, \code{react-native-web}, a web branch in the Supabase client), but \code{react-native-maps} has no web implementation, so the web build is not supported. \\
-  Foreground location only & Deliberate: the app never asks for background location, so it cannot notice a live user walking away; the session runs to its end or until the user goes offline. \\
+  Background live needs a build & Staying live in the background, the live notice, the Live Activity and its Live Beacon need a development, preview or store build. In Expo Go the user still goes live, with \ui{Keep Yap open to stay visible.} \\
+  Android notice opens Yap where it was left & Tapping the Android live notice reopens Yap on the screen it was left on, not on \ui{Go live}: the notice belongs to \code{expo-location}'s location service, which offers no link to a screen. The iPhone Live Activity opens \ui{Go live}. \\
+  A stale Live Activity is not removed at once & After Yap is swiped away on iPhone, the Live Activity cannot be removed by the app. It turns grey about five minutes after the last check-in and reads \ui{You may not be live}; Yap removes it the next time it opens. \\
+  Background behaviour proved on phones only & Background location, timers stopping on Android, the notice and the Live Activity depend on each phone's system and maker. They are tested by hand on real phones, not in the repository's tests. \\
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{Security and privacy}}} \\
   Relocation across sessions & A modified client can move its map position or a new session up to 5\,km plus 1000\,km/h from its last known position, up to three times in ten minutes, so it can claim to be somewhere it could have travelled to but is not (\cref{sec:trade-off}). \\
@@ -45,7 +48,7 @@ implemented.
   \multicolumn{2}{@{}l}{\textsf{\textbf{Operations}}} \\
   No retention policy & Requests, messages and past events are kept until an account is deleted. How long to keep chats is an open product decision. \\
   One environment & No staging project: development uses the hosted project, and a local stack serves only development of the database and behaviour proofs. \\
-  No client tests & CI checks types, lint, project health, both release bundles, the migration files, a rebuild of the database from every migration, the SQL lint, the pgTAP tests and the generated types (\cref{sec:ci}), but the client has no unit or user-interface tests (\cref{ch:testing}). Branch protection that requires these checks is described in \code{docs/RELEASING.md} but not yet switched on. \\
+  No client tests & CI checks types, lint, project health, both release bundles, the migration files, a rebuild of the database from every migration, the SQL lint, the pgTAP tests and the generated types (\cref{sec:ci}), but the client has only a few Node tests and no user-interface tests (\cref{ch:testing}). Branch protection that requires these checks is described in \code{docs/RELEASING.md} but not yet switched on. \\
 \end{longtable}
 \endgroup
 

@@ -17,6 +17,9 @@
   \item[Chat] A one-to-one conversation between two users, opened when a request is accepted. Distinct from
     a group chat.
   \item[Chatting] The live state of a user who is in a chat. Chatting users are left out of nearby lists.
+  \item[Check-in] The app's call to \code{live_ping}, about once a minute while live, which keeps the
+    session going and carries the phone's latest position. A session that has checked in ends after five
+    minutes without one.
   \item[Data API] The Supabase REST interface to the \code{public} schema, used for function calls and
     direct table reads.
   \item[Database function] A Postgres function in the \code{public} schema that the client calls. Every
@@ -42,6 +45,8 @@
   \item[Host] The user who created an event: its first member, and the only user who can delete it.
   \item[Live] Having an unexpired \code{availability} row. Only live users appear in, and see, nearby
     lists.
+  \item[Live Activity] The iPhone's Lock Screen and Dynamic Island display that shows the user is live,
+    with the time left. Android shows an ongoing notice instead.
   \item[Live note] An optional text of up to 60 characters shown to nearby users while its author is live,
     often saying where to find them.
   \item[Map position] The cell centre the server holds for a user who opened the map in the last two hours;
@@ -63,8 +68,8 @@
     clients, subject to row-level security.
   \item[Refusal] An exception raised by a database function with a short fixed message, which the client
     translates into a sentence.
-  \item[Relocation limits] The rules in \code{go_green} that bound how often and how fast a live position
-    may change.
+  \item[Relocation limits] The rules in \code{go_green} and \code{live_ping} that bound how often and how
+    fast a live position may change.
   \item[Request] A say-hi request: one user's invitation to another to talk, answered within five minutes.
   \item[Row-level security] Postgres policies that decide, row by row, what a database role may read or
     write. In Yap they deny by default.

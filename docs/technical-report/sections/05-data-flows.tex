@@ -136,17 +136,59 @@ due, starts listening for incoming requests, and the guards open the app.
 \end{figure}
 
 \paragraph{Going live} Tapping the green \ui{YAP} button opens the go-live sheet, where the user chooses
-5 to 60 minutes and may write a note. On \ui{Go live}, the app asks for foreground location
-permission. It never asks for background location. It requests a position with balanced accuracy and
+5 to 60 minutes and may write a note. On \ui{Go live}, the app asks for location permission
+\emph{while using the app}. It never asks for \emph{always} permission; while the user is live it keeps
+receiving positions in the background (below). The first time, after one short explanation, it also asks
+to send notifications, and the user goes live whatever the answer. It requests a position with balanced accuracy and
 waits up to eight seconds; if no fix arrives, it uses a position the phone recorded in the last five
 minutes. The store sends the position, its accuracy, the duration and the note to \code{go_green}, which
 applies the relocation rules and writes the session (\cref{sec:relocation-limits}). The function returns
 the session's start and end times as the server set them, so the countdown on the button ends when the
 session really does, whatever the phone's clock says.
 
-While the user is live, the \code{(app)} layout keeps the screen awake, sets a timer that takes the user
+While the user is live, the \code{(app)} layout sets a timer that takes the user
 offline at the end time, and polls the nearby list. The button turns red, reads \ui{LIVE} with the
 minutes left, and a tap takes the user offline.
+
+\paragraph{Staying live} A session keeps going when the user leaves Yap or locks the phone. When the
+store has a live session and Yap is on screen (after going live, or after a restart finds one), it starts
+three things through \code{src/live/live-tracking.ts}, and stops them all when the session ends:
+
+\begin{itemize}
+  \item \textbf{Position updates} (\code{live-location.ts}): \code{expo-location}'s background updates
+    with a task defined through \code{expo-task-manager}, at balanced accuracy. They need only the
+    \emph{while using the app} permission because they start from a tap in the app. On iPhone the
+    \code{location} background mode keeps Yap running, with the system's blue location indicator, and
+    delivers a position for every 50 metres walked. On Android a location foreground service shows an
+    ongoing notice, \ui{You're live on Yap} with \ui{Visible nearby until 3:45 PM. Tap to open Yap.}
+    (the session's real end time on the phone's clock), and delivers a position every 30 seconds, moved
+    or not. Tapping the notice reopens Yap on the screen it was left on; swiping Yap away stops the
+    notice and the updates at once.
+  \item \textbf{Check-ins} (\code{check-in-loop.ts}): the app calls \code{live_ping} with the latest
+    position at once, and then whenever a minute has passed since the last check-in. A 15-second timer and
+    every delivered position both ask whether one is due; Android stops an app's timers in the background,
+    so there the deliveries alone keep the check-ins going. The server moves the session's cell when the
+    user has walked somewhere new, or answers \code{tooFast} and leaves it for a later check-in. When it
+    answers that the session is over, the app goes offline as if the timer had fired. A failed check-in
+    is simply tried again a minute later.
+  \item \textbf{The iPhone Live Activity} (\code{live-activity.ts}, built with \code{expo-widgets}): the
+    Live Beacon, \ui{You're live on Yap} and a countdown to the server's end time, on the Lock Screen and
+    in the Dynamic Island. Tapping it opens \ui{Go live}. Each check-in renews it for five minutes (or
+    until the end time, if sooner). If Yap stops checking in, for example because it was swiped away, iOS
+    marks the activity stale by itself: it turns grey, shows no countdown and reads \ui{You may not be
+    live}. Yap removes a left-over activity the next time it opens and finds no live session.
+\end{itemize}
+
+If background updates cannot start (in Expo Go, or when the phone refuses), the user still goes live, a
+plain watcher supplies positions while Yap is open, and \ui{Go live} shows \ui{Keep Yap open to stay
+visible.} The server ends a session that has checked in and then goes five minutes without a check-in
+(\cref{sec:housekeeping}), so a phone that died no longer leaves its user listed until the timer ends.
+
+Two notifications are made on the phone itself (\code{live-notifications.ts}); nothing is sent from a
+server. \ui{Sam said hi} appears when a request arrives while Yap is in the background, and a quiet
+\ui{Your live time is up.} when the session ends there. Because Android also stops the timers that keep
+the Realtime connection open, each check-in made in the background asks the server for a waiting request
+as well.
 
 \paragraph{The nearby list} One shared list in the store serves the \ui{Nearby} tab, the person sheet and
 the nearby prompts. A single poll refreshes it every 20 seconds while the user is live and the app is in

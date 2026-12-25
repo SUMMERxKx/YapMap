@@ -1,26 +1,29 @@
-// Checks in with the server while live: right away, again about once a minute, and sooner when
-// the phone has walked somewhere new. One check-in at a time. Platform-free, so it is tested
-// without a phone (scripts/tests/background-live.test.cjs).
+// Checks in with the server while live: right away, then whenever a minute has passed since the
+// last check-in. Two things ask whether one is due: a timer, and every position the phone
+// delivers. Android stops an app's timers while it is in the background, so there the positions
+// (live-location.ts asks for one every half minute) are what keep the check-ins going.
+// One check-in at a time. Platform-free, so it is tested without a phone
+// (scripts/tests/background-live.test.cjs).
 
 import type { LiveCheckIn } from '@/data/api';
-import { checkInDue, movedEnoughToCheckIn, type LastCheckIn, type LivePosition } from '@/lib/live-check-in';
+import { checkInDue, type LivePosition } from '@/lib/live-check-in';
 
-/** How often the loop looks whether the regular check-in is due. */
+/** How often the timer looks whether a check-in is due. */
 const TICK_MS = 15 * 1000;
 
 type Options = {
   checkIn: (position: LivePosition | null) => Promise<LiveCheckIn>;
+  onCheckedIn: () => void; // the server heard from the phone and the session goes on
   onEnded: () => void; // the server says the session is over
   now?: () => number;
 };
 
-export function createCheckInLoop({ checkIn, onEnded, now = Date.now }: Options) {
+export function createCheckInLoop({ checkIn, onCheckedIn, onEnded, now = Date.now }: Options) {
   let position: LivePosition | null = null;
-  let last: LastCheckIn | null = null;
+  let lastAt: number | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   let stopped = false;
   let sending: Promise<void> | null = null;
-  let sendAgain = false;
 
   function stop() {
     stopped = true;
@@ -28,41 +31,29 @@ export function createCheckInLoop({ checkIn, onEnded, now = Date.now }: Options)
     timer = null;
   }
 
-  async function sendOnce() {
-    const sentPosition = position;
-    const at = now();
+  async function send() {
+    lastAt = now();
     try {
-      const result = await checkIn(sentPosition);
+      const result = await checkIn(position);
       if (stopped) return;
-      last = { at, position: sentPosition };
-      if (!result.live) {
+      if (result.live) {
+        // tooFast: the square stays where it was, and later check-ins keep trying.
+        onCheckedIn();
+      } else {
         stop();
         onEnded();
       }
-      // tooFast: the square stays where it was, and later check-ins keep trying.
     } catch {
-      // Offline or refused. Wait for the next regular check-in rather than retrying at once.
-      if (!stopped) last = { at, position: last?.position ?? null };
+      // Offline or refused. The next check-in is due a minute after this one.
     }
   }
 
-  async function send() {
-    if (stopped) return;
-    if (sending) {
-      sendAgain = true;
-      return sending;
-    }
-    sending = (async () => {
-      do {
-        sendAgain = false;
-        await sendOnce();
-      } while (sendAgain && !stopped);
-    })();
-    try {
-      await sending;
-    } finally {
+  function checkInIfDue() {
+    if (stopped || !checkInDue(lastAt, now())) return Promise.resolve();
+    sending ??= send().finally(() => {
       sending = null;
-    }
+    });
+    return sending;
   }
 
   return {
@@ -70,15 +61,13 @@ export function createCheckInLoop({ checkIn, onEnded, now = Date.now }: Options)
     start(initial: LivePosition | null) {
       if (timer || stopped) return Promise.resolve();
       position = initial;
-      timer = setInterval(() => {
-        if (checkInDue(last, now())) void send();
-      }, TICK_MS);
-      return send();
+      timer = setInterval(() => void checkInIfDue(), TICK_MS);
+      return checkInIfDue();
     },
-    /** A new position from the phone. Checks in now if it has moved far enough. */
+    /** A new position from the phone. It goes with the next check-in, now if one is due. */
     onPosition(next: LivePosition) {
       position = next;
-      if (!stopped && movedEnoughToCheckIn(last, next, now())) void send();
+      void checkInIfDue();
     },
     stop,
   };

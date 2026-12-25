@@ -80,7 +80,14 @@ summarises the ones that shape behaviour; this appendix is the full list.
   \code{RINGS} & 1, 0.82, 0.64, 0.46, 0.3 & \code{components/ui/glass-backdrop.tsx}: glow ring scales \\
   \code{MOTION} & per pose: rotation, lift, duration & \code{components/mascot/mascot.tsx}: mascot animation \\
   \code{MASCOT_ART} & 5 SVG poses & \code{components/mascot/mascot-art.ts}, generated from \code{assets/mascot} \\
-  Keep-awake tag & \code{yap-live} & \code{app/(app)/_layout.tsx} \\
+  \code{CHECK_IN_EVERY_MS} & 60\,000 & \code{lib/live-check-in.ts}: a check-in is due a minute after the last one \\
+  \code{TICK_MS} & 15\,000 & \code{live/check-in-loop.ts}: how often the timer asks whether a check-in is due \\
+  Position updates while live & balanced accuracy; iPhone every 50\,m; Android every 30\,s (half of \code{CHECK_IN_EVERY_MS}) & \code{live/live-location.ts} \\
+  \code{LIVE_LOCATION_TASK} & \code{yap-live-location} & \code{live/live-location.ts}: the background location task \\
+  \code{LIVE_NOTICE_TITLE} & \ui{You're live on Yap} & \code{live/live-location.ts}: the Android notice \\
+  \code{STALE_AFTER_MS} & 300\,000 (5 minutes) & \code{live/live-activity.ts}: the Live Activity turns grey this long after the last check-in \\
+  \code{GO_LIVE_URL} & \code{yap:///} & \code{live/live-activity.ts}: opened by a tap on the Live Activity \\
+  Notification channels (Android) & \code{say-hi} (high importance), \code{live} (low) & \code{live/live-notifications.ts} \\
 \end{longtable}
 \endgroup
 
@@ -106,13 +113,15 @@ summarises the ones that shape behaviour; this appendix is the full list.
   Event description & at most 200 characters & \code{events} check \\
   Cell & about 100\,m by 100\,m (1113.2 rows per degree of latitude) & \code{private.cell_center} \\
   Nearby & cell centres at most 150\,m apart & \code{nearby}, \code{near_each_other} \\
-  Accuracy stored & 0 to 50\,m & \code{go_green} \\
+  Accuracy stored & 0 to 50\,m & \code{go_green}, \code{live_ping} \\
   Lookups & \code{nearby} 12, \code{events_near} 20 per minute & \code{private.count_call} \\
   Nearby and event results & 50 rows & \code{nearby}, \code{events_near} \\
   Live durations & 5 to 60 minutes & \code{go_green} \\
   Note & 60 characters & \code{go_green}, \code{update_note}, check \\
-  GPS wobble & 150\,m & \code{go_green}, \code{set_map_position} \\
-  Speed while live & $150 + 10000/3600 \times t$\,m, $t$ in seconds & \code{go_green} \\
+  GPS wobble & 150\,m & \code{go_green}, \code{live_ping}, \code{set_map_position} \\
+  Speed while live & $10000/3600 \times t$\,m, $t$ in seconds since the cell last moved; plus 150\,m once, for a session that has not moved & \code{private.live_move_allowance}, used by \code{go_green} and \code{live_ping} \\
+  Check-ins that move & at least 20 seconds apart & \code{live_ping} \\
+  Session without a check-in & ended after 5 minutes, once it has checked in & \code{expire_stale} \\
   Reach from the last known position & $5000 + 1000000/3600 \times t$\,m, $t$ in seconds & \code{set_map_position}, \code{go_green} when not live \\
   Location changes & 3 per 10 minutes & \code{go_green}, \code{set_map_position} \\
   Map position & the last known position, for 2 hours & \code{my_position} \\

@@ -114,6 +114,30 @@ cannot see and a stranger's request are refused or dropped; the copy stays after
 it as \code{docs/legal/moderation.md} describes, and after the account is deleted; and no user can read
 reports through the API.
 
+A further file, \code{supabase/tests/background_live_test.sql}, has 33 checks for the
+\code{background_live} migration: a check-in without a session says not live; a check-in while live
+records its time and never changes the end time, note, state or start; walking moves the cell and the last
+known position, a move that is too fast keeps the last accepted cell and still counts as a check-in, and
+a check-in within 20 seconds or without a position moves nothing; a session ends five minutes after its
+last check-in and one that never checked in is left alone. For the speed rule it runs the sequences a
+modified client would try: a check-in every 20 seconds for ten minutes, each asking for the cell two
+further on, never takes the session further than 150 metres plus 10\,km/h from where it went live; a long
+move by \code{live_ping} followed at once by \code{go_green} is refused; and going live again on the spot
+does not give \code{live_ping} a new allowance.
+
+\section{Background live without a phone}
+
+\code{npm run test:background-live} runs \code{scripts/tests/background-live.test.cjs} with Node's test
+runner. It loads the real check-in rule, check-in loop, live-location module and store, with the phone's
+modules replaced by stand-ins, and checks: a check-in at once and then every minute with the latest
+position; with the timers stopped, as on Android in the background, delivered positions alone keep the
+check-ins going and still take the phone offline when the server says the session is over; check-ins
+never overlap; Android is asked for a position at least every minute and its notice carries the real end
+time on the phone's clock; and the store starts and stops tracking, removes a left-over live notice when
+it finds no live session or the user signs out, and raises the two notifications only with Yap in the
+background. The phone itself (background location, the notice on screen, the Live Activity) is checked
+by hand on real phones.
+
 \section{Pre-merge review pipeline}
 
 Recent changes reach \code{main} through a pre-push pipeline, \code{no-mistakes}, which reviews the change
@@ -160,13 +184,16 @@ function changed its arguments or return type.
 \section{Manual testing}
 
 The core loop is tested by hand with two phones running Expo Go, signed in with different email
-addresses, close to each other (the same room always counts) and both live. The README describes this setup and the
+addresses, close to each other (the same room always counts) and both live. Staying live in the
+background is tested on development or preview builds, because Expo Go has no background location, live
+notice or Live Activity. The README describes this setup and the
 dashboard settings it needs.
 
 \section{What is not covered}
 
 \begin{itemize}
-  \item There are no unit tests, including for the pure helpers in \code{src/lib}, which would be the
+  \item Apart from a few Node tests under \code{scripts}, such as the one for background live, there
+    are no unit tests, including for most of the pure helpers in \code{src/lib}, which would be the
     easiest to test.
   \item There are no automated user-interface tests on a device or simulator.
   \item The behaviour-proof scripts were written for their pull requests and are not part of the

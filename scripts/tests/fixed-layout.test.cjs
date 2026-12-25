@@ -70,7 +70,6 @@ const mocks = {
   '@/components/live/hero-button': { HeroButton: 'HeroButton' },
   '@/hooks/use-foreground-location': { useForegroundLocation: () => location },
   '@/hooks/use-countdown': { useCountdown: () => 30 * 60_000 },
-  '@/hooks/use-notifications-allowed': { useNotificationsAllowed: () => true },
   '@/live/live-notifications': { askForNotificationsOnce: async () => {} },
   '@/lib/format-time': { formatMinutesLeft: () => '30 min left' },
   '@/lib/error-message': { errorMessage: (_, fallback) => fallback },

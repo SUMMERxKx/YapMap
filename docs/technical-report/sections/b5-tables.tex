@@ -54,7 +54,9 @@ which has no delete policy on that table. The four \emph{Triggers} rows are the 
   \code{state} & \code{text}, default \code{open}; \code{open} or \code{chatting} \\
   \code{started_at} & \code{timestamptz}, default \code{now()}; when the live position was set \\
   \code{expires_at} & \code{timestamptz} \\
-  \emph{Indexes} & \code{availability_location_idx} (GiST on \code{location}); \code{availability_expires_idx} \\
+  \code{last_seen_at} & \code{timestamptz}, nullable; the last check-in (\code{live_ping}); null until the app checks in, and again after \code{go_green} \\
+  \code{moved_at} & \code{timestamptz}, nullable; when the cell last moved while live, which the speed rule measures from; null for a session that has not moved \\
+  \emph{Indexes} & \code{availability_location_idx} (GiST on \code{location}); \code{availability_expires_idx}; \code{availability_last_seen_idx} (on \code{last_seen_at} where not null) \\
   \emph{Policies} & none: no direct access \\
   \emph{Triggers} & \code{availability_word_filter}: before insert or update of \code{note} \\[3pt]
   \tablehead{public.chat\_requests: say-hi requests and the chats they become}

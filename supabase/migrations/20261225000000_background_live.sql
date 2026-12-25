@@ -11,18 +11,42 @@
 -- died, lost the app or stopped running it no longer leaves someone listed until their timer ends.
 -- Sessions from app builds that never check in keep last_seen_at null and are left alone.
 --
--- go_green is the definition from 20261210045240_custom_live_duration.sql with only the two new
--- columns reset for a fresh session. expire_stale is the definition from
+-- The speed rule: a live square moves at 10 km/h at most, whichever function moves it. Going live
+-- gives one allowance of 150 m for GPS error. After that every move, by live_ping or by go_green,
+-- is measured from the last move: 10 km/h for the time since then, with no new allowance. So a
+-- run of moves, however they are spaced and mixed, never adds up to more than 150 m plus 10 km/h
+-- for the time since going live (private.live_move_allowance). Moves by live_ping are not counted
+-- against go_green's limit of 3 location changes in 10 minutes: walking while live is what this
+-- is for.
+--
+-- go_green is the definition from 20261210045240_custom_live_duration.sql with the speed rule
+-- above and the two new columns set. expire_stale is the definition from
 -- 20261026180208_safety_fixes.sql with only the check-in rule added to its first statement.
 -- `create or replace` keeps both functions' existing grants.
 
 alter table public.availability
   add column last_seen_at timestamptz,  -- the last check-in; null until the app checks in
-  add column moved_at timestamptz;      -- when live_ping last moved the square; null until then
+  add column moved_at timestamptz;      -- when the square last moved while live; null until then
 
 -- Finds sessions that stopped checking in, for the cron job.
 create index availability_last_seen_idx on public.availability (last_seen_at)
   where last_seen_at is not null;
+
+-- the speed rule -----------------------------------------------------------------------------
+
+-- How far a live square may move now, in metres: 10 km/h (10000 m per 3600 s) for the time since
+-- it last moved. A square that hasn't moved since going live also has 150 m for GPS error, once.
+create function private.live_move_allowance(live public.availability)
+returns double precision
+language sql stable set search_path = ''
+as $$
+  select (
+    case when live.moved_at is null then 150 else 0 end
+    + 10000.0 / 3600 * extract(epoch from now() - coalesce(live.moved_at, live.started_at))
+  )::double precision;
+$$;
+
+revoke execute on function private.live_move_allowance (public.availability) from public, anon, authenticated;
 
 -- going live ----------------------------------------------------------------------------------
 
@@ -44,8 +68,8 @@ declare
   previous public.availability;
   last_known private.last_positions;
   moved_m double precision;  -- how far from your live position; null when you're not live
-  allowed_m double precision;
   set_at timestamptz := now();  -- when the stored live position was set
+  moved_time timestamptz;  -- when the square last moved while live; null for a fresh session
   new_state text := 'open';
   saved public.availability;
 begin
@@ -79,11 +103,14 @@ begin
     -- GPS wobble: stay where you were
     live_at := previous.location;
     set_at := previous.started_at;
+    moved_time := previous.moved_at;
   else
     if moved_m is not null then
-      -- 10 km/h is 10000 m per 3600 s, counted from when your live position was set
-      allowed_m := 150 + 10000.0 / 3600 * extract(epoch from now() - previous.started_at);
-      if moved_m > allowed_m then raise exception 'moving too fast'; end if;
+      -- the speed rule, measured between the stored square and the new one
+      if extensions.st_distance(previous.location, live_at) > private.live_move_allowance(previous) then
+        raise exception 'moving too fast';
+      end if;
+      moved_time := now();
     else
       -- not live: 5 km plus 1000 km/h from the last known position, as in set_map_position
       select * into last_known from private.last_positions where user_id = uid;
@@ -116,7 +143,7 @@ begin
     new_state := 'chatting';
   end if;
 
-  insert into public.availability (user_id, location, accuracy_m, note, state, started_at, expires_at)
+  insert into public.availability (user_id, location, accuracy_m, note, state, started_at, expires_at, moved_at)
   values (
     uid,
     live_at,
@@ -124,7 +151,8 @@ begin
     coalesce(note, ''),
     new_state,
     set_at,
-    now() + make_interval(mins => minutes)
+    now() + make_interval(mins => minutes),
+    moved_time
   )
   on conflict (user_id) do update set
     location = excluded.location,
@@ -133,9 +161,9 @@ begin
     state = excluded.state,
     started_at = excluded.started_at,
     expires_at = excluded.expires_at,
-    -- a fresh session: no check-in yet, and not moved by live_ping
-    last_seen_at = null,
-    moved_at = null
+    moved_at = excluded.moved_at,
+    -- the timer starts again, and so do the check-ins
+    last_seen_at = null
   returning * into saved;
 
   insert into private.last_positions (user_id, location, set_at)
@@ -159,8 +187,8 @@ $$;
 -- Returns { live: false } once the session is gone, so a phone still running stops itself.
 -- Otherwise { live: true, expiresAt, moved, tooFast }:
 --   moved    the square moved to where the phone is now
---   tooFast  the phone is further away than 10 km/h allows since the last move, so the square
---            stays where it was and a later check-in tries again (the allowance grows with time)
+--   tooFast  the phone is further away than the speed rule allows, so the square stays where it
+--            was and a later check-in tries again (the allowance grows with time)
 -- A check-in within 20 seconds of the last one is counted as a check-in but doesn't move anything.
 create function public.live_ping(
   lat double precision default null,
@@ -175,8 +203,6 @@ declare
   review_point jsonb;
   here extensions.geography;
   ongoing public.availability;  -- the live session
-  moved_m double precision;
-  allowed_m double precision;
   moved boolean := false;
   too_fast boolean := false;
 begin
@@ -204,13 +230,12 @@ begin
     and (ongoing.last_seen_at is null or ongoing.last_seen_at <= now() - interval '20 seconds')
   then
     here := extensions.st_setsrid(extensions.st_makepoint(lng, lat), 4326)::extensions.geography;
-    moved_m := extensions.st_distance(ongoing.location, here);
     -- 150 m or less is GPS wobble, as in go_green
-    if moved_m > 150 then
-      -- 10 km/h, counted from the last move (or from going live)
-      allowed_m := 150 + 10000.0 / 3600
-        * extract(epoch from now() - coalesce(ongoing.moved_at, ongoing.started_at));
-      if moved_m <= allowed_m then
+    if extensions.st_distance(ongoing.location, here) > 150 then
+      -- the speed rule, measured between the stored square and the new one
+      if extensions.st_distance(ongoing.location, private.cell_center(lat, lng))
+        <= private.live_move_allowance(ongoing)
+      then
         moved := true;
       else
         too_fast := true;

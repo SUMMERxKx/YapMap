@@ -8,9 +8,10 @@
 // on screen only, and the caller tells the person to keep Yap open.
 
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 import { formatTimeOfDay } from '@/lib/format-time';
-import type { LivePosition } from '@/lib/live-check-in';
+import { CHECK_IN_EVERY_MS, type LivePosition } from '@/lib/live-check-in';
 import { toPhoneTime } from '@/lib/server-clock';
 import { inExpoGo } from '@/live/expo-go';
 import { palette } from '@/theme/tokens';
@@ -24,10 +25,7 @@ export function liveNoticeText(expiresAt: number) {
   return `Visible nearby until ${formatTimeOfDay(toPhoneTime(expiresAt))}. Tap to open Yap.`;
 }
 
-type Listener = {
-  onPosition: (position: LivePosition) => void;
-  onLost: () => void; // the phone stopped giving positions, e.g. location was turned off
-};
+type Listener = (position: LivePosition) => void;
 
 // Who receives positions. Null when nothing is live in this JS context, for example when Android
 // restarted the service on its own after the app was closed.
@@ -48,18 +46,14 @@ function toPosition(location: Location.LocationObject): LivePosition {
 if (!inExpoGo) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const TaskManager = require('expo-task-manager') as typeof import('expo-task-manager');
-  TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LIVE_LOCATION_TASK, async ({ data, error }) => {
+  TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LIVE_LOCATION_TASK, async ({ data }) => {
     if (!listener) {
       // Nothing is live here to send positions for. The server ends the session on its own.
       await Location.stopLocationUpdatesAsync(LIVE_LOCATION_TASK).catch(() => undefined);
       return;
     }
-    if (error) {
-      listener.onLost();
-      return;
-    }
     const latest = data?.locations?.at(-1);
-    if (latest) listener.onPosition(toPosition(latest));
+    if (latest) listener(toPosition(latest));
   });
 }
 
@@ -69,8 +63,11 @@ async function startBackgroundUpdates(expiresAt: number) {
     await Location.startLocationUpdatesAsync(LIVE_LOCATION_TASK, {
       // About 100 m, mostly from Wi-Fi and cell towers: the server keeps only 100 m squares.
       accuracy: Location.Accuracy.Balanced,
-      distanceInterval: 50,
-      timeInterval: 60 * 1000, // Android
+      // iPhone sends a position for every 50 m walked and keeps Yap's timers running meanwhile.
+      // Android stops an app's timers in the background, so it sends a position every half
+      // minute, moved or not: each one lets the check-in loop see whether a check-in is due.
+      distanceInterval: Platform.OS === 'android' ? 0 : 50,
+      timeInterval: CHECK_IN_EVERY_MS / 2, // Android
       activityType: Location.ActivityType.Fitness, // iPhone: someone walking around
       pausesUpdatesAutomatically: false, // iPhone keeps Yap running for the whole session
       showsBackgroundLocationIndicator: true,
@@ -92,20 +89,19 @@ async function startForegroundWatcher(receiver: Listener) {
   try {
     const subscription = await Location.watchPositionAsync(
       { accuracy: Location.Accuracy.Balanced, distanceInterval: 50, timeInterval: 60 * 1000 },
-      (location) => listener?.onPosition(toPosition(location)),
-      () => listener?.onLost(),
+      (location) => listener?.(toPosition(location)),
     );
     if (listener === receiver) watcher = subscription;
     else subscription.remove(); // stopped while starting
   } catch {
-    if (listener === receiver) receiver.onLost();
+    // No positions. The check-ins still go, from where the person went live.
   }
 }
 
 /**
- * Starts delivering positions for the live session ending at `expiresAt` (the server's clock).
- * Call it while Yap is on screen. Resolves to 'background' when positions keep coming with Yap in
- * the background, or 'foreground' when they only come while Yap is open.
+ * Starts delivering positions to `receiver` for the live session ending at `expiresAt` (the
+ * server's clock). Call it while Yap is on screen. Resolves to 'background' when positions keep
+ * coming with Yap in the background, or 'foreground' when they only come while Yap is open.
  */
 export async function startLiveLocation(expiresAt: number, receiver: Listener): Promise<'background' | 'foreground'> {
   await stopLiveLocation();

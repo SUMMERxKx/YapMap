@@ -29,6 +29,7 @@ string, which the client parses with \code{Date.parse}.
   \bottomrule
   \endfoot
   \code{go_green(lat double precision, lng double precision, accuracy double precision, minutes integer, note text default '')} & \code{jsonb} & plpgsql; \texttt{\{startedAt, expiresAt\}} \\
+  \code{live_ping(lat double precision default null, lng double precision default null, accuracy double precision default null)} & \code{jsonb} & plpgsql; \texttt{\{live: false\}} or \texttt{\{live: true, expiresAt, moved, tooFast\}} \\
   \code{update_note(note text)} & \code{void} & plpgsql \\
   \code{go_offline()} & \code{void} & sql \\
   \code{nearby()} & \code{setof jsonb} & plpgsql (volatile: it counts the call); person cards \\
@@ -77,6 +78,7 @@ string, which the client parses with \code{Date.parse}.
   \code{private.person_card(target uuid)} & \code{jsonb} & sql, stable, definer; no API role \\
   \code{private.near_each_other(a uuid, b uuid)} & \code{boolean} & sql, stable, definer; no API role \\
   \code{private.cell_center(lat double precision, lng double precision)} & \code{geography} & sql, immutable, not definer; no API role \\
+  \code{private.live_move_allowance(live availability)} & \code{double precision} & sql, stable, not definer; no API role; metres, used by \code{go_green} and \code{live_ping} \\
   \code{private.require_active(uid uuid)} & \code{void} & plpgsql, stable, definer; no API role \\
   \code{private.count_call(uid uuid, list_name text, max_calls integer, per interval)} & \code{void} & plpgsql, definer; no API role \\
   \code{private.my_position(uid uuid)} & \code{geography} & sql, stable, definer; no API role \\

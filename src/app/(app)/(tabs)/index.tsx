@@ -11,7 +11,6 @@ import { AppText } from '@/components/ui/app-text';
 import { Button, IconButton } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/info-note';
 import { useForegroundLocation } from '@/hooks/use-foreground-location';
-import { useNotificationsAllowed } from '@/hooks/use-notifications-allowed';
 import { errorMessage } from '@/lib/error-message';
 import { useCountdown } from '@/hooks/use-countdown';
 import { formatMinutesLeft } from '@/lib/format-time';
@@ -27,7 +26,6 @@ export default function GoLive() {
   const offlinePending = useStore((state) => state.offlinePending);
   const preferences = useStore((state) => state.livePreferences);
   const liveLocation = useStore((state) => state.liveLocation);
-  const notificationsAllowed = useNotificationsAllowed();
   const location = useForegroundLocation();
   const left = useCountdown(availability?.expiresAt);
   const live = availability !== null;
@@ -93,19 +91,6 @@ export default function GoLive() {
               <InfoNote tone="warning" icon="phone-portrait-outline" title="Keep Yap open to stay visible.">
                 This phone can't keep you live with Yap in the background.
               </InfoNote>
-            )}
-            {live && liveLocation === 'lost' && (
-              <InfoNote tone="warning" icon="location-outline" title="Location stopped.">
-                You're still live where Yap last saw you. Turn location back on in Settings.
-              </InfoNote>
-            )}
-            {live && liveLocation === 'background' && notificationsAllowed === false && (
-              <View style={{ gap: spacing.sm }}>
-                <InfoNote icon="notifications-off-outline" title="Notifications are off.">
-                  Turn them on to see that you're live and hear when someone says hi while Yap is in the background.
-                </InfoNote>
-                <Button label="Open Settings" variant="outline" size="small" icon="settings-outline" onPress={() => Linking.openSettings()} />
-              </View>
             )}
             {expired && !live && (
               <InfoNote icon="time-outline" title="Your time's up." onDismiss={dismissExpired}>

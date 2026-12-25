@@ -1,6 +1,6 @@
 # Yap Privacy Policy
 
-**Last updated:** 10 December 2026
+**Last updated:** 25 December 2026
 
 Yap is an app for meeting people who are nearby, in person. It is made by Samar Khajuria
 ("we", "us"). This policy explains what Yap keeps about you, why, who helps us run it, how
@@ -47,7 +47,10 @@ Questions or requests: **support@samarxkx.dev**.
 
 - **Your area:** your phone sends its location, and we store only the centre of the square of
   about 100 metres it falls in, never the exact point (plus how accurate your phone says the
-  location is, between 0 and 50 metres). We also keep the **note** you add ("How to find me")
+  location is, between 0 and 50 metres). While you're live, your phone keeps sending its
+  location, also when Yap is in the background or your screen is locked, so your area stays
+  right as you walk around. It stops when you go offline or your time runs out. We still keep
+  only the latest square. We also keep the **note** you add ("How to find me")
   and when your session started and ends. We use the area only to work out who is in the same
   square as you or one next to it. It is **never shown to anyone**, and your live session is
   **deleted when you get off or your time runs out** (within a minute). The area is also kept as
@@ -55,6 +58,10 @@ Questions or requests: **support@samarxkx.dev**.
 - **The times you started a session or moved** (not where), kept for 10 minutes so the app can
   limit how often a live location can change. This stops people from hopping around to find
   out who is live where.
+- **When your phone last checked in and when your area last moved** while you're live. Your
+  phone checks in about once a minute. We use the check-in time to take you offline if your
+  phone stops answering for 5 minutes (for example if it runs out of battery), and the move
+  time to limit how fast a live area can move. Both are deleted with your live session.
 
 ### Saying hi and chatting
 
@@ -136,8 +143,8 @@ change a few times in 10 minutes, and it is never shown to anyone.
 
 ### What we don't collect
 
-No contacts, no advertising identifiers, no tracking, no background location, no microphone,
-and no payment details. Yap has no ads, no in-app purchases, and no analytics or crash
+No contacts, no advertising identifiers, no tracking, no location when you're not live or
+using the map, no microphone, and no payment details. Yap has no ads, no in-app purchases, and no analytics or crash
 reporting tools of its own. Google Maps on Android collects the data described above.
 
 ## Who sees what
@@ -178,7 +185,7 @@ someone's safety.
 
 | Data | Kept until |
 | --- | --- |
-| Server live area and note | You get off, or your time runs out (deleted within a minute) |
+| Server live area, note, last check-in time and last move time | You get off, your time runs out, or your phone stops checking in for 5 minutes (deleted within a minute) |
 | Live duration and optional note saved on this device | You change or clear them in Live preferences, delete your account on this device, or clear app storage |
 | Last known area (from the map or going live) | Until a newer one replaces it, or you delete your account; the map uses it for 2 hours |
 | Location-change times | 10 minutes |
@@ -230,8 +237,17 @@ and we'll delete your account within 30 days. The steps are also at
 
 - **See or correct your data:** your profile is in the app, and you can edit it any time.
   For a copy of everything we hold about you, email us.
-- **Location:** Yap only asks for your location while the app is open. You can turn it off in
-  your phone's settings at any time; you just won't be able to go live or see the map.
+- **Location:** Yap asks for your location only "While using the app". While you're live it
+  keeps using it with Yap in the background, until you go offline or your time runs out. Your
+  phone shows when this happens: iPhone shows its location indicator and, unless you turned Live
+  Activities off, a Live Activity; Android shows a "You're live on Yap" notification, unless you
+  turned Yap's notifications off. You can turn location off in your phone's settings at any
+  time; you just won't be able to go live or see the map.
+- **Notifications:** Yap uses notifications on your phone to show that you're live, to tell you
+  when someone says hi while Yap is in the background, and to tell you when your live time is
+  up. They are created on your phone, not sent from our servers. Yap asks once, the first time
+  you go live, and you can go live whatever you answer. You can turn them off in your phone's
+  settings.
 - **Photos and camera:** used only when you choose a photo or take one. Yap does not ask for selfies, does not compare faces and does not verify who you are.
 - **Delete:** as described above.
 

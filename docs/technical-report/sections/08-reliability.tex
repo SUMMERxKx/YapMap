@@ -14,8 +14,9 @@ The design assumes five kinds of failure:
 \begin{itemize}
   \item \textbf{Lost Realtime events.} Realtime does not replay changes sent while a channel was
     disconnected, so any event can be missed.
-  \item \textbf{Background suspension.} Without push notifications, an app in the background receives
-    nothing.
+  \item \textbf{Background suspension.} Yap sends no push notifications. While the user is live the
+    phone keeps Yap running in the background, but Android stops an app's timers there. When the user is
+    not live, or has closed Yap, the app receives nothing.
   \item \textbf{Network loss.} Any call can fail, including a call whose effect matters to someone else,
     such as going offline.
   \item \textbf{Restart.} The app can be closed while live, waiting for an answer or in a chat.
@@ -179,10 +180,28 @@ requires, and copes with the device clock being changed.
 
 \section{Staying reachable without push notifications}
 
-Yap does not send push notifications, so a request reaches a user only while the app is open. Two choices
-follow from that. While the user is live, the app keeps the screen awake. And every screen that a request
+Yap does not send push notifications, so a request reaches a user only while the app is running. Three
+choices follow from that. While the user is live, the session keeps Yap running in the background
+(\cref{sec:flow-live}): the phone shows that the user is live, and a request that arrives there raises a
+notification made on the phone itself, \ui{Sam said hi}. On Android, where the timers behind the Realtime
+connection stop in the background, every check-in made there also asks the server for a waiting request,
+so one is noticed within a minute or two of its five. And every screen that a request
 or a chat opens is a normal route (\code{/incoming}, \code{/chat}), opened by the \code{(app)} layout, so a
-push notification added later can open the same routes.
+push notification added later can open the same routes. A user who has swiped Yap away, or whose phone is
+off, still misses requests.
+
+\section{Sessions that stop checking in}
+
+A live session used to run to its end time whatever happened to the phone. Now the app checks in every
+minute while live (\code{live_ping}), and the minute job ends a session that has checked in at least once
+and then gone five minutes without a check-in. A phone that died, lost its connection for that long, or
+had Yap swiped away therefore stops being listed within about six minutes. A check-in that fails is tried
+again a minute later, and a session ended this way looks to the app like one whose time ran out: the next
+check-in or catch-up is told the session is over and the app goes offline. On Android, swiping Yap away
+also stops the notice and the position updates at once. On iPhone the Live Activity cannot be removed by
+an app that is no longer running, so it is given a stale date five minutes after each check-in and turns
+grey, without a countdown, when that passes. When Yap next starts and finds no live session, or the user
+signs out, it stops any notice, position updates or Live Activity left over.
 
 \section{Error handling}
 
@@ -211,7 +230,11 @@ text, and an action that failed can simply be tried again.
     Nearby refresh & every 20\,s, foreground only & \code{useNearbyPolling} \\
     Answer poll & every 7\,s & \code{waitForAnswer} \\
     Answer timer & end time plus 3\,s & \code{waitForAnswer} \\
-    End of live session & at the server's end time & \code{(app)/_layout} \\
+    End of live session & at the server's end time; in the background on Android, at the next check-in after it & \code{(app)/_layout}; the check-in loop \\
+    Live check-in & every minute; a 15\,s timer and each delivered position ask whether one is due & \code{check-in-loop.ts} \\
+    Position while live & iPhone: every 50\,m walked. Android: every 30\,s & \code{live-location.ts} \\
+    Check-in rule & 5 minutes without a check-in ends the session & \code{expire_stale} \\
+    Live Activity stale date & 5 minutes after the last check-in, or the end time if sooner & \code{live-activity.ts} \\
     Countdown clock & every second, while shown & \code{useClock} \\
     Location fix & up to 8\,s & \code{useForegroundLocation}, map \\
     Nearby prompt & 8\,s on screen & \code{NearbyToast} \\
