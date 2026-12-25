@@ -176,6 +176,8 @@ npm run test:auth    # stepped auth, verification/reset, optional names and keyb
 npm run test:profiles # profile rendering, privacy, navigation and request-state regressions
 npm run test:edit-profile # Edit profile, the photo grid and the prompt screens
 npm run test:profile-api # how photos and prompts are read and saved
+npm run test:theme   # the theme choice in Settings: applying, saving and falling back to System
+npm run test:duration # the live duration slider: 5-minute steps from 5 to 60, live readout, screen readers
 npx expo-doctor
 ```
 

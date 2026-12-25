@@ -1,9 +1,13 @@
-// How long to stay live, in Live preferences: 5 to 60 minutes in 5-minute steps, set with
-// minus and plus buttons on either side of a large readout of the chosen length.
+// How long to stay live, in Live preferences and the last step of profile setup: a slider of
+// 5 to 60 minutes in 5-minute steps, with the chosen length beside the label (updating as the
+// thumb moves) and the two ends of the range under it. The same slider as the events distance
+// on the Map tab.
+//
+// Screen readers meet one adjustable control, "Duration, 30 minutes", and swipe up or down to
+// move exactly 5 minutes. The slider inside is hidden from them, since phones step a slider by a
+// share of its range rather than by our step.
 
-import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
-import type { ComponentProps } from 'react';
+import Slider from '@react-native-community/slider';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import { LIVE_MINUTES } from '@/data/constants';
@@ -11,102 +15,71 @@ import { clampLiveMinutes } from '@/lib/live-duration';
 import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
-import { AnimatedPressable, usePressFeedback } from '@/components/ui/press-feedback';
+import { FieldLabel } from '@/components/ui/form-section';
 
 type Props = { value: number; onChange: (value: number) => void };
 
-const RANGE_TEXT = `${LIVE_MINUTES.min} to ${LIVE_MINUTES.max} minutes`;
+const HINT = `From ${LIVE_MINUTES.min} to ${LIVE_MINUTES.max} minutes, in ${LIVE_MINUTES.step}-minute steps.`;
 
 export function DurationPicker({ value, onChange }: Props) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, layout, spacing } = useTheme();
+  // A saved length off the steps (such as an older 120) shows as the nearest one.
   const minutes = clampLiveMinutes(value);
 
-  const change = (by: number) => {
-    const next = clampLiveMinutes(minutes + by);
-    if (next === minutes) return;
-    Haptics.selectionAsync();
-    onChange(next);
+  const change = (next: number) => {
+    const stepped = clampLiveMinutes(next);
+    if (stepped !== minutes) onChange(stepped);
   };
 
-  // Screen readers swipe up or down on the readout to change it 5 minutes at a time.
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
-    if (event.nativeEvent.actionName === 'increment') change(LIVE_MINUTES.step);
-    if (event.nativeEvent.actionName === 'decrement') change(-LIVE_MINUTES.step);
+    if (event.nativeEvent.actionName === 'increment') change(minutes + LIVE_MINUTES.step);
+    if (event.nativeEvent.actionName === 'decrement') change(minutes - LIVE_MINUTES.step);
   };
 
   return (
     <View
-      style={[
-        styles.box,
-        { borderRadius: radius.md, borderColor: colors.inputBorder, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md },
-      ]}>
-      <StepButton
-        icon="remove"
-        label="5 minutes less"
-        onPress={() => change(-LIVE_MINUTES.step)}
-        disabled={minutes <= LIVE_MINUTES.min}
-      />
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel="Duration"
-        accessibilityValue={{ text: `${minutes} minutes` }}
-        accessibilityHint={`From ${RANGE_TEXT}, in 5-minute steps.`}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={onAccessibilityAction}
-        style={[styles.readout, { gap: spacing.xxs }]}>
-        <AppText variant="title" style={styles.digits}>
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Duration"
+      // The aria form also reaches the web, and on phones it is the same accessibility value.
+      aria-valuetext={`${minutes} minutes`}
+      accessibilityHint={HINT}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={onAccessibilityAction}
+      style={{ gap: spacing.xxs }}>
+      <View style={styles.row}>
+        <FieldLabel label="Duration" />
+        <AppText variant="bodyStrong" color="greenText" style={styles.digits}>
           {minutes} min
         </AppText>
+      </View>
+      <Slider
+        minimumValue={LIVE_MINUTES.min}
+        maximumValue={LIVE_MINUTES.max}
+        step={LIVE_MINUTES.step}
+        value={minutes}
+        onValueChange={change}
+        tapToSeek
+        minimumTrackTintColor={colors.green}
+        // The input outline colour, so the whole range stays visible in dark as well as light.
+        maximumTrackTintColor={colors.inputBorder}
+        thumbTintColor={colors.green}
+        aria-hidden
+        style={{ height: layout.touchTarget }}
+      />
+      <View style={styles.row}>
         <AppText variant="caption" color="textSecondary">
-          {RANGE_TEXT}
+          {LIVE_MINUTES.min} min
+        </AppText>
+        <AppText variant="caption" color="textSecondary">
+          {LIVE_MINUTES.max} min
         </AppText>
       </View>
-      <StepButton
-        icon="add"
-        label="5 minutes more"
-        onPress={() => change(LIVE_MINUTES.step)}
-        disabled={minutes >= LIVE_MINUTES.max}
-      />
     </View>
   );
 }
 
-type StepButtonProps = {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  label: string;
-  onPress: () => void;
-  disabled: boolean;
-};
-
-function StepButton({ icon, label, onPress, disabled }: StepButtonProps) {
-  const { colors, layout, size } = useTheme();
-  const press = usePressFeedback(colors.surfaceMuted, colors.border);
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-      hitSlop={4}
-      style={[
-        styles.stepButton,
-        { width: layout.touchTarget, height: layout.touchTarget, borderRadius: layout.touchTarget / 2 },
-        press.style,
-        disabled && styles.disabled,
-      ]}>
-      <Ionicons name={icon} size={size.iconLarge} color={colors.textPrimary} />
-    </AnimatedPressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  box: { borderWidth: 1.5, flexDirection: 'row', alignItems: 'center' },
-  readout: { flex: 1, alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   digits: { fontVariant: ['tabular-nums'] },
-  stepButton: { alignItems: 'center', justifyContent: 'center' },
-  disabled: { opacity: 0.4 },
 });
