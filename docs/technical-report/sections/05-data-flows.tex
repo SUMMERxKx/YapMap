@@ -115,7 +115,9 @@ picker: it is re-encoded as a JPEG at most 1080 pixels wide (never enlarged) at 
 uploaded to \code{<user-id>/<slot>-<milliseconds>.jpg}. The main photo, the first in the list, is also uploaded as a
 320-pixel copy for avatars; if that upload fails, avatars fall back to the full photo. An
 \code{https://} address is a signed URL of a photo already stored, so its storage path is recovered from
-the URL and kept.
+the URL and kept. When such a stored photo is now the main one and has no small copy yet, the API layer
+signs its path afresh, downloads it and uploads the 320-pixel copy; if that fails, avatars use the full
+photo and the next save tries again.
 
 The API layer then inserts the row on the first save, or updates only the editable columns afterwards.
 It lists the user's folder and removes any file the saved profile no longer uses, such as replaced photos

@@ -38,7 +38,7 @@ of \code{resetPassword}, the error is always reported as \code{INVALID_CODE}.
   \code{fetchMyAccount()} & select own \code{profiles} row; storage \code{createSignedUrls} & \texttt{\{profile, restricted\}}: the \code{Profile} or null, and whether the status is not \code{active} \\
   \code{fetchMyProfile()} & \code{fetchMyAccount} & \code{Profile} or null \\
   \code{onAccountRestricted(fn)} & none; the refusal mapper calls it on \code{account restricted} & --- \\
-  \code{saveProfile(values)} & select own row; storage \code{list} and \code{remove} files the saved row doesn't use; storage \code{upload} for new photos and the 320\,px copy; insert or update; \code{list} and \code{remove} unused files again; then \code{fetchMyProfile} & \code{Profile} \\
+  \code{saveProfile(values)} & select own row; storage \code{list} and \code{remove} files the saved row doesn't use; storage \code{upload} for new photos and the main photo's 320\,px copy (made from a download through a fresh signed URL when a stored photo became the main one); insert or update; \code{list} and \code{remove} unused files again; then \code{fetchMyProfile} & \code{Profile} \\
   \code{signPhotos(paths)} & storage \code{createSignedUrls} for uncached paths & display URLs \\
   \code{forgetSession()} & none; clears the URL cache and removes every Realtime channel & --- \\
   \midrule
@@ -89,6 +89,6 @@ of \code{resetPassword}, the error is always reported as \code{INVALID_CODE}.
 {\raggedright Internal helpers: \code{subscribeAsMe} (sets the Realtime token, then subscribes), \code{signPaths} (the
 signed-URL cache), \code{urlForPath} and \code{urlsForPaths} (look up signed URLs by path), \code{hostPhotoUrl}
 (the host's small photo, else the full one),
-\code{fetchMessages} (the newest 200 messages of a chat or event), \code{uploadJpeg}, \code{ensureUploaded}, \code{removeUnusedPhotos},
-\code{listMyPhotoPaths}, \code{thumbPathFor}, \code{pathFromSignedUrl}, \code{toPeople}, \code{toEvents},
+\code{fetchMessages} (the newest 200 messages of a chat or event), \code{uploadJpeg}, \code{ensureUploaded}, \code{ensureStoredThumb}, \code{removeUnusedPhotos},
+\code{listMyPhotoPaths}, \code{thumbPathFor}, \code{pathFromSignedUrl}, \code{promptsFrom} (the well-formed prompt answers this build knows), \code{toPeople}, \code{toEvents},
 \code{toMessage}, \code{requireUserId}, \code{friendlyAuthError} and \code{friendlyRpcError}.\par}
