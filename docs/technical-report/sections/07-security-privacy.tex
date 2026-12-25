@@ -246,7 +246,7 @@ allows a photo only if all of the following hold:
   \item neither user has blocked the other;
   \item and one of these is true: the owner is on the user's nearby list right now (owner active, live and
     open, and both near each other); a request between them is waiting, or they are chatting or met; or
-    the file is the owner's profile picture and the user has joined an event the owner hosts. Event cards
+    the file is the owner's main photo and the user has joined an event the owner hosts. Event cards
     carry the host's photo path only for the host and the people who joined.
 \end{itemize}
 
@@ -268,10 +268,10 @@ visible or blocks the user in the meantime.
     \textsf{\textbf{Data}} & \textsf{\textbf{Visible to others}} \\
     \midrule
     First and last name & On the person card, in event cards (host) and with every message sent \\
-    Host's profile picture & In event cards and through a signed URL, only to the people who joined the event \\
+    Host's main photo & In event cards and through a signed URL, only to the people who joined the event \\
     Last name, email address & Never \\
     Gender & On the person card, only if the owner chose to show it and did not choose \ui{Prefer not to say} \\
-    Introduction, interests & On the person card \\
+    Introduction, interests, profile prompt answers & On the person card \\
     Photos & Through signed URLs, only while the owner is visible to the viewer (\cref{sec:photo-privacy}) \\
     Live note & On the person card while the owner is live; through \code{request_person} only while the request or chat is still going \\
     Live position, distance & Never \\

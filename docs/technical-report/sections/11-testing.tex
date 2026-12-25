@@ -103,8 +103,8 @@ upload in a day is refused; and an event category outside the app's twelve is re
 The fourth file, \code{supabase/tests/restricted_visibility_test.sql}, has 34 checks for the
 \code{restricted_visibility} migration. For a person hidden after reports and for one suspended by a
 moderator, each of whom met one person who said hi to them and one they said hi to, it checks that both
-partners lose the card from \code{request_person} and can read none of the profile picture, its small copy
-or the gallery photo; that the restricted person still reads their own photos but gets no card or photos
+partners lose the card from \code{request_person} and can read none of the main photo, its small copy
+or the second photo; that the restricted person still reads their own photos but gets no card or photos
 of the people they met; and that \code{restore_user} makes the card and photos visible to both partners again.
 
 The fifth file, \code{supabase/tests/report_context_test.sql}, has 37 checks for the
