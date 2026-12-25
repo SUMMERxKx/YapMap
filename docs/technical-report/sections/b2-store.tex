@@ -114,6 +114,7 @@ actions that change it (\cref{tab:actions}). Components read state with \code{us
 \code{teardownRealtime}, \code{watchAnswer}, \code{onIncoming}, \code{openChat}, \code{syncChatMessages},
 \code{resyncChat}, \code{markChatEnded}, \code{mergeMessages}, \code{addChatMessages},
 \code{loadEventHistory}, \code{retryGoOffline}, \code{clearLiveState}, \code{startTracking} and
-\code{stopTracking}. \code{startTracking} runs when a live session is set or found with Yap on screen;
+\code{stopTracking}. \code{startTracking} runs when a live session is set or found with Yap on screen,
+and again from the catch-up when Yap left the screen before it could start;
 \code{stopTracking} runs whenever the live state is cleared, at sign-out, and when a start-up finds no
 live session, so that nothing left by an earlier run keeps saying the user is live.\par}

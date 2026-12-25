@@ -152,7 +152,9 @@ minutes left, and a tap takes the user offline.
 
 \paragraph{Staying live} A session keeps going when the user leaves Yap or locks the phone. When the
 store has a live session and Yap is on screen (after going live, or after a restart finds one), it starts
-three things through \code{src/live/live-tracking.ts}, and stops them all when the session ends:
+three things through \code{src/live/live-tracking.ts}, and stops them all when the session ends. If Yap
+has left the screen before they could start, for example minimised while the tap on \ui{YAP} was still
+being answered, the store starts them when Yap is next on screen:
 
 \begin{itemize}
   \item \textbf{Position updates} (\code{live-location.ts}): \code{expo-location}'s background updates
@@ -194,8 +196,9 @@ visible.} The server ends a session that has checked in and then goes five minut
 Two notifications are made on the phone itself (\code{live-notifications.ts}); nothing is sent from a
 server. \ui{Sam said hi} appears when a request arrives while Yap is in the background, and a quiet
 \ui{Your live time is up.} when the session ends there. Because Android also stops the timers that keep
-the Realtime connection open, each check-in made in the background asks the server for a waiting request
-as well.
+the Realtime connection open, each check-in made in the background also asks the server whether an open
+chat is still on and for a waiting request. A request on the phone whose five minutes are up no longer
+holds back the next one, although no timer has cleared it.
 
 \paragraph{The nearby list} One shared list in the store serves the \ui{Nearby} tab, the person sheet and
 the nearby prompts. A single poll refreshes it every 20 seconds while the user is live and the app is in

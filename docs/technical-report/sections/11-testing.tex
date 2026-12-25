@@ -138,9 +138,10 @@ position, and nor do anyone's until the server has said the account is an ordina
 with a check-in at an accuracy of 149 and 150 metres and not at 151, with none, or with an invalid one,
 and one rough position far away never reaches the server; Android is asked for a position at least every
 minute and its notice carries the real end
-time on the phone's clock; and the store starts and stops tracking, removes a left-over live notice when
-it finds no live session or the user signs out, and raises the two notifications only with Yap in the
-background. The phone itself (background location, the notice on screen, the Live Activity) is checked
+time on the phone's clock; and the store starts and stops tracking, starts it on return when Yap was
+minimised before or while it started, removes a left-over live notice when it finds no live session or
+the user signs out, raises the two notifications only with Yap in the background, and still announces a
+say-hi there after an earlier one ran out unanswered or the other person ended a chat. The phone itself (background location, the notice on screen, the Live Activity) is checked
 by hand on real phones.
 
 \section{Pre-merge review pipeline}

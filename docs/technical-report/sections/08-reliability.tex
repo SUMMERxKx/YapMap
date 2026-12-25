@@ -184,8 +184,8 @@ Yap does not send push notifications, so a request reaches a user only while the
 choices follow from that. While the user is live, the session keeps Yap running in the background
 (\cref{sec:flow-live}): the phone shows that the user is live, and a request that arrives there raises a
 notification made on the phone itself, \ui{Sam said hi}. On Android, where the timers behind the Realtime
-connection stop in the background, every check-in made there also asks the server for a waiting request,
-so one is noticed within a minute or two of its five. And every screen that a request
+connection stop in the background, every check-in made there also asks the server whether an open chat
+is still on and for a waiting request, so one is noticed within a minute or two of its five. And every screen that a request
 or a chat opens is a normal route (\code{/incoming}, \code{/chat}), opened by the \code{(app)} layout, so a
 push notification added later can open the same routes. A user who has swiped Yap away, or whose phone is
 off, still misses requests.

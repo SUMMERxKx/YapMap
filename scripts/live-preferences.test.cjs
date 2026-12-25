@@ -134,6 +134,7 @@ function storeHarness() {
     '@/lib/error-message': loadTypeScript('src/lib/error-message.ts'),
     '@/lib/format-person': loadTypeScript('src/lib/format-person.ts', { '@/data/constants': constants }),
     '@/lib/live-duration': liveDuration,
+    '@/lib/server-clock': loadTypeScript('src/lib/server-clock.ts'),
     '@/state/saved-prefs': storage.prefs,
     // Background live has its own tests (scripts/tests/background-live.test.cjs).
     '@/live/live-notifications': { notifyLiveEnded: async () => {}, notifySaidHi: async () => {} },

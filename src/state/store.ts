@@ -29,6 +29,7 @@ import { errorMessage } from '@/lib/error-message';
 import { displayName } from '@/lib/format-person';
 import type { LivePosition } from '@/lib/live-check-in';
 import { clampLiveMinutes } from '@/lib/live-duration';
+import { serverNow } from '@/lib/server-clock';
 import { notifyLiveEnded, notifySaidHi } from '@/live/live-notifications';
 import { startLiveTracking, stopLiveTracking, type LiveLocationMode } from '@/live/live-tracking';
 import { clampRadiusKm, DEFAULT_LIVE_PREFERENCES, forgetPrefs, loadPrefs, savePrefs, type LivePreferences } from '@/state/saved-prefs';
@@ -301,7 +302,7 @@ async function restoreLiveAndChat() {
         expiresAt: live.expiresAt,
       },
     });
-    if (state.appActive) void startTracking(null);
+    void startTracking(null);
   } else if (!state.availability) {
     // Not live: a notice or Live Activity left by a run of Yap that was closed while live goes.
     stopTracking();
@@ -375,7 +376,7 @@ async function catchUpOnce() {
     if (state.chat) await checkChatStillOn(state.chat.id);
   }
   // Live but not tracked here, e.g. tracking couldn't start while Yap was in the background.
-  if (state.availability && state.appActive) void startTracking(null);
+  void startTracking(null);
   await checkForMissedRequest();
   // Messages sent while away. A chat opened just now loads them when its channel joins.
   if (chatIdBefore !== null && state.chat?.id === chatIdBefore) await syncChatMessages();
@@ -454,7 +455,7 @@ async function checkChatStillOn(chatId: string) {
 
 /** Shows a say-hi request that arrived while the app was in the background or offline. */
 async function checkForMissedRequest() {
-  if (state.incoming || inActiveChat()) return;
+  if (requestOrChatOnScreen()) return;
   try {
     const request = await api.pendingIncoming();
     if (request) await onIncoming(request);
@@ -673,27 +674,42 @@ function sameSession(a: Availability | null, b: Availability | null) {
 }
 
 /**
- * Starts keeping the current live session going on the phone, unless it already is. Needs Yap on
- * screen: iPhone and Android only start background location and the live notice from there.
+ * Starts keeping the current live session going on the phone, unless it already is. Only with
+ * Yap on screen: iPhone and Android only start background location and the live notice from
+ * there, so otherwise it waits for the catch-up when Yap is back.
  * `position` is where the phone was when going live, if known.
  */
 async function startTracking(position: LivePosition | null) {
   const session = state.availability;
-  if (!session || sameSession(trackedSession, session)) return;
+  if (!session || !state.appActive || sameSession(trackedSession, session)) return;
   trackedSession = session;
   const stillThisSession = () => sameSession(state.availability, session) && sameSession(trackedSession, session);
   const mode = await startLiveTracking(session, position, {
-    // Android stops Yap's timers in the background, and the connection that brings a say-hi
-    // depends on them. The check-ins keep going there, so each one also looks for a say-hi.
+    // Android stops Yap's timers in the background, and the connection that brings a say-hi or
+    // the end of a chat depends on them. The check-ins keep going there, so each one also looks
+    // for both.
     onCheckedIn: () => {
-      if (stillThisSession() && !state.appActive) void checkForMissedRequest();
+      if (stillThisSession() && !state.appActive) void checkChatAndMissedRequest();
     },
     // Time ran out, or the server stopped hearing from the phone and ended it.
     onEnded: () => {
       if (stillThisSession()) clearLiveState(true);
     },
   });
-  if (stillThisSession()) set({ liveLocation: mode });
+  if (!stillThisSession()) return;
+  if (mode === 'foreground' && !state.appActive) {
+    // Yap left the screen while this was starting, so it may only look as if this phone can't
+    // stay live in the background. The catch-up starts it again when Yap is back.
+    stopTracking();
+    return;
+  }
+  set({ liveLocation: mode });
+}
+
+/** With Yap in the background: a chat the other person ended, then a say-hi waiting on the server. */
+async function checkChatAndMissedRequest() {
+  if (state.chat) await checkChatStillOn(state.chat.id);
+  await checkForMissedRequest();
 }
 
 /** Stops tracking, and removes a notice or Live Activity left by a run that was closed while live. */
@@ -730,6 +746,16 @@ export async function refreshNearby() {
 /** True while a 1:1 chat is going on (not one the other person has already ended). */
 function inActiveChat() {
   return state.chat !== null && state.chat.status === 'active';
+}
+
+/**
+ * True while a say-hi request or a 1:1 chat is on screen, so a new request has to wait. A request
+ * whose time is up is cleared first: the request screen's countdown does that, and it doesn't
+ * run while Yap is in the background on Android.
+ */
+function requestOrChatOnScreen() {
+  if (state.incoming && state.incoming.expiresAt <= serverNow()) expireIncoming();
+  return state.incoming !== null || inActiveChat();
 }
 
 // A say-hi on its way to the server. Until it answers, `outgoing` isn't set yet, so this stops
@@ -812,11 +838,11 @@ async function onIncoming(request: { id: string; expiresAt: number }) {
   // One thing at a time: while a request or chat is on screen, later ones just expire
   // on the server and their senders see the usual "not this time".
   if (handledRequestIds.has(request.id)) return;
-  if (state.incoming || inActiveChat()) return;
+  if (requestOrChatOnScreen()) return;
   try {
     const from = await api.requestPerson(request.id);
     if (!from || handledRequestIds.has(request.id)) return;
-    if (!state.incoming && !inActiveChat()) {
+    if (!requestOrChatOnScreen()) {
       set({ incoming: { id: request.id, from, expiresAt: request.expiresAt } });
       // Live with Yap in the background: the request screen is waiting, so tell them.
       if (!state.appActive) void notifySaidHi(from.firstName);

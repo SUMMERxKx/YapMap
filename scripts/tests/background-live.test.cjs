@@ -438,14 +438,15 @@ function storeHarness({ startMode = 'background', restoredLive = null } = {}) {
   const tracking = { starts: [], stops: 0, callbacks: null };
   const notices = { saidHi: [], ended: 0 };
   const listeners = { appState: null, incoming: null, auth: null };
-  const server = { pending: null, pendingAsked: 0 }; // a say-hi waiting on the server
+  // What the server knows: the live session, a say-hi waiting and who sent it, the chat's status.
+  const server = { now: 0, live: restoredLive, pending: null, pendingAsked: 0, from: 'Sam', chatStatus: 'accepted' };
   const api = {
     onAccountRestricted() {},
     onAuthStateChange(listener) { listeners.auth = listener; },
     getSessionUser: async () => ({ id: 'alice', email: 'alice@example.com' }),
     fetchMyAccount: async () => ({ profile: { id: 'alice', firstName: 'Alice' }, restricted: false }),
     blockedList: async () => [],
-    myStatus: async () => ({ live: restoredLive, chatId: null, outgoing: null }),
+    myStatus: async () => ({ live: server.live, chatId: null, outgoing: null }),
     pendingIncoming: async () => {
       server.pendingAsked += 1;
       return server.pending;
@@ -454,9 +455,16 @@ function storeHarness({ startMode = 'background', restoredLive = null } = {}) {
       listeners.incoming = onRequest;
       return () => {};
     },
-    requestPerson: async () => ({ id: 'sam', firstName: 'Sam' }),
-    goGreen: async (args) => ({ startedAt: 1000, expiresAt: 1000 + args.minutes * 60000 }),
-    goOffline: async () => {},
+    requestPerson: async () => ({ id: server.from.toLowerCase(), firstName: server.from }),
+    respond: async () => {},
+    subscribeChat: () => () => {},
+    requestStatus: async () => server.chatStatus,
+    goGreen: async (args) => {
+      await tracking.whileGoingLive?.();
+      server.live = { startedAt: 1000, expiresAt: 1000 + args.minutes * 60000, note: args.note };
+      return { startedAt: server.live.startedAt, expiresAt: server.live.expiresAt };
+    },
+    goOffline: async () => { server.live = null; },
     forgetSession() {},
   };
   const storage = { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };
@@ -475,6 +483,7 @@ function storeHarness({ startMode = 'background', restoredLive = null } = {}) {
     '@/lib/error-message': loadTypeScript('src/lib/error-message.ts'),
     '@/lib/format-person': loadTypeScript('src/lib/format-person.ts', { '@/data/constants': constants }),
     '@/lib/live-duration': liveDuration,
+    '@/lib/server-clock': { serverNow: () => server.now },
     '@/state/saved-prefs': loadTypeScript('src/state/saved-prefs.ts', {
       '@react-native-async-storage/async-storage': storage,
       '@/data/constants': constants,
@@ -488,14 +497,18 @@ function storeHarness({ startMode = 'background', restoredLive = null } = {}) {
       startLiveTracking: async (session, position, callbacks) => {
         tracking.starts.push({ session, position });
         tracking.callbacks = callbacks;
-        return startMode;
+        return (await tracking.whileStarting?.()) ?? startMode;
       },
       stopLiveTracking: async () => { tracking.stops += 1; },
     },
   });
   const read = () => store.useStore((state) => state);
   const toBackground = () => listeners.appState('background');
-  return { store, read, tracking, notices, listeners, server, toBackground };
+  const toScreen = async () => {
+    listeners.appState('active');
+    await flush();
+  };
+  return { store, read, tracking, notices, listeners, server, toBackground, toScreen };
 }
 
 const position = { latitude: 50.6745, longitude: -120.3273, accuracy: 10 };
@@ -624,6 +637,96 @@ test('a say-hi while Yap is in the background raises a notification, and not whi
   await flush();
   assert.equal(read().incoming.id, 'r2');
   assert.deepEqual(notices.saidHi, ['Sam'], 'on screen the request screen is enough');
+});
+
+test('a say-hi that ran out unanswered in the background does not hold back the next one', async () => {
+  // Android stops timers in the background, the request screen's countdown among them, so
+  // nothing there clears a request when its 5 minutes are up.
+  const { store, read, tracking, notices, listeners, server, toBackground } = storeHarness();
+  await store.init();
+  await store.goGreen({ minutes: 60, note: '', ...position });
+  await flush();
+  toBackground();
+
+  server.pending = { id: 'r1', expiresAt: 5 * 60_000 };
+  tracking.callbacks.onCheckedIn();
+  await flush();
+  assert.deepEqual(notices.saidHi, ['Sam']);
+
+  server.now = 15 * 60_000;
+  server.from = 'Alex';
+  server.pending = { id: 'r2', expiresAt: 20 * 60_000 };
+  tracking.callbacks.onCheckedIn();
+  await flush();
+  assert.equal(read().incoming.id, 'r2', 'found by the check-in');
+  assert.deepEqual(notices.saidHi, ['Sam', 'Alex']);
+
+  server.now = 30 * 60_000;
+  server.from = 'Kim';
+  listeners.incoming({ id: 'r3', expiresAt: 35 * 60_000 });
+  await flush();
+  assert.equal(read().incoming.id, 'r3', 'or brought by the connection');
+  assert.deepEqual(notices.saidHi, ['Sam', 'Alex', 'Kim']);
+});
+
+test('a chat the other person ended while Yap was in the background does not hold back a say-hi', async () => {
+  const { store, read, tracking, notices, listeners, server, toBackground } = storeHarness();
+  await store.init();
+  await store.goGreen({ minutes: 60, note: '', ...position });
+  await flush();
+  listeners.incoming({ id: 'chat1', expiresAt: 5 * 60_000 });
+  await flush();
+  await store.respondToIncoming(true);
+  assert.equal(read().chat.status, 'active');
+  toBackground();
+
+  server.from = 'Alex';
+  server.pending = { id: 'r2', expiresAt: 9e12 };
+  tracking.callbacks.onCheckedIn();
+  await flush();
+  assert.equal(read().incoming, null, 'one conversation at a time while the chat is on');
+
+  server.chatStatus = 'ended'; // and the connection that would have said so is down
+  tracking.callbacks.onCheckedIn();
+  await flush();
+  assert.equal(read().chat.status, 'other-cancelled');
+  assert.equal(read().incoming.id, 'r2');
+  assert.deepEqual(notices.saidHi, ['Alex']);
+});
+
+test('going live with Yap already minimised starts tracking once Yap is back on screen', async () => {
+  // Finding a position and the server's answer take seconds, and neither phone lets background
+  // location or the live notice start from the background.
+  const { store, read, tracking, toBackground, toScreen } = storeHarness();
+  await store.init();
+  tracking.whileGoingLive = toBackground;
+  await store.goGreen({ minutes: 30, note: '', ...position });
+  await flush();
+  assert.equal(tracking.starts.length, 0, 'nothing is started from the background');
+
+  await toScreen();
+  assert.equal(tracking.starts.length, 1);
+  assert.equal(tracking.starts[0].session.expiresAt, 1000 + 30 * 60000);
+  assert.equal(read().liveLocation, 'background');
+});
+
+test('Yap minimised while tracking was starting: it is started again once Yap is back', async () => {
+  const { store, read, tracking, toBackground, toScreen } = storeHarness();
+  await store.init();
+  tracking.whileStarting = () => {
+    // The phone refuses to start background location from the background.
+    toBackground();
+    tracking.whileStarting = null;
+    return 'foreground';
+  };
+  await store.goGreen({ minutes: 30, note: '', ...position });
+  await flush();
+  assert.equal(tracking.starts.length, 1);
+  assert.equal(read().liveLocation, null, 'not taken as a phone that has to keep Yap open');
+
+  await toScreen();
+  assert.equal(tracking.starts.length, 2);
+  assert.equal(read().liveLocation, 'background');
 });
 
 test('a live notice left by a run that was closed while live is removed when Yap finds no live session', async () => {
