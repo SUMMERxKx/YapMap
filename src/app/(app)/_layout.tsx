@@ -1,4 +1,3 @@
-import { useKeepAwake } from 'expo-keep-awake';
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
@@ -14,7 +13,6 @@ export default function AppLayout() {
   const incomingId = useStore((state) => state.incoming?.id);
   const chatId = useStore((state) => state.chat?.id);
   const expiresAt = useStore((state) => state.availability?.expiresAt);
-  const live = useStore((state) => state.availability !== null);
   const tutorialDue = useStore((state) => state.tutorialDue);
   // The request and chat ids already shown, so each one only takes over the screen once.
   const shown = useRef<{ incoming?: string; chat?: string }>({});
@@ -109,16 +107,6 @@ export default function AppLayout() {
         <Stack.Screen name="delete-account" />
       </Stack>
       <ReviewNotice />
-      {live && <KeepScreenOn />}
     </View>
   );
-}
-
-/**
- * Keeps the screen on while it's shown. Without push notifications a say-hi only arrives
- * while Yap is open, so it stays awake while you're live.
- */
-function KeepScreenOn() {
-  useKeepAwake('yap-live');
-  return null;
 }

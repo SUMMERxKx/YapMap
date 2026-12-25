@@ -69,13 +69,28 @@ message in parentheses where one applies.
     active (\code{account restricted}); duration is 5 to 60 whole minutes (\code{invalid duration}); note of
     at most 60 characters (\code{note too long}); latitude and longitude in range (\code{invalid location}).
     Applies the relocation rules of \cref{sec:relocation-limits} under a per-user lock: a move of 150\,m
-    or less keeps the stored position and start time; a larger move while live must not exceed 150\,m plus
-    10\,km/h over the time since the position was set (\code{moving too fast}); going live when not live
+    or less keeps the stored position and start time; a larger move while live must pass the speed rule it
+    shares with \code{live_ping} (\code{private.live_move_allowance}: 10\,km/h since the cell last moved,
+    plus 150\,m once for a session that has not moved yet), or it is refused (\code{moving too fast});
+    going live when not live
     must be within 5\,km plus 1000\,km/h of the last known position (\code{location jumped}); and at most
     three location changes are allowed in ten minutes, shared with \code{set_map_position} (\code{too many
     location changes}). Stores the centre of the position's cell, the accuracy clamped to 0--50\,m, and the
     session as \code{chatting} if the caller has an accepted chat, otherwise \code{open}, ending
-    \code{minutes} after now. The stored position also becomes the caller's last known position. \\
+    \code{minutes} after now. The stored position also becomes the caller's last known position. Clears
+    the check-in time, since the app checks in again at once. \\
+  \code{live_ping}\newline{\scriptsize lat, lng, accuracy (all optional)}\newline{\scriptsize returns whether still live}
+  & The app's check-in while live, about once a minute, in the foreground or the background. Returns
+    \texttt{\{live: false\}} when the caller has no unexpired session, so a phone still running stops
+    itself. Otherwise records the check-in time and returns \texttt{\{live: true, expiresAt, moved,
+    tooFast\}}. Never changes the end time, the note, the state or the start. Checks: an active profile, as
+    for \code{go_green}; latitude and longitude both given or both left out, and in range (\code{invalid
+    location}). Under the same per-user lock as \code{go_green}: a position more than 150\,m from the stored
+    cell moves the session to the new cell if the speed rule allows it (\code{moved}), and otherwise leaves
+    it where it was (\code{tooFast}) for a later check-in to try again. A check-in without a position
+    counts as a check-in and moves nothing; the app sends one whenever the phone's position is not
+    accurate to 150\,m or better. A move is not counted as a
+    location change, and the new cell becomes the caller's last known position. \\
   \code{update_note}\newline{\scriptsize note}
   & Replaces the live note. Checks: an active profile, as for \code{go_green}; at most 60 characters
     (\code{note too long}). Does nothing if the caller is not live. \\
@@ -179,8 +194,8 @@ message in parentheses where one applies.
     live position is already there. \\
   \code{events_near}\newline{\scriptsize radius\_m}\newline{\scriptsize returns event cards}
   & Returns up to 50 event cards within \code{radius_m} (default 10\,km, never more than 50\,km) of the
-    position the server holds for the caller: the last position \code{set_map_position} or \code{go_green}
-    stored, if set in the last two hours (\code{location needed} otherwise). Only events that started less than three hours ago or
+    position the server holds for the caller: the last position \code{set_map_position}, \code{go_green}
+    or \code{live_ping} stored, if set in the last two hours (\code{location needed} otherwise). Only events that started less than three hours ago or
     have not started, whose host is active and not blocked in either direction, ordered by start time.
     At most 20 calls a minute (\code{too many lookups}). \\
   \code{create_event}\newline{\scriptsize emoji, title, description, lat, lng, starts\_at\_ms}\newline{\scriptsize returns an event card}
@@ -223,11 +238,13 @@ function that can change a given table.
   \tablefont
   \newcommand{\h}[1]{\rotatebox{90}{\code{#1}}}
   \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.14}% so the table fits on one page
   \begin{tabular}{@{}l*{9}{>{\centering\arraybackslash}p{8.5mm}}@{}}
     \toprule
     & \h{profiles} & \h{availability} & \h{chat_requests} & \h{messages} & \h{events} & \h{event_members} & \h{blocks} & \h{reports} & \h{location_changes} \\
     \midrule
     \code{go_green} & R & RIU & R & & & & & & RI \\
+    \code{live_ping} & R & RU & & & & & & & \\
     \code{set_map_position} & R & R & & & & & & & RI \\
     \code{update_note} & R & U & & & & & & & \\
     \code{go_offline} & & D & U & & & & & & \\
@@ -261,9 +278,9 @@ function that can change a given table.
   the user's id to null in \code{reports}. Before that it deletes the user's rows in
   \code{private.banned_identities} (except a \code{removed} ban) and \code{private.photo_uploads}, which have no foreign key.
   \textsuperscript{\dag}\,By cascade from the deleted event; \code{leave_event} by its host deletes in the same way.
-  Not shown: \code{create_event} also inserts into \code{private.event_posts}; \code{set_map_position}
-  and \code{go_green} write \code{private.last_positions}, which they, \code{events_near} and
-  \code{join_event} read; and \code{nearby} and \code{events_near} count calls in
+  Not shown: \code{create_event} also inserts into \code{private.event_posts}; \code{set_map_position},
+  \code{go_green} and \code{live_ping} write \code{private.last_positions}, which the first two,
+  \code{events_near} and \code{join_event} read; and \code{nearby} and \code{events_near} count calls in
   \code{private.call_counts}. The minute job prunes the event posts and call counts.
 \end{table}
 
@@ -328,6 +345,7 @@ caller, or reads no tables at all.
   \code{person_card(target)} & The JSON card that is all another user may see of a profile \\
   \code{near_each_other(a, b)} & True if both users are live and their cell centres are at most 150\,m apart: the same cell or a touching one \\
   \code{cell_center(lat, lng)} & The centre of the cell of about 100\,m a position falls in; the only position ever stored \\
+  \code{live_move_allowance(session)} & How far a live session's cell may move now: 10\,km/h for the time since it last moved, plus 150\,m once for a session that has not moved since going live. Used by \code{go_green} and \code{live_ping} \\
   \code{my_position(user)} & The position the server holds for a user: the last position from the map or going live, if set in the last two hours \\
   \code{require_active(user)} & Refuses with \code{not signed in}, \code{profile not ready} or \code{account restricted} unless the user has an active adult profile \\
   \code{count_call(user, list, max, per)} & Counts a call to \code{nearby} or \code{events_near} in a fixed window and refuses past the limit (\code{too many lookups}) \\
@@ -471,9 +489,11 @@ operator runs \code{scripts/seed-review-accounts.mjs}, which takes the passwords
 
 \code{review_location()} returns the fixed demonstration point (49.2827, $-$123.1207, in Vancouver) when
 the caller is enrolled and null otherwise; the app uses it, after asking for location permission as for
-everyone, in place of the phone's position and shows a \ui{Store review demonstration} notice.
-\code{set_map_position} and \code{go_green} also replace an enrolled caller's coordinates with that point
-on the server, then run their usual checks unchanged. \code{private.same_review_space(a, b)} is true when
+everyone, in place of the phone's position and shows a \ui{Store review demonstration} notice. While
+an enrolled account is live, location updates still run on the phone, because they keep Yap running in
+the background, but its check-ins carry no position, so the phone's position is never sent.
+\code{set_map_position}, \code{go_green} and \code{live_ping} also replace an enrolled caller's coordinates
+with that point on the server, then run their usual checks unchanged. \code{private.same_review_space(a, b)} is true when
 neither or both users are in the same pair; \code{blocked_between} treats any other pair of users as
 blocked, so nearby lists, requests, event discovery and joining and photo access stay inside each space,
 and \code{private.file_report} refuses a report across spaces (\code{not available}). Ordinary accounts
@@ -486,7 +506,9 @@ The \code{pg_cron} job \code{yap-expire-stale} runs \code{private.expire_stale()
 time-based rules hold even when no app is open:
 
 \begin{enumerate}
-  \item It deletes every live session whose end time has passed.
+  \item It deletes every live session whose end time has passed, and every session that has checked in
+    at least once and then gone five minutes without a check-in (a phone that died or an app that was
+    closed). A session that never checked in is left to its end time.
   \item It marks as \code{expired} every \code{pending} request whose five minutes are up or whose sender
     is no longer live.
   \item It marks as \code{cancelled} every \code{accepted} chat in which neither person is live any more.

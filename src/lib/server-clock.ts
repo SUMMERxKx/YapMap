@@ -19,3 +19,8 @@ export function serverNow() {
 export function syncServerClock(serverTimeMs: number, sentAt: number, receivedAt: number) {
   offsetMs = Math.round(serverTimeMs - (sentAt + receivedAt) / 2);
 }
+
+/** A time on the server's clock, as the phone's clock shows it. For showing times of day. */
+export function toPhoneTime(serverTimeMs: number) {
+  return serverTimeMs - offsetMs;
+}

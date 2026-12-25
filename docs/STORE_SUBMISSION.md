@@ -185,7 +185,7 @@ below is **used for App Functionality** only and **used for tracking: no**. Ever
 | --- | --- | --- |
 | Contact Info | **Email Address** | Sign-in |
 | Contact Info | **Name** | First and last name on the profile |
-| Location | **Precise Location** | The phone's position while live or on the map, stored only as a square of about 100 m (the live session deleted when you get off; only the last known square kept, to check the next one) |
+| Location | **Precise Location** | The phone's position while live (also with Yap in the background) or on the map, stored only as a square of about 100 m (the live session deleted when you get off; only the last known square kept, to check the next one) |
 | User Content | **Photos or Videos** | Profile photos |
 | User Content | **Emails or Text Messages** | Chat and group messages |
 | User Content | **Other User Content** | Intro, interests, prompt answers, live note, events, reports |
@@ -265,7 +265,7 @@ requests in the Precise location row, select App functionality as the sharing pu
 
 | Category / type | Source and data | Required or optional | Shared | Collection purposes |
 | --- | --- | --- | --- | --- |
-| Location / Precise location | Yap: phone position, stored as a roughly 100 m square; event coordinates | Optional: user chooses location features or creates an event | Yes: Google receives the map area, which can reflect the user’s location; expected nearby/event disclosure uses the user-initiated exception | App functionality |
+| Location / Precise location | Yap: phone position while live (including in the background) and while using the map, stored as a roughly 100 m square; event coordinates | Optional: user chooses location features or creates an event | Yes: Google receives the map area, which can reflect the user’s location; expected nearby/event disclosure uses the user-initiated exception | App functionality |
 | Personal info / Name | Yap: profile name | Required for profile | No: expected profile display uses the user-initiated exception | App functionality, Account management |
 | Personal info / Email address | Yap: sign-in, hashed bans and tester invitations | Required for account | No: service providers and expected tester invitations | Account management, Fraud prevention, security, and compliance |
 | Personal info / User IDs | Yap: account ID | Required | No: service providers and expected user interactions | App functionality, Account management |
@@ -316,6 +316,24 @@ Recheck the answers across all versions still distributed on Play, not just the 
 Not collected: financial info, health, contacts, calendar, audio, files, web browsing and the
 advertising ID.
 
+### Foreground service declaration
+
+Play Console asks for this because the app's manifest has `FOREGROUND_SERVICE_LOCATION`: Policy
+and programs → App content → Foreground service permissions.
+
+- Type: **Location**.
+- Description: "While someone chooses to be live on Yap (5 to 60 minutes, picked by them), Yap
+  keeps their approximate area up to date so people nearby can find them as they walk around.
+  The service starts only when the user taps YAP to go live, shows an ongoing notification with
+  the end time, and stops when they go offline, their time runs out, or they swipe Yap away."
+- Video: a short screen recording of going live, leaving the app, the "You're live on Yap"
+  notification showing, and the notification going away on Go offline. Record it on a preview
+  build (background live does not run in Expo Go).
+
+Tapping the notification reopens Yap on the screen it was left on. It does not open Go live.
+Yap does not use the background location permission, so Play's separate location permissions
+declaration does not apply.
+
 ## 5. Content rating and audience
 
 **Apple age rating** (App Store Connect → App Information → Age Rating):
@@ -338,18 +356,26 @@ advertising ID.
 - **Target audience:** **18 and over** only. Not designed for children.
 - **Ads:** No ads. **News app:** No. **Government app:** No. **Financial features:** None.
   **Health:** No.
-- **Permissions:** location is foreground only (no background location declaration). The iOS
+- **Permissions:** location is "While using the app" only. There is no background location
+  permission (`ACCESS_BACKGROUND_LOCATION` is blocked and iOS never asks for "Always"). While
+  live, the app keeps receiving location in the background through a location foreground service
+  on Android (see "Foreground service declaration" above) and the iOS `location` background
+  mode, both started from the screen when the user taps YAP. The iOS
   purpose text is the `expo-location` string in `app.json`, inherited by `app.config.ts`. Android
   supplies its own system permission text; the app's location explanation in Live preferences
   says the same: no personal location pins or distance are shown, while nearby presence and
-  user-written meeting information can reveal that someone is close by. Photos
+  user-written meeting information can reveal that someone is close by. Notifications are asked
+  for once, on the first go-live, and are local only (no push). Photos
   come through the system photo picker, so there are no photo or video permissions to declare.
 
 ## 6. Access for app review
 
 Review access works from **any location**. Location permission is requested exactly as for
 real users: allow it when the prompt appears (a denied permission shows the same Settings
-notice real users get). After that the phone's position is not used for the review accounts.
+notice real users get). After that the phone's position is not sent to Yap for the review
+accounts. While one is live, location updates still run on the phone, because they are what keeps
+Yap running in the background, so the reviewer sees the phone's location indicator (and the
+"You're live on Yap" notification on Android) like everyone else.
 Two signed-in app instances are needed for the person-to-person flow; they can be on separate
 phones or emulators anywhere. No GPS spoofing, nearby real users, email code, payment, or
 developer menu is needed. An internet connection is required.
@@ -387,8 +413,9 @@ mistake never breaks the other's:
    affect each other. A server-owned membership table, not client email or metadata, enables
    the facility. The app discloses it in a “Store review demonstration” notice. The app asks
    for location permission as it does for everyone, then uses the demonstration place instead
-   of the phone's position; the server also resolves live/map coordinates to that point before
-   running the normal safety checks. Event pins are still the places chosen on the map. A
+   of the phone's position, and its check-ins while live carry no position; the server also
+   resolves live/map coordinates to that point before running the normal safety checks. Event
+   pins are still the places chosen on the map. A
    review pair cannot see, contact, join events with, sign photos of, or report ordinary users
    or the other store's pair, in either direction. Ordinary users retain their real-location
    checks. There are no automatic chat partners, fake responses, perpetual live sessions,
@@ -415,9 +442,13 @@ Review Four (B).
    B, using the supplied passwords. Both open with complete demonstration profiles. Confirm the
    **Store review demonstration** notice. Do not change the supplied accounts' passwords.
 2. On **each** instance optionally set a demonstration meeting note and duration in
-   **Profile → Settings → Live preferences**, then tap YAP to go live. Allow location when the system asks. Open **Nearby**; each
+   **Profile → Settings → Live preferences**, then tap YAP to go live. Allow location when the system asks. The
+   first time, Yap also explains and asks for notifications; going live works whatever the answer. Open **Nearby**; each
    sees the other despite being physically apart. Pull to refresh if needed. Sessions expire
-   normally; go live again if they expire.
+   normally; go live again if they expire. While live you can leave Yap or lock the phone: Yap
+   stays live, iPhone shows the location indicator and a Live Activity with the time left, and
+   Android shows a "You're live on Yap" notification. Swiping Yap away ends that on Android at
+   once; on either phone the session then ends on the server about 5 minutes later.
 3. On A open **Review Two D.**, inspect the profile/photos and **Say hi**. On B accept the
    incoming request within five minutes. Exchange messages; tap the partner's name to inspect
    their profile. Test the safety menu's **Report** with “Review demonstration” in the details.
@@ -456,6 +487,11 @@ this into **Notes**, replacing the single password marker with the value of
 > accounts then use a virtual place in Vancouver (49.2827, -123.1207) instead of the phone's
 > position, isolated from real users. Only their location input is substituted; all normal
 > safety, consent, expiry, moderation and rate limits apply.
+> While live, you can leave Yap or lock the phone. Yap stays live in the background with the
+> blue location indicator and a Live Activity showing the time left. Yap uses the location
+> background mode only while the user is live, with "While using the app" permission. It is
+> never used otherwise. For these demonstration accounts the phone's location is not sent to
+> Yap. Notifications are asked for on the first go-live and are optional.
 > On both instances tap YAP to go live, then Nearby. On the first, open Review Two
 > D. → Say hi; accept on the second and exchange chat messages. End → We met simulates a
 > meeting. On the first, open Map and create an event at its initial Vancouver centre; on the
@@ -491,8 +527,13 @@ each instruction's additional access instructions field (all access details are 
 - Sign in with Apple is **not** required: Yap only has email and password sign-in. If Google
   sign-in is ever switched on (`socialSignIn` in `src/config/features.ts`), Sign in with Apple
   must be offered on iOS too (guideline 4.8).
-- Permission prompts (in `app.json`): location while the app is open and the photo library.
-  There is no background location, no camera and no microphone.
+- Permission prompts (in `app.json`): location while using the app (kept running in the
+  background only while live), notifications (asked once on the first go-live) and the photo
+  library. There is no "Always" location, no camera and no microphone.
+- Background live, the notifications and the Live Activity don't run in Expo Go. Check them on a
+  development or preview build on a real iPhone and a real Android phone before submitting: the
+  notice or Live Activity while live, a say-hi notification, "Your live time is up.", swiping
+  Yap away, and that nothing keeps running after Go offline.
 - Acknowledgements (Settings → Acknowledgements) list every open-source package the app ships.
   After adding, removing or updating a dependency, run `npm run licenses` (it exports both
   bundles, so it takes a few minutes) and commit `src/data/third-party-licenses.json`. The

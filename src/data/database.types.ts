@@ -10,7 +10,9 @@ export type Database = {
         Row: {
           accuracy_m: number | null;
           expires_at: string;
+          last_seen_at: string | null;
           location: unknown;
+          moved_at: string | null;
           note: string;
           started_at: string;
           state: string;
@@ -20,7 +22,9 @@ export type Database = {
         Insert: {
           accuracy_m?: number | null;
           expires_at: string;
+          last_seen_at?: string | null;
           location: unknown;
+          moved_at?: string | null;
           note?: string;
           started_at?: string;
           state?: string;
@@ -29,7 +33,9 @@ export type Database = {
         Update: {
           accuracy_m?: number | null;
           expires_at?: string;
+          last_seen_at?: string | null;
           location?: unknown;
+          moved_at?: string | null;
           note?: string;
           started_at?: string;
           state?: string;
@@ -407,6 +413,7 @@ export type Database = {
       go_offline: { Args: Record<PropertyKey, never>; Returns: undefined };
       join_event: { Args: { event_id: string }; Returns: undefined };
       leave_event: { Args: { event_id: string }; Returns: undefined };
+      live_ping: { Args: { accuracy?: number; lat?: number; lng?: number }; Returns: Json };
       my_status: { Args: Record<PropertyKey, never>; Returns: Json };
       nearby: { Args: Record<PropertyKey, never>; Returns: Json[] };
       prepare_review_account: { Args: { slot: number }; Returns: string };

@@ -101,7 +101,10 @@ npm start          # expo start --go: scan the QR code with Expo Go on an iPhone
 
 The app runs in Expo Go against the hosted project. \code{npm start} runs \code{expo start --go}: plain
 \code{npx expo start} would serve a development build, because the project includes
-\code{expo-dev-client} for EAS development builds, and Expo Go cannot load that. Exercising the core loop needs two phones signed in
+\code{expo-dev-client} for EAS development builds, and Expo Go cannot load that. Staying live in the
+background does not work in Expo Go, which has no background location, live notice or Live Activity:
+there the user goes live with \ui{Keep Yap open to stay visible.}, and trying the real thing needs a
+development or preview build. Exercising the core loop needs two phones signed in
 with different email addresses, close enough to be in the same cell of about 100 metres or a touching
 one (the same room always is), both live. The native
 \code{ios} and \code{android} folders are generated and not committed.
@@ -156,12 +159,13 @@ environment variable. iOS uses Apple Maps and needs no key.
     iOS icon & The \code{assets/expo.icon} bundle, which draws the brand mark over a green fill \\
     Android icon & Adaptive icon with foreground, background and monochrome layers; background \texttt{\#15803D} \\
     Splash screen & Brand mark on \texttt{\#FAF8F5} (light) or \texttt{\#181715} (dark) \\
-    Location permission & When in use only, with the text ``Yap uses your location while the app is open to find people live near you and show events nearby. Personal location pins and distance are not shown. Nearby presence and meeting information you write can reveal that you are close by.'' Background location, motion and the Android foreground service are switched off \\
+    Location permission & When in use only, with the text ``Yap uses your location to find people live near you and show events nearby. While you're live, Yap keeps updating your area in the background until you go offline or your time runs out. Personal location pins and distance are not shown. Nearby presence and meeting information you write can reveal that you are close by.'' The iOS \code{location} background mode and the Android location foreground service are switched on, for use while live; \emph{always} permission, Android background location and motion are switched off \\
+    Notifications & \code{expo-notifications} with the white Live Beacon icon (\code{assets/images/notification-icon.png}, also the icon of the Android live notice) and the colour \texttt{\#DC2626}; remote notifications switched off \\
     Photo permission & ``Yap uses your photo library so you can choose the photos on your profile.'' The camera and microphone permissions are switched off \\
-    Blocked Android permissions & Background location, location foreground service, microphone, the media-library permissions (photos come through the system picker) and drawing over other apps \\
+    Blocked Android permissions & Background location, microphone, the media-library permissions (photos come through the system picker) and drawing over other apps \\
     iOS privacy manifest & No tracking; the data collected, all linked to the account and used only for app functionality (email, name, user ID, precise location, photos, messages, other user content, other data); the reasons for the system APIs React Native and Expo use \\
     Export compliance & \code{usesNonExemptEncryption} false: only the standard HTTPS built into iOS \\
-    Plugins & Expo Router, splash screen, location, image picker, date and time picker; \code{react-native-maps}, added by \code{app.config.ts} \\
+    Plugins & Expo Router, splash screen, location, image picker, notifications, widgets (the Live Activity), date and time picker; \code{react-native-maps}, added by \code{app.config.ts}, which also takes out the iOS \code{fetch} background mode that \code{expo-task-manager} adds and Yap does not use \\
     Experiments & Typed routes; React Compiler \\
     \bottomrule
   \end{tabularx}

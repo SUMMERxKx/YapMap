@@ -34,7 +34,8 @@ export function ReviewNotice() {
     <SafeAreaView edges={['bottom']}>
       <InfoNote title="Store review demonstration">
         These two demo accounts share a virtual place in Vancouver, isolated from real people and other review
-        accounts. Your phone location is not used. Normal safety rules apply.
+        accounts. Your phone's location is not sent to Yap. While you're live, your phone shows that Yap is using
+        location: that keeps Yap running in the background. Normal safety rules apply.
       </InfoNote>
     </SafeAreaView>
   );

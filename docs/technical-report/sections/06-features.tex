@@ -103,13 +103,17 @@ permission is refused, the notice changes to a warning and the button to \ui{Ope
 While the user is live the button turns red, in the same place, and reads \ui{LIVE}, the minutes left and \ui{Tap to get off};
 its pulsing ring speeds up. Below it the note appears with \ui{Edit} (or \ui{Add} when empty), which opens
 the same sheet in edit mode; saving the note updates the screen at once and restores the old note if the
-server refuses. The screen stays on. When the time runs out, the user goes offline, the button turns green
-again and a dismissible \ui{Your time's up} notice appears.
+server refuses. The user can leave Yap or lock the phone and stay live: Android shows a
+\ui{You're live on Yap} notice and iPhone a Live Activity with the time left
+(\cref{sec:flow-live}). If the phone cannot keep Yap live in the background, a \ui{Keep Yap open to stay
+visible.} notice appears instead. When the time runs out, the user goes offline, the button turns green
+again and a dismissible \ui{Your time's up} notice appears; if Yap was in the background, a quiet
+\ui{Your live time is up.} notification says so.
 
 \implemented
   {\code{(app)/(tabs)/index}, \code{(app)/go-available}}
-  {\code{HeroButton}, \code{DurationPicker}, \code{useForegroundLocation}, \code{goGreen}, \code{updateNote}, \code{goOffline}; keep-awake and the end timer in \code{(app)/_layout}}
-  {\code{go_green} (durations, note length, relocation limits), \code{update_note}, \code{go_offline}; \code{expire_stale} ends sessions on time}
+  {\code{HeroButton}, \code{DurationPicker}, \code{useForegroundLocation}, \code{goGreen}, \code{updateNote}, \code{goOffline}; the end timer in \code{(app)/_layout}; background tracking, check-ins, the Live Activity and notifications in \code{src/live}}
+  {\code{go_green} (durations, note length, relocation limits), \code{live_ping} (check-ins, moving the cell), \code{update_note}, \code{go_offline}; \code{expire_stale} ends sessions on time and when check-ins stop}
 
 \section{Nearby list and prompts}
 \label{sec:feature-nearby}
@@ -309,8 +313,8 @@ later catch-up succeeds. Every refused or failed action shows a sentence, never 
 
 \section{Visual design and accessibility}
 
-The theme in \code{src/theme/tokens.ts} defines a light and a dark palette, chosen to follow the phone's
-setting, in which every text and background pair meets WCAG AA contrast (4.5:1 for text, 3:1 for
+The theme in \code{src/theme/tokens.ts} defines a light and a dark palette, chosen by the theme
+picked in Settings (System follows the phone's setting), in which every text and background pair meets WCAG AA contrast (4.5:1 for text, 3:1 for
 interface parts). Spacing, radii, sizes, type styles and two elevations come from shared scales. Text
 uses the system fonts, so the phone's text-size setting applies; the largest display words cap their
 scaling. Tappable surfaces share one press animation that shrinks and darkens them slightly; loading lists

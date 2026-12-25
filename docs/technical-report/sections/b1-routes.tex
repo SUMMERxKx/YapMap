@@ -49,9 +49,9 @@ does not appear in the URL. \Cref{sec:navigation} explains the guards.
   \code{profile-setup/live-preferences.tsx} & --- & Step 7: live preferences. \ui{Finish} saves the profile \\
   \midrule
   \multicolumn{3}{@{}l}{\textsf{\textbf{Signed in: \code{(app)}}}} \\
-  \code{(app)/_layout.tsx} & --- & Stack; nearby polling and prompts, end-of-session timer, request and chat takeovers, tutorial, keep-awake \\
+  \code{(app)/_layout.tsx} & --- & Stack; nearby polling, end-of-session timer, request and chat takeovers, tutorial \\
   \code{(app)/(tabs)/_layout.tsx} & --- & Bottom tabs with haptics: \ui{Go live}, \ui{Nearby}, \ui{Map}, \ui{Profile} \\
-  \code{(app)/(tabs)/index.tsx} & --- & \ui{Go live}: the \ui{YAP} button, status pill, note, expiry and pending-offline notices, active chat bar, \ui{Live preferences}, Settings gear \\
+  \code{(app)/(tabs)/index.tsx} & --- & \ui{Go live}: the \ui{YAP} button, status pill, note, expiry, pending-offline and \ui{Keep Yap open} notices, active chat bar, \ui{Live preferences}, Settings gear \\
   \code{(app)/(tabs)/nearby.tsx} & --- & \ui{Nearby}: person cards, waiting-request bar, active chat bar; empty state when not live \\
   \code{(app)/(tabs)/map.tsx} & --- & \ui{Map}: event pins, radius slider and circle, recentre, \ui{Create event here} \\
   \code{(app)/(tabs)/profile.tsx} & --- & \ui{Profile}: photo, name, \ui{Edit profile}, \ui{Preview} (the user as others see them), Yap card, Settings gear \\

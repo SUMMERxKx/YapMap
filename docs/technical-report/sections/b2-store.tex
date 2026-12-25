@@ -28,6 +28,7 @@ actions that change it (\cref{tab:actions}). Components read state with \code{us
   \code{availability} & \code{Availability} or null; null & The live session: \code{minutes}, \code{note}, \code{startedAt}, \code{expiresAt} \\
   \code{availabilityExpired} & Boolean; false & Shows \ui{Your time's up} until dismissed \\
   \code{offlinePending} & Boolean; false & Going offline has not reached the server yet \\
+  \code{liveLocation} & \code{'background'}, \code{'foreground'} or null; null & While live: whether Yap stays live in the background, or only while open (\ui{Keep Yap open to stay visible.}) \\
   \code{nearby} & \code{NearbyPerson[]} or null; null & Live people nearby; null until loaded and while not live \\
   \code{nearbyFailed} & Boolean; false & The last nearby refresh failed \\
   \code{outgoing} & \code{OutgoingRequest} or null; null & The user's request: ID, recipient, end time, status \\
@@ -73,9 +74,9 @@ actions that change it (\cref{tab:actions}). Components read state with \code{us
   \code{saveProfile(values)} & Upload photos and save; on the first save, mark the tutorial due and start listening for requests \\
   \midrule
   \multicolumn{2}{@{}l}{\textsf{\textbf{Live and nearby}}} \\
-  \code{goGreen(args)} & Wait for a pending offline retry, call \code{go_green}, store the server's times \\
+  \code{goGreen(args)} & Wait for a pending offline retry, call \code{go_green}, store the server's times, start tracking the session (position updates, check-ins, the live notice or Live Activity) \\
   \code{updateNote(note)} & Show the new note at once; restore the old one if the server refuses \\
-  \code{goOffline(reason)} & \code{'done'} or \code{'expired'}: clear the live state, call \code{go_offline}; a failed \code{'done'} is retried later \\
+  \code{goOffline(reason)} & \code{'done'} or \code{'expired'}: clear the live state and stop tracking, call \code{go_offline}; a failed \code{'done'} is retried later. \code{'expired'} with Yap in the background posts \ui{Your live time is up.} \\
   \code{dismissExpired()} & Hide \ui{Your time's up} \\
   \code{refreshNearby()} & Reload the nearby list; a newer refresh wins \\
   \code{showNearbyAlert(alert)}, \code{dismissNearbyAlert()} & Show or hide the nearby prompt \\
@@ -112,4 +113,8 @@ actions that change it (\cref{tab:actions}). Components read state with \code{us
 \code{checkLiveAndChat}, \code{checkChatStillOn}, \code{checkForMissedRequest}, \code{listenForRequests},
 \code{teardownRealtime}, \code{watchAnswer}, \code{onIncoming}, \code{openChat}, \code{syncChatMessages},
 \code{resyncChat}, \code{markChatEnded}, \code{mergeMessages}, \code{addChatMessages},
-\code{loadEventHistory}, \code{retryGoOffline} and \code{clearLiveState}.\par}
+\code{loadEventHistory}, \code{retryGoOffline}, \code{clearLiveState}, \code{startTracking} and
+\code{stopTracking}. \code{startTracking} runs when a live session is set or found with Yap on screen,
+and again from every catch-up, which starts whatever could not start before Yap left the screen;
+\code{stopTracking} runs whenever the live state is cleared, at sign-out, and when a start-up finds no
+live session, so that nothing left by an earlier run keeps saying the user is live.\par}

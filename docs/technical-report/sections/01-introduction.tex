@@ -31,7 +31,8 @@ you off the app}. The app is built around a short, repeated loop:
 \begin{enumerate}
   \item \textbf{Go live.} A user taps the large \ui{YAP} button, chooses how long to be visible (5 to 60
     minutes) and may add a note of up to 60 characters, such as where to find them. The phone sends
-    its position once, and the user becomes \term{live}.
+    its position and the user becomes \term{live}. While live, the user can leave Yap or lock the phone, and
+    their cell follows them as they walk (\cref{sec:flow-live}).
   \item \textbf{See who is nearby.} While live, the user sees a list of the other live users in the same
     cell of about 100 metres or a touching one. The list shows a photo, first and last name, the note, an introduction and
     interests. It never shows a location or a distance.
@@ -132,8 +133,9 @@ cannot be bypassed.
   Nearby lookups & at most 12 per minute & \code{nearby} \\
   Nearby refresh & every 20\,s while live and on screen & \code{NEARBY_REFRESH_MS}, \code{useNearbyPolling} \\
   Location changes & at most 3 in any 10 minutes, live and map together & \code{go_green}, \code{set_map_position} \\
-  Movement while live & at most 150\,m plus 10\,km/h since the position was set & \code{go_green} \\
-  GPS wobble & moves of 150\,m or less are ignored & \code{go_green} \\
+  Movement while live & at most 10\,km/h since the cell last moved, plus 150\,m once per session & \code{go_green}, \code{live_ping} \\
+  Check-ins while live & every minute; a session that has checked in ends after 5 minutes without one & \code{CHECK_IN_EVERY_MS}, \code{live_ping}; \code{expire_stale} \\
+  GPS wobble & moves of 150\,m or less are ignored & \code{go_green}, \code{live_ping} \\
   \midrule
   \multicolumn{3}{@{}l}{\textsf{\textbf{Requests and chats}}} \\
   Answer window & 5 minutes & default of \code{chat_requests.expires_at} \\
@@ -146,7 +148,7 @@ cannot be bypassed.
   \midrule
   \multicolumn{3}{@{}l}{\textsf{\textbf{Events}}} \\
   Map radius & 1 to 50\,km around the position the server holds, default 10\,km & slider and \code{EVENT_RADIUS_KM}; \code{events_near} caps at 50\,km \\
-  Map position & the newest position from the map or going live, used for 2 hours & \code{set_map_position}, \code{go_green}, \code{private.my_position} \\
+  Map position & the newest position from the map, going live or walking while live, used for 2 hours & \code{set_map_position}, \code{go_green}, \code{live_ping}, \code{private.my_position} \\
   Distance from the last known position & at most 5\,km plus 1000\,km/h since it was set, for a map position or going live when not live & \code{set_map_position}, \code{go_green} \\
   Event lookups & at most 20 per minute & \code{events_near} \\
   Visibility after start & 3 hours & \code{events_near} \\

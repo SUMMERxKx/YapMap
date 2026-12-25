@@ -44,6 +44,7 @@ of \code{resetPassword}, the error is always reported as \code{INVALID_CODE}.
   \midrule
   \multicolumn{3}{@{}l}{\textsf{\textbf{Going live}}} \\
   \code{goGreen(args)} & rpc \code{go_green}; throws first if there is no position & \texttt{\{startedAt, expiresAt\}} \\
+  \code{checkInLive(position)} & rpc \code{live_ping}, with an accurate position or without one & \texttt{\{live: false\}} or \texttt{\{live: true, expiresAt, moved, tooFast\}} \\
   \code{updateNote(note)} & rpc \code{update_note} & --- \\
   \code{goOffline()} & rpc \code{go_offline} & --- \\
   \code{nearby()} & rpc \code{nearby}; storage \code{createSignedUrls} for pictures and small copies & \code{NearbyPerson[]} \\

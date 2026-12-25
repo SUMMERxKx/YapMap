@@ -70,6 +70,7 @@ const mocks = {
   '@/components/live/hero-button': { HeroButton: 'HeroButton' },
   '@/hooks/use-foreground-location': { useForegroundLocation: () => location },
   '@/hooks/use-countdown': { useCountdown: () => 30 * 60_000 },
+  '@/live/live-notifications': { askForNotificationsOnce: async () => {} },
   '@/lib/format-time': { formatMinutesLeft: () => '30 min left' },
   '@/lib/error-message': { errorMessage: (_, fallback) => fallback },
   '@/state/store': {
@@ -155,6 +156,14 @@ test('the YAP button sits at the centre between two equal halves in every Go liv
     { availability: null, availabilityExpired: false, offlinePending: false, denied: false },
     { availability: null, availabilityExpired: true, offlinePending: true, denied: true },
     { availability: { expiresAt: 'later', note: 'Here till 4' }, availabilityExpired: false, offlinePending: false, denied: false },
+    // Live, but the phone can't keep Yap live in the background: the note joins the top half.
+    {
+      availability: { expiresAt: 'later', note: '' },
+      liveLocation: 'foreground',
+      availabilityExpired: false,
+      offlinePending: false,
+      denied: false,
+    },
   ];
   for (const { denied, ...state } of states) {
     storeState = { ...state, livePreferences: { minutes: 60, note: '' } };
@@ -193,8 +202,12 @@ test('the YAP button sits at the centre between two equal halves in every Go liv
     assert.ok(preferences, 'Live preferences shows offline and live');
     preferences.props.onPress();
     assert.deepEqual(pushed, ['/settings', '/live-preferences']);
-    const text = JSON.stringify(tree.toJSON());
-    assert.doesNotMatch(text, /Keep Yap open/, 'no "keep Yap open" hint');
+    const keepOpen = top.findAll((x) => x.type === 'InfoNote' && x.props.title === 'Keep Yap open to stay visible.');
+    if (state.liveLocation === 'foreground') {
+      assert.equal(keepOpen.length, 1, 'only when the phone cannot stay live in the background');
+    } else {
+      assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Keep Yap open/, 'no "keep Yap open" hint otherwise');
+    }
     await act(async () => tree.unmount());
   }
 });

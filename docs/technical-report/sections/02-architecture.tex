@@ -38,7 +38,8 @@ them. \Cref{fig:architecture} gives the overall picture.
     Maps & \code{react-native-maps} 1.27.2 & The \ui{Map} tab, event pins and the radius circle \\
     Animation & Reanimated 4.5, Worklets 0.10 & Press feedback, the pulsing \ui{YAP} button, the mascot \\
     Images & \code{expo-image}, \code{expo-image-picker}, \code{expo-image-manipulator} & Cached display, photo picking, re-encoding before upload \\
-    Device & \code{expo-location}, \code{expo-haptics}, \code{expo-keep-awake}, \code{expo-network}, \code{expo-clipboard} & Foreground location, haptics, screen-on while live, connectivity, pasting the emailed code \\
+    Device & \code{expo-location}, \code{expo-task-manager}, \code{expo-haptics}, \code{expo-network}, \code{expo-clipboard} & Location while using the app, kept running in the background while live; haptics, connectivity, pasting the emailed code \\
+    Staying live & \code{expo-notifications}, \code{expo-widgets} with \code{@expo/ui}, \code{expo-asset} & Notifications made on the phone, and the iPhone Live Activity with the Live Beacon image \\
     Local storage & AsyncStorage 2.2 & The Supabase session and per-account preferences \\
     Backend client & \code{@supabase/supabase-js} 2.117 & Auth, database calls, Realtime and Storage \\
     Database & Postgres with PostGIS and \code{pg_cron} & Tables, row-level security, functions, spatial queries, housekeeping \\
@@ -68,9 +69,10 @@ store calls the API layer; the API layer is the only code that uses the Supabase
     \code{src/app} & Routes and screens. A file is a route; a \code{_layout.tsx} file is a navigator. Screens hold form state locally and read shared state through \code{useStore}. \\
     \code{src/components} & Shared components grouped by purpose: \code{ui} (buttons, cards, fields, lists, skeletons), \code{profile}, \code{live}, \code{chat}, \code{safety}, \code{events}, \code{account} and \code{mascot}. \\
     \code{src/hooks} & The shared one-second clock and countdowns, foreground location, nearby polling and nearby prompts, and lazy signing of every photo of a person, main first, when their profile opens. \\
+    \code{src/live} & What keeps a live session going with Yap in the background: position updates and the Android notice, the check-ins with the server, the iPhone Live Activity and the notifications made on the phone. \\
     \code{src/state} & The store (\code{store.ts}), the profile-setup draft (\code{profile-draft.tsx}) and per-account preferences saved on the phone (\code{saved-prefs.ts}). \\
     \code{src/data} & The API layer (\code{api.ts}), the single Supabase client (\code{supabase-client.ts}), the data shapes (\code{types.ts}), fixed lists and limits (\code{constants.ts}) and the types generated from the database schema (\code{database.types.ts}). \\
-    \code{src/lib} & Pure helpers with no React: wording for names, genders and times, event categories, password checks, error text, image cache keys, tidying typed text, checking picked photos, and the server-corrected clock. \\
+    \code{src/lib} & Pure helpers with no React: wording for names, genders and times, event categories, password checks, error text, image cache keys, tidying typed text, checking picked photos, when a live check-in is due, and the server-corrected clock. \\
     \code{src/theme} & Design tokens (colours for light and dark mode, spacing, radii, sizes, type, elevation, motion) and the \code{useTheme} hook. \\
     \code{src/config} & Feature flags (\code{features.ts}) and the Supabase project address and publishable key (\code{supabase.ts}). \\
     \bottomrule
@@ -131,12 +133,11 @@ The \code{(app)} layout hosts the four tabs (\ui{Go live}, \ui{Nearby}, \ui{Map}
 screen opened from them. It also runs the behaviour that must apply whichever screen is open:
 
 \begin{itemize}
-  \item It starts nearby polling and nearby prompts while the user is live (\cref{sec:feature-nearby}).
+  \item It starts nearby polling while the user is live (\cref{sec:feature-nearby}).
   \item It sets a timer that takes the user offline when the live session reaches its end time.
   \item It pushes the \ui{incoming} screen when a new request arrives, and the \ui{chat} screen when a
     chat opens, each only once per request or chat.
   \item It opens the tutorial once after a new account saves its first profile.
-  \item It shows the nearby prompt (a toast) and keeps the screen awake while the user is live.
 \end{itemize}
 
 \Cref{tab:presentations} lists how each screen in \code{(app)} is presented.

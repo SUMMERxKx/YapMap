@@ -71,6 +71,10 @@ write(
   canvas(432, { markSize: Math.round(432 * ANDROID_VISIBLE * ICON_MARK), arc: '#FFFFFF', sparkColor: '#FFFFFF' }),
 );
 
+// Notification icon (the Android live notice and Yap's notifications): Android draws only the
+// shape, in white or the accent colour, so the whole mark is white on a transparent square.
+write('notification-icon.png', canvas(96, { markSize: 84, arc: '#FFFFFF', sparkColor: '#FFFFFF' }));
+
 // Splash: the full-colour mark alone on the splash background of each colour scheme.
 write('splash-icon.png', canvas(1024, { markSize: 1024, arc: GREEN }));
 write('splash-icon-dark.png', canvas(1024, { markSize: 1024, arc: DARK_GREEN }));

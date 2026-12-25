@@ -59,12 +59,17 @@ export function formatEventTime(startsAt: number, now = serverNow()) {
   return `Started ${Math.floor(minutesAgo / 60)} h ago`;
 }
 
+/** A time of day on the phone's clock, the way the phone shows times: "3:45 PM" or "15:45". */
+export function formatTimeOfDay(ts: number) {
+  return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 /** A chosen start time, the way a person would say it. */
 export function formatStartTime(ts: number, now = serverNow()) {
   if (ts - now < 2 * MINUTE_MS) return 'Now';
 
   const date = new Date(ts);
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const time = formatTimeOfDay(ts);
   const today = new Date(now).toDateString();
   const tomorrow = new Date(now + DAY_MS).toDateString();
 

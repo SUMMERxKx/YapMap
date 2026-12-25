@@ -144,24 +144,30 @@ can do nothing outside its intended trigger.
 A live position follows a short, fixed path:
 
 \begin{enumerate}
-  \item The app asks for \emph{while using the app} permission only, never background location. It reads a
-    position when the user taps \ui{Go live} or \ui{Join}, and when the \ui{Map} tab centres on the user. It
-    does not follow the user's movements.
-  \item \code{go_green} stores only the centre of the cell the position falls in
-    (\code{private.cell_center}) in the user's \code{availability} row, which no client can read. Rows of
+  \item The app asks for \emph{while using the app} permission only, never \emph{always}. It reads a
+    position when the user taps \ui{Go live} or \ui{Join}, and when the \ui{Map} tab centres on the user.
+    While the user is live, and only then, it keeps receiving positions, also with Yap in the background
+    or the phone locked, and sends the latest one with each check-in (\code{live_ping}) so the user's cell
+    stays right as they walk. A position the phone reports as less accurate than 150 metres is not sent. The phone shows that this is happening: an ongoing notice on Android, the
+    location indicator and a Live Activity on iPhone. It stops when the user goes offline or the time runs
+    out.
+  \item \code{go_green} and \code{live_ping} store only the centre of the cell the position falls in
+    (\code{private.cell_center}) in the user's \code{availability} row, which no client can read, and
+    only the latest one. Rows of
     cells are 100 metres of latitude tall, and each row is cut into cells 100 metres wide at its own middle
     latitude, so a cell's centre depends only on the position itself.
   \item Database functions use the stored centre only to compare distances. No function returns it, and no
     function returns a distance: \code{nearby} returns person cards, and the cards contain no location.
   \item \code{go_offline} deletes the row the moment the user goes offline, and the minute job deletes it
-    when the session ends. Only the cell centre is kept, as the user's last known position
+    when the session ends or the phone has not checked in for five minutes. The row's check-in time and
+    move time go with it. Only the cell centre is kept, as the user's last known position
     (\code{private.last_positions}), until a newer one replaces it. \code{private.location_changes} keeps
     the time of each location change for ten minutes, but never the place.
 \end{enumerate}
 
 The map works the same way. Before it lists events, and before joining one, the app sends the phone's
 position to \code{set_map_position}, which stores its cell centre in \code{private.last_positions}, as
-\code{go_green} does with a live position. \code{events_near} and \code{join_event} take no position:
+\code{go_green} and \code{live_ping} do with a live position. \code{events_near} and \code{join_event} take no position:
 they measure from the newest of these, if it was set in the last two hours, so a modified client cannot
 look at events in another city or join one from far away. Event locations are the
 exception to all of this by design: they are places hosts choose to publish, and the map shows them to
@@ -181,32 +187,46 @@ movements either.
 \label{sec:relocation-limits}
 
 A modified client could call \code{go_green} with arbitrary coordinates and then \code{nearby}, and so
-learn who is live at places the user is not. \code{go_green} and \code{set_map_position} limit this
-probing in four ways, and each takes a per-user lock first, so calls sent at once are counted one after
-another:
+learn who is live at places the user is not. \code{go_green}, \code{live_ping} and
+\code{set_map_position} limit this probing in four ways, and each takes a per-user lock first, so calls
+sent at once are counted one after another:
 
 \begin{itemize}
   \item \textbf{GPS wobble is ignored.} If the user is live and the new position is within 150 metres of
     the stored one, the stored position and its time stay as they were. Small steps therefore cannot add
     up to a large move.
-  \item \textbf{Speed.} While the user is live, a larger move must not exceed 150 metres plus walking pace,
-    10 km/h, over the time since the stored position was set (\cref{lst:speed}).
+  \item \textbf{Speed.} While the user is live, the stored cell moves at 10 km/h at most, whichever
+    function moves it (\cref{lst:speed}). Going live gives one allowance of 150 metres for GPS error.
+    After any move, by \code{go_green} or \code{live_ping}, the next is measured from that move: 10 km/h
+    for the time since then, with no new allowance. A run of moves, however they are spaced or mixed,
+    therefore never adds up to more than 150 metres plus 10 km/h for the time since going live. The
+    distance is measured between the stored cell and the new one. \code{go_green} refuses a faster move
+    (\code{moving too fast}); \code{live_ping} leaves the cell where it was and reports \code{tooFast}.
   \item \textbf{Reach.} A new map position, and going live when not live, must be within 5 kilometres plus
     1000 km/h of the last known position, over the time since it was set, however long ago
     (\code{location jumped}). This allows a commute or a flight but not hopping between cities, also
     across separate live sessions.
-  \item \textbf{Frequency.} Starting a session, setting a map position, or moving more than 150 metres,
-    counts as a location change. At most three are allowed in any ten minutes, shared between the two
-    functions; going live where the last known position already is, or setting the map position where
-    the live position is, does not count again.
+  \item \textbf{Frequency.} Starting a session, setting a map position, or moving more than 150 metres
+    by going live again, counts as a location change. At most three are allowed in any ten minutes, shared
+    between \code{go_green} and \code{set_map_position}; going live where the last known position already
+    is, or setting the map position where the live position is, does not count again. A cell moved by a
+    check-in is not counted, because walking while live is expected; the speed rule bounds those moves.
 \end{itemize}
 
 \code{nearby} and \code{events_near} also take at most 12 and 20 calls a minute per user.
 
-\begin{lstlisting}[language=pgsql, caption={The speed check in \code{go_green}. \code{moved_m} is the distance from the stored position.}, label={lst:speed}]
--- 10 km/h is 10000 m per 3600 s, counted from when your live position was set
-allowed_m := 150 + 10000.0 / 3600 * extract(epoch from now() - previous.started_at);
-if moved_m > allowed_m then raise exception 'moving too fast'; end if;
+\begin{lstlisting}[language=pgsql, caption={The speed rule, \code{private.live_move_allowance}, and its use in \code{go_green}. \code{live_at} is the centre of the new cell.}, label={lst:speed}]
+-- How far a live square may move now, in metres: 10 km/h (10000 m per 3600 s) for the time since
+-- it last moved. A square that hasn't moved since going live also has 150 m for GPS error, once.
+select (
+  case when live.moved_at is null then 150 else 0 end
+  + 10000.0 / 3600 * extract(epoch from now() - coalesce(live.moved_at, live.started_at))
+)::double precision;
+
+-- in go_green
+if extensions.st_distance(previous.location, live_at) > private.live_move_allowance(previous) then
+  raise exception 'moving too fast';
+end if;
 \end{lstlisting}
 
 \subsection{The last known position}
@@ -345,7 +365,8 @@ to at sign-up, say what is not allowed and that reports are reviewed within 24 h
     Reporting & 1 report per person, message or event per day; 10 per day; exact for calls sent at once & \code{private.file_report} (a per-reporter lock) \\
     Storing photos & 16 files per user, 40 uploads a day, 1.5\,MB each; the counts are best-effort, as uploads sent at once can go a little past them & storage insert policy; bucket size limit \\
     Changing location & 3 changes in any 10 minutes, live and map together; exact for calls sent at once & \code{go_green}, \code{set_map_position} (a per-user lock) \\
-    Moving & 150\,m plus 10\,km/h since the position was set, while live; 5\,km plus 1000\,km/h from the last known position for a map position or a new session & \code{go_green}, \code{set_map_position} \\
+    Moving & While live: 10\,km/h since the cell last moved, plus 150\,m once per session. 5\,km plus 1000\,km/h from the last known position for a map position or a new session & \code{go_green}, \code{live_ping}, \code{set_map_position} \\
+    Checking in & A live session that has checked in ends after 5 minutes without a check-in & \code{live_ping}, \code{expire_stale} \\
     Looking up & \code{nearby} 12 and \code{events_near} 20 calls a minute & \code{private.count_call} \\
     Signing up & 20 accounts per IP address in 24 hours; no banned or throwaway addresses & \code{public.before_user_created} \\
     Email codes & 1 per address per minute on the hosted project; 1 per second on the local stack & Supabase Auth: a dashboard setting; \code{max_frequency} in \code{supabase/config.toml} \\
