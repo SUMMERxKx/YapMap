@@ -4,12 +4,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
+import { PromptCard } from '@/components/profile/prompts';
 import { InterestList } from '@/components/ui/chip';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import type { NearbyPerson } from '@/data/types';
 import { usePersonPhotos } from '@/hooks/use-person-photos';
 import { displayName, genderLabel } from '@/lib/format-person';
 import { photoSource } from '@/lib/photo-source';
+import { knownPrompts } from '@/lib/profile-checks';
 import { useTheme } from '@/theme';
 
 /** A full-width portrait. Only pass display URLs from the existing photo signing path. */
@@ -68,14 +70,17 @@ export function ProfileHero({
 /** Photo-first profile story. Storage paths never become image sources here. */
 export function PersonProfile({ person }: { person: NearbyPerson }) {
   const { layout, spacing } = useTheme();
+  // Every photo, main first, once signed. Until then the main photo from the list alone.
   const signedPhotos = usePersonPhotos(person);
   const photos = [
-    ...new Set([person.photoUri, ...signedPhotos].filter((uri): uri is string => Boolean(uri))),
+    ...new Set((signedPhotos.length > 0 ? signedPhotos : [person.photoUri]).filter((uri): uri is string => Boolean(uri))),
   ];
   const photo = (index: number) =>
     photos[index] && (
       <ProfilePhoto key={photos[index]} uri={photos[index]} name={person.firstName} index={index} />
     );
+  const prompts = knownPrompts(person.prompts);
+  const prompt = (index: number) => prompts[index] && <PromptCard entry={prompts[index]} />;
 
   return (
     <View style={{ gap: layout.sectionGap }}>
@@ -101,6 +106,8 @@ export function PersonProfile({ person }: { person: NearbyPerson }) {
 
       {photo(1)}
 
+      {prompt(0)}
+
       {person.interests.length > 0 && (
         <Card style={{ gap: spacing.md }}>
           <AppText variant="label" color="textSecondary">
@@ -112,7 +119,13 @@ export function PersonProfile({ person }: { person: NearbyPerson }) {
 
       {photo(2)}
 
-      {photos.slice(3).map((_, index) => photo(index + 3))}
+      {prompt(1)}
+
+      {photo(3)}
+
+      {prompt(2)}
+
+      {photos.slice(4).map((_, index) => photo(index + 4))}
     </View>
   );
 }

@@ -4,17 +4,18 @@
 // supabase directly; they call these.
 
 import { isAuthRetryableFetchError, type RealtimeChannel } from '@supabase/supabase-js';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { knownPrompts } from '@/lib/profile-checks';
 import { serverNow, syncServerClock } from '@/lib/server-clock';
 
 import { SUPPORT_EMAIL } from '@/config/links';
 
-import { INTEREST_RANGE, PASSWORD_MIN_LENGTH } from './constants';
+import { INTEREST_RANGE, LIMITS, PASSWORD_MIN_LENGTH, PHOTO_RANGE } from './constants';
 import { supabase } from './supabase-client';
 
-import type { Gender, MapEvent, Message, NearbyPerson, Profile, ReportContext, ReportReason } from './types';
+import type { Gender, MapEvent, Message, NearbyPerson, Profile, PromptAnswer, ReportContext, ReportReason } from './types';
 
 // ---------------------------------------------------------------- auth
 
@@ -188,6 +189,7 @@ const SERVER_REFUSALS: Record<string, string> = {
   'too many reports': "You've reported a lot of people today. Try again tomorrow, or block anyone who bothers you.",
   'content not available': "That message or event is gone, or you can't see it any more. You can still report the person from the same menu.",
   'photos not removed': "Some of your photos couldn't be deleted, so your account is still here. Try again.",
+  'too many photos': `You can have up to ${PHOTO_RANGE.max} photos. Remove one and try again.`,
 };
 
 // The table rules (check constraints in supabase/migrations) the app can run into, by name.
@@ -196,6 +198,7 @@ const CHECK_REFUSALS: Record<string, string> = {
   profiles_last_name_text: 'Your last name needs at least one letter, on one line, without special characters.',
   profiles_intro_text: 'Your intro needs some text, without special characters.',
   profiles_interests_valid: `Pick ${INTEREST_RANGE.min} to ${INTEREST_RANGE.max} different interests.`,
+  profiles_prompts_valid: `Each prompt needs an answer of up to ${LIMITS.promptAnswer} characters, without special characters.`,
   availability_note_text: 'Notes are one line, without special characters.',
   messages_body_text: 'Messages need some text, without special characters.',
   events_emoji_category: 'Pick one of the event types.',
@@ -229,7 +232,7 @@ function friendlyRpcError(error: { code?: string; message: string }) {
     return CHECK_REFUSALS[constraint] ?? "Some of what you typed can't be saved. Remove any unusual characters and try again.";
   }
   // Storage refusals: the photos bucket takes JPEG, PNG and WebP up to 1.5 MB, at most 16 files
-  // in your folder (twice what the app keeps) and 40 uploads a day.
+  // in your folder (more than twice what the app keeps) and 40 uploads a day.
   if (/exceeded the maximum allowed size/i.test(error.message)) {
     return 'That photo is too big. Choose a different one.';
   }
@@ -301,7 +304,7 @@ function subscribeAsMe(channel: RealtimeChannel, onSubscribed?: () => void) {
 // Photos live in the private `photos` bucket under <userId>/..., and are shown through
 // short-lived signed URLs. Storage policies only let a user write their own folder, and only
 // sign someone else's photo while the user can see that person (see can_see_photo).
-// Each profile picture also has a small copy next to it (<name>-small.jpg) for avatars.
+// The main photo (the first) also has a small copy next to it (<name>-small.jpg) for avatars.
 
 // Short, so a link stops working soon after the owner blocks you or stops being visible to you.
 const SIGNED_URL_SECONDS = 15 * 60;
@@ -376,7 +379,7 @@ export async function signPhotos(paths: string[]): Promise<string[]> {
   return urlsForPaths(urls, paths);
 }
 
-/** The storage path of a profile picture's small copy, or null for a path we didn't name. */
+/** The storage path of a main photo's small copy, or null for a path we didn't name. */
 function thumbPathFor(path: string | null): string | null {
   if (!path || !path.endsWith('.jpg')) return null;
   return `${path.slice(0, -'.jpg'.length)}-small.jpg`;
@@ -466,13 +469,41 @@ async function ensureUploaded(uri: string, slot: string, userId: string, withThu
   return path;
 }
 
-/** The files a saved profile uses: its photos and the profile picture's small copy. */
-function photoFilesInUse(photoPath: string | null, photoPaths: string[]) {
+/**
+ * A profile's photo paths in order, main first. Rows from before the photo list kept the profile
+ * picture apart from the other photos, so one missing from the list joins its front.
+ */
+function orderedPhotoPaths(photoPath: string | null, photoPaths: string[]): string[] {
+  if (photoPath && !photoPaths.includes(photoPath)) return [photoPath, ...photoPaths];
+  return photoPaths;
+}
+
+/** The files a saved profile uses: its photos and the main photo's small copy. */
+function photoFilesInUse(photoPaths: string[]) {
   const files = [...photoPaths];
-  if (photoPath) files.push(photoPath);
-  const thumbPath = thumbPathFor(photoPath);
+  const thumbPath = thumbPathFor(photoPaths[0] ?? null);
   if (thumbPath) files.push(thumbPath);
   return files;
+}
+
+/**
+ * Makes the small avatar copy of a stored photo that has just become the main one, when it has
+ * none yet. Optional: without it, avatars use the full photo.
+ */
+async function ensureStoredThumb(url: string, path: string, userId: string) {
+  const thumbPath = thumbPathFor(path);
+  if (!thumbPath) return;
+  try {
+    if ((await listMyPhotoPaths(userId)).includes(thumbPath)) return;
+    const downloaded = await File.downloadFileAsync(url, new File(Paths.cache, `main-${Date.now()}.jpg`));
+    try {
+      await uploadJpeg(downloaded.uri, THUMB_WIDTH, thumbPath);
+    } finally {
+      downloaded.delete();
+    }
+  } catch {
+    // Avatars fall back to the full photo, and the next save tries again.
+  }
 }
 
 /** Deletes files in my folder that the saved profile no longer uses (replaced photos, failed tries). */
@@ -500,7 +531,8 @@ export async function fetchMyAccount(): Promise<{ profile: Profile | null; restr
   if (error) throw new Error(friendlyRpcError(error));
   if (!data) return { profile: null, restricted: false };
 
-  const urls = await signPaths([data.photo_path ?? '', ...data.photo_paths]);
+  const photoPaths = orderedPhotoPaths(data.photo_path, data.photo_paths);
+  const urls = await signPaths(photoPaths);
   const profile: Profile = {
     id: data.id,
     firstName: data.first_name,
@@ -509,8 +541,8 @@ export async function fetchMyAccount(): Promise<{ profile: Profile | null; restr
     showGender: data.show_gender,
     intro: data.intro,
     interests: data.interests,
-    photoUri: urlForPath(urls, data.photo_path),
-    photos: urlsForPaths(urls, data.photo_paths),
+    prompts: promptsFrom(data.prompts),
+    photos: urlsForPaths(urls, photoPaths),
     isAdult: data.is_adult,
   };
   return { profile, restricted: data.status !== 'active' };
@@ -524,7 +556,8 @@ export async function fetchMyProfile(): Promise<Profile | null> {
 /** Uploads any new photos, saves the row, and returns the stored profile. */
 export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile> {
   const userId = await requireUserId();
-  if (!values.photoUri) throw new Error('A profile picture is required.');
+  const mainPhoto = values.photos[0];
+  if (!mainPhoto) throw new Error('A main photo is required.');
 
   // The saved row, if any. Files left over from an earlier save that failed halfway are
   // removed first: the storage only takes 16 files per person.
@@ -532,14 +565,17 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
   if (existing.error) throw new Error(friendlyRpcError(existing.error));
   let filesInUse: string[] = [];
   if (existing.data) {
-    filesInUse = photoFilesInUse(existing.data.photo_path, existing.data.photo_paths);
+    filesInUse = photoFilesInUse(orderedPhotoPaths(existing.data.photo_path, existing.data.photo_paths));
   }
   await removeUnusedPhotos(userId, filesInUse);
 
-  const photoPath = await ensureUploaded(values.photoUri, 'profile', userId, true);
+  // The first photo is the main one, so it also gets the small copy avatars use.
   const photoPaths: string[] = [];
   for (let i = 0; i < values.photos.length; i += 1) {
-    photoPaths.push(await ensureUploaded(values.photos[i]!, `photo${i}`, userId));
+    photoPaths.push(await ensureUploaded(values.photos[i]!, `photo${i}`, userId, i === 0));
+  }
+  if (!mainPhoto.startsWith('file:')) {
+    await ensureStoredThumb(mainPhoto, photoPaths[0]!, userId);
   }
 
   // Only the columns a client may change after the row exists.
@@ -550,7 +586,8 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
     show_gender: values.showGender,
     intro: values.intro,
     interests: values.interests,
-    photo_path: photoPath,
+    prompts: values.prompts,
+    photo_path: photoPaths[0]!,
     photo_paths: photoPaths,
   };
 
@@ -565,7 +602,7 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
     if (error) throw new Error(friendlyRpcError(error));
   }
 
-  await removeUnusedPhotos(userId, photoFilesInUse(photoPath, photoPaths));
+  await removeUnusedPhotos(userId, photoFilesInUse(photoPaths));
 
   const profile = await fetchMyProfile();
   if (!profile) throw new Error('Profile failed to save.');
@@ -575,7 +612,7 @@ export async function saveProfile(values: Omit<Profile, 'id'>): Promise<Profile>
 // ---------------------------------------------------------------- person cards
 
 // The server's "person card" (camelCase jsonb from private.person_card) with photo
-// paths; here the profile picture becomes signed display URLs. The other photos are
+// paths. Here the main photo becomes signed display URLs. The other photos are
 // only signed when someone opens the profile (signPhotos), since lists never show them.
 type PersonCard = {
   id: string;
@@ -585,10 +622,28 @@ type PersonCard = {
   gender: Gender | null;
   intro: string;
   interests: string[];
+  prompts?: unknown; // missing from servers before 20261225040000_profile_prompts_and_photo_list.sql
   photoPath: string | null;
   photoPaths: string[];
   note: string;
 };
+
+/**
+ * Prompt answers from the server, keeping only well-formed ones this build can show. Saving
+ * your own profile from this build keeps only those too.
+ */
+function promptsFrom(value: unknown): PromptAnswer[] {
+  if (!Array.isArray(value)) return [];
+  const answers: PromptAnswer[] = [];
+  for (const entry of value as unknown[]) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const { prompt, answer } = entry as { prompt?: unknown; answer?: unknown };
+    if (typeof prompt === 'string' && typeof answer === 'string') {
+      answers.push({ prompt: prompt as PromptAnswer['prompt'], answer });
+    }
+  }
+  return knownPrompts(answers);
+}
 
 async function toPeople(cards: PersonCard[]): Promise<NearbyPerson[]> {
   const paths: string[] = [];
@@ -605,10 +660,11 @@ async function toPeople(cards: PersonCard[]): Promise<NearbyPerson[]> {
     gender: card.gender,
     intro: card.intro,
     interests: card.interests,
+    prompts: promptsFrom(card.prompts),
     photoUri: urlForPath(urls, card.photoPath),
     thumbUri: urlForPath(urls, thumbPathFor(card.photoPath)),
     photos: [],
-    photoPaths: card.photoPaths,
+    photoPaths: orderedPhotoPaths(card.photoPath, card.photoPaths),
     note: card.note,
   }));
 }

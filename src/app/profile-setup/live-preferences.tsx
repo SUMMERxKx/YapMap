@@ -7,6 +7,7 @@ import { LivePreferencesFields } from '@/components/live/live-preferences-fields
 import { SetupStep } from '@/components/profile/setup-step';
 import { PHOTO_RANGE } from '@/data/constants';
 import { errorMessage } from '@/lib/error-message';
+import { promptsInRange } from '@/lib/profile-checks';
 import { SETUP_STEPS, useProfileDraft } from '@/state/profile-draft';
 import { saveLivePreferences, saveProfile, useStore } from '@/state/store';
 
@@ -15,18 +16,17 @@ export default function LivePreferencesStep() {
   const saved = useStore((state) => state.livePreferences);
   const [preferences, setPreferences] = useState(saved);
   const [saving, setSaving] = useState(false);
-  const ready = !!draft.gender && !!draft.photoUri && draft.photos.length >= PHOTO_RANGE.min;
+  const ready = !!draft.gender && draft.photos.length >= PHOTO_RANGE.min && promptsInRange(draft.prompts);
 
   const finish = async () => {
-    const { gender, photoUri } = draft;
-    if (!gender || !photoUri || !ready || saving) return;
+    const { gender } = draft;
+    if (!gender || !ready || saving) return;
     setSaving(true);
     try {
       await saveLivePreferences(preferences);
       await saveProfile({
         ...draft,
         gender,
-        photoUri,
         firstName: draft.firstName.trim(),
         lastName: draft.lastName.trim(),
         intro: draft.intro.trim(),

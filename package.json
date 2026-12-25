@@ -58,6 +58,7 @@
     "test:auth": "node --test scripts/auth-flow.test.cjs",
     "test:profiles": "node --test scripts/tests/profile-screens.test.cjs",
     "test:edit-profile": "node --test scripts/tests/edit-profile.test.cjs",
+    "test:profile-api": "node --test scripts/tests/profile-api.test.cjs",
     "test:brand": "node --test scripts/tests/brand.test.cjs",
     "test:nearby": "node --test scripts/tests/nearby.test.cjs",
     "test:layout": "node --test scripts/tests/fixed-layout.test.cjs",

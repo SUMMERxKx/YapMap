@@ -491,8 +491,8 @@ each instruction's additional access instructions field (all access details are 
 - Sign in with Apple is **not** required: Yap only has email and password sign-in. If Google
   sign-in is ever switched on (`socialSignIn` in `src/config/features.ts`), Sign in with Apple
   must be offered on iOS too (guideline 4.8).
-- Permission prompts (in `app.json`): location while the app is open, the camera and the photo
-  library. There is no background location and no microphone.
+- Permission prompts (in `app.json`): location while the app is open and the photo library.
+  There is no background location, no camera and no microphone.
 - Acknowledgements (Settings → Acknowledgements) list every open-source package the app ships.
   After adding, removing or updating a dependency, run `npm run licenses` (it exports both
   bundles, so it takes a few minutes) and commit `src/data/third-party-licenses.json`. The

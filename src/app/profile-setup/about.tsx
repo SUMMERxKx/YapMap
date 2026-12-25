@@ -17,7 +17,7 @@ export default function AboutStep() {
       title="Tell us a bit about yourself"
       subtitle="What do you do, what are you up to today, what could you talk about for hours?"
       canContinue={hasVisibleText(draft.intro)}
-      onNext={() => router.push('/profile-setup/interests')}>
+      onNext={() => router.push('/profile-setup/prompts')}>
       <TextField
         label="Intro"
         value={draft.intro}

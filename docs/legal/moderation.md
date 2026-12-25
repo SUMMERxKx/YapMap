@@ -11,7 +11,7 @@ content, a way to report it, a way to block abusive users, and a developer who a
 | --- | --- |
 | Terms with zero tolerance for objectionable content, agreed before use | Sign-up password step ("By tapping Next, you agree to..."), `docs/legal/terms-of-service.md` section 2 |
 | Community guidelines | Settings → Community guidelines, and the sign-up password step (`src/app/guidelines.tsx`) |
-| Filter for objectionable words | Server side, on intro, interests, live note, event title and description, and every message (`supabase/migrations/20261022100308_content_moderation.sql`) |
+| Filter for objectionable words | Server side, on intro, interests, prompt answers, live note, event title and description, and every message (`supabase/migrations/20261022100308_content_moderation.sql`, prompts since `20261225040000_profile_prompts_and_photo_list.sql`) |
 | Report a person, a message or an event | The ··· menu on a profile, an incoming say-hi, a chat and an event, or a long-press on a message in a group chat (`src/components/safety/safety-menu.tsx`, `src/app/(app)/report/[id].tsx`). On an event the menu offers "Report this event" and a report about the host, and a long-press in a group chat offers the message or its sender. The server saves a copy of what was reported with each report (`report_message`, `report_event` and `report_user` in `supabase/migrations/20261119180607_report_context.sql`) |
 | Block a person | The same places. Blocking is instant and mutual: neither sees the other, chats and requests between them end |
 | Automatic hiding | A profile reported by 3 different people whose reports count and are not reviewed yet is hidden from everyone until reviewed, and everything it is in ends (`private.file_report`, which every report goes through). A report counts when the two really interacted (a chat between them that was accepted or met, or accepted and later ended, a say-hi the reported person sent the reporter, or a message the reported person posted in a group chat both are in) or the reporter's account is at least 3 days old with no open report against it. A say-hi the reporter sent that was never accepted, or only being in the same event, isn't enough. Other reports only go to the queue |
@@ -23,7 +23,7 @@ content, a way to report it, a way to block abusive users, and a developer who a
 `private.blocked_words` holds about 20 words: unambiguous slurs and explicit abuse aimed at a
 person (such as "kys"). Text containing one as a whole word (also with look-alike digits, like `h4te`)
 is refused with the message "That has words Yap doesn't allow". It checks the intro, interests,
-live note, event text and messages. Names are not checked, and report details are not
+prompt answers, live note, event text and messages. Names are not checked, and report details are not
 filtered, so people can quote what was said to them.
 
 The list is intentionally narrow. It leaves out general swearing and sexual words (adults may
@@ -78,7 +78,7 @@ only saves it when the reporter could see that message or event.
 | --- | --- | --- | --- |
 | `message` | Long-press on a message in a group chat, then "This message" | `body`, `sent_at`, `event_title` | `message_id`, `event_id` |
 | `event` | "Report this event" in the ··· menu on an event | `emoji`, `title`, `description`, `starts_at`, `created_at` | `event_id` |
-| `person` | The ··· menu on a profile, a say-hi, a chat or an event (the host), or a long-press on a group message, then the sender's name | `first_name`, `last_name`, `intro`, `interests`, `note`, `photo_path`, `photo_paths`, and `chat` (the last 20 messages they sent in it) when the report came from a say-hi or chat | `request_id` for a say-hi or chat |
+| `person` | The ··· menu on a profile, a say-hi, a chat or an event (the host), or a long-press on a group message, then the sender's name | `first_name`, `last_name`, `intro`, `interests`, `prompts`, `note`, `photo_path`, `photo_paths`, and `chat` (the last 20 messages they sent in it) when the report came from a say-hi or chat | `request_id` for a say-hi or chat |
 
 Photo reports store the path only. A photo the person replaced or deleted may no longer be
 viewable. Reports filed before `20261119180607_report_context.sql` was applied
@@ -91,7 +91,7 @@ which may have changed since the report.
 
 ```sql
 -- their profile
-select first_name, last_name, intro, interests, photo_path, photo_paths, status, created_at
+select first_name, last_name, intro, interests, prompts, photo_path, photo_paths, status, created_at
 from public.profiles where id = '<reported_id>';
 
 -- their latest messages (1:1 and group)
@@ -134,8 +134,12 @@ Pick one, and always finish with step 4.
   ```
 
   A photo: delete the file in Storage, then `update public.profiles set photo_paths =
-  array_remove(photo_paths, '<path>') where id = '<reported_id>';` (for the profile picture,
-  suspend instead: a profile can't be saved without one).
+  array_remove(photo_paths, '<path>') where id = '<reported_id>';`. `photo_paths` lists every
+  photo with the main one first, and `photo_path` always follows its first entry, so removing the
+  main photo makes the next photo the main one. Also delete the old main photo's small copy
+  (`<name>-small.jpg`) in Storage. If it was their only photo, suspend instead.
+  A prompt answer: `update public.profiles set prompts = '[]' where id = '<reported_id>';`
+  removes every answer (or set it to the answers to keep).
 
 - **Suspend** (breaking the guidelines, harassment, a fake account):
 

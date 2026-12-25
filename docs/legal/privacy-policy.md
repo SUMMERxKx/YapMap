@@ -36,8 +36,8 @@ Questions or requests: **support@samarxkx.dev**.
 ### Your profile
 
 - **First name, an optional last name, gender (and whether to show it), a short intro, 3 to 5
-  interests, a profile photo and 4 to 6 more photos.** Other people see your first name (and
-  your last name, if you gave one), your photos, intro and interests, and your gender
+  interests, up to 3 optional prompt answers and 3 to 6 photos.** Other people see your first name (and
+  your last name, if you gave one), your photos, intro, prompt answers and interests, and your gender
   if you chose to show it, but only while they can see you in the app (see "Who sees what" below).
 - **That you confirmed you are 18 or older.** Yap is for adults only.
 - **Your account status** (active, hidden while reports are reviewed, or suspended) and when
@@ -95,7 +95,7 @@ change a few times in 10 minutes, and it is never shown to anyone.
   keep a scrambled (hashed) copy of its email address so it can't sign up again. We can also ban an
   address by hand. When an account is deleted, only a ban from a removal or one we added by hand
   is kept, until we lift it. Deleting your own account removes a ban from your own suspension.
-- **Text checks.** Intros, interests, notes, event text and messages are checked against a
+- **Text checks.** Intros, interests, prompt answers, notes, event text and messages are checked against a
   short list of slurs and abusive words when you save or send them. Text that fails is
   refused, not stored.
 

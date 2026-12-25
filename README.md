@@ -18,20 +18,22 @@ This is the final project for **COMP 2160 (Section 01), Mobile App Development 1
 
 Block and report are always two taps away.
 
-Profiles open as a photo-first story: large rounded portraits, an intro, interest chips and
-the optional live note. Scroll to see the remaining photos; Say hi stays at the bottom and
-the safety menu is at the top. An incoming request shows the same story, with the countdown,
+Profiles open as a photo-first story: large rounded portraits, an intro, prompt answers woven
+between the photos, interest chips and the optional live note. Scroll to see the remaining
+photos. Say hi stays at the bottom and the safety menu is at the top. An incoming request shows the same story, with the countdown,
 Not now and Accept pinned at the bottom. Profiles show a first name and, when given, the full last name,
 and gender only when shared. They never display a location or distance.
 
-The Profile tab starts with your main photo and name, then your Yap card (a photo, your intro
-and interests, marked Ready once the profile is complete). **Edit profile** or the pencil on the
+The Profile tab starts with your main photo and name, then your Yap card (a photo, your intro,
+your first prompt and interests, marked Ready once the profile is complete). Without prompts the
+card suggests adding one. **Edit profile** or the pencil on the
 photo opens the profile editor; the gear opens Settings.
 **Preview** shows the same story other people see, including your note only while
 live. Use its back arrow to return to your profile overview.
 
-Edit profile has a photo grid (your main photo first, then up to six more), an About you list
-(name, gender, intro) and your interests. Each row opens its own editor, and **Preview** shows
+Edit profile has a photo grid of up to six photos, the first being your main photo (tap a photo
+to make it the main one), an About you list (name, gender, intro), your prompts and your
+interests. Each row opens its own editor, and **Preview** shows
 the unsaved changes as people nearby will see them. Nothing is saved until **Done**, which checks
 the same rules as setup.
 
@@ -65,8 +67,9 @@ Testing against the real backend:
   on separate screens. The password step shows the Terms, Community Guidelines and Privacy
   Policy agreement above **Next**. Supabase then emails an 8-digit code to confirm the address.
   The email, password and code screens count 1/3 to 3/3 with Back. After the existing 18+
-  consent screen, profile setup counts on its own from 1/6 (a required first name and optional
-  last name) to 6/6. After setup, sign in with email and password.
+  consent screen, profile setup counts on its own from 1/7 (a required first name and optional
+  last name) to 7/7: name, gender, intro, prompts (optional, up to 3), interests, photos (3 to 6,
+  the first is the main photo) and live preferences. After setup, sign in with email and password.
   Emails are sent through the custom SMTP sender configured on the Supabase project.
 - Auth and profile-setup fields do not autofocus. Tap a field to open the keyboard; Next and the
   password-step agreement stay above it. The question can scroll on small screens or with large text.
@@ -171,6 +174,8 @@ npm run typecheck    # generates the Expo Router route types, then runs TypeScri
 npm run lint
 npm run test:auth    # stepped auth, verification/reset, optional names and keyboard scaffold
 npm run test:profiles # profile rendering, privacy, navigation and request-state regressions
+npm run test:edit-profile # Edit profile, the photo grid and the prompt screens
+npm run test:profile-api # how photos and prompts are read and saved
 npx expo-doctor
 ```
 

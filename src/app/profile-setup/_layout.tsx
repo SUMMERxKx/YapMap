@@ -20,8 +20,10 @@ export default function ProfileSetupLayout() {
         <Stack.Screen name="name" />
         <Stack.Screen name="gender" />
         <Stack.Screen name="about" />
+        <Stack.Screen name="prompts" />
+        <Stack.Screen name="prompt-pick" />
+        <Stack.Screen name="prompt-answer" />
         <Stack.Screen name="interests" />
-        <Stack.Screen name="photo" />
         <Stack.Screen name="photos" />
         <Stack.Screen name="live-preferences" />
         <Stack.Screen name="delete-account" />
