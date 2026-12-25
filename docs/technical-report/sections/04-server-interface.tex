@@ -88,7 +88,8 @@ message in parentheses where one applies.
     location}). Under the same per-user lock as \code{go_green}: a position more than 150\,m from the stored
     cell moves the session to the new cell if the speed rule allows it (\code{moved}), and otherwise leaves
     it where it was (\code{tooFast}) for a later check-in to try again. A check-in without a position
-    counts as a check-in and moves nothing. A move is not counted as a
+    counts as a check-in and moves nothing; the app sends one whenever the phone's position is not
+    accurate to 150\,m or better. A move is not counted as a
     location change, and the new cell becomes the caller's last known position. \\
   \code{update_note}\newline{\scriptsize note}
   & Replaces the live note. Checks: an active profile, as for \code{go_green}; at most 60 characters

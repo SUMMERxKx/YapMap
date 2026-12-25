@@ -134,7 +134,10 @@ position; with the timers stopped, as on Android in the background, delivered po
 check-ins going and still take the phone offline when the server says the session is over; a check-in
 that never gets an answer does not hold up the next, and its late answer is ignored; the session ends at
 its end time with no connection and nothing is sent after it; a store review account's check-ins carry no
-position, and nor do anyone's until the server has said the account is an ordinary one; Android is asked for a position at least every minute and its notice carries the real end
+position, and nor do anyone's until the server has said the account is an ordinary one; a position goes
+with a check-in at an accuracy of 149 and 150 metres and not at 151, with none, or with an invalid one,
+and one rough position far away never reaches the server; Android is asked for a position at least every
+minute and its notice carries the real end
 time on the phone's clock; and the store starts and stops tracking, removes a left-over live notice when
 it finds no live session or the user signs out, and raises the two notifications only with Yap in the
 background. The phone itself (background location, the notice on screen, the Live Activity) is checked

@@ -81,6 +81,7 @@ summarises the ones that shape behaviour; this appendix is the full list.
   \code{MOTION} & per pose: rotation, lift, duration & \code{components/mascot/mascot.tsx}: mascot animation \\
   \code{MASCOT_ART} & 5 SVG poses & \code{components/mascot/mascot-art.ts}, generated from \code{assets/mascot} \\
   \code{CHECK_IN_EVERY_MS} & 60\,000 & \code{lib/live-check-in.ts}: a check-in is due a minute after the last one \\
+  \code{MOVE_ACCURACY_M} & 150 & \code{lib/live-check-in.ts}: a position goes with a check-in only when the phone reports it this accurate or better \\
   \code{TICK_MS} & 15\,000 & \code{live/check-in-loop.ts}: how often the timer asks whether a check-in is due \\
   Position updates while live & balanced accuracy; iPhone every 50\,m; Android every 30\,s (half of \code{CHECK_IN_EVERY_MS}) & \code{live/live-location.ts} \\
   \code{LIVE_LOCATION_TASK} & \code{yap-live-location} & \code{live/live-location.ts}: the background location task \\

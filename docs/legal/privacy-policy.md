@@ -49,8 +49,9 @@ Questions or requests: **support@samarxkx.dev**.
   about 100 metres it falls in, never the exact point (plus how accurate your phone says the
   location is, between 0 and 50 metres). While you're live, your phone keeps sending its
   location, also when Yap is in the background or your screen is locked, so your area stays
-  right as you walk around. It stops when you go offline or your time runs out. We still keep
-  only the latest square. We also keep the **note** you add ("How to find me")
+  right as you walk around. After you go live, a location your phone says is rough (less
+  accurate than about 150 metres) is not sent, so your area stays where it was. It stops when
+  you go offline or your time runs out. We still keep only the latest square. We also keep the **note** you add ("How to find me")
   and when your session started and ends. We use the area only to work out who is in the same
   square as you or one next to it. It is **never shown to anyone**, and your live session is
   **deleted when you get off or your time runs out** (within a minute). The area is also kept as

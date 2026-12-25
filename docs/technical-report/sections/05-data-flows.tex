@@ -173,8 +173,11 @@ three things through \code{src/live/live-tracking.ts}, and stops them all when t
     the session's end time: once that has passed, the next tick or delivered position takes the app
     offline without sending anything, so ending on time does not depend on the network. A check-in that
     fails, or never gets an answer, is not waited for: the next one goes a minute later, and a late answer
-    to an older check-in is ignored. A store review account (\cref{sec:review-access}) checks in without a
-    position.
+    to an older check-in is ignored. A position goes with a check-in only when the phone reports it
+    accurate to 150 metres or better (\code{MOVE_ACCURACY_M}); a rougher one, or one with no accuracy, is
+    left out, so the check-in still counts and the cell stays where it was. A phone that only gives an
+    approximate location therefore stays at the cell where it went live. A store review account
+    (\cref{sec:review-access}) checks in without a position.
   \item \textbf{The iPhone Live Activity} (\code{live-activity.ts}, built with \code{expo-widgets}): the
     Live Beacon, \ui{You're live on Yap} and a countdown to the server's end time, on the Lock Screen and
     in the Dynamic Island. Tapping it opens \ui{Go live}. Each check-in renews it for five minutes (or

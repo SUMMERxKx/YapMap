@@ -18,7 +18,7 @@
     a group chat.
   \item[Chatting] The live state of a user who is in a chat. Chatting users are left out of nearby lists.
   \item[Check-in] The app's call to \code{live_ping}, about once a minute while live, which keeps the
-    session going and carries the phone's latest position. A session that has checked in ends after five
+    session going and carries the phone's latest position when that is accurate to 150 metres or better. A session that has checked in ends after five
     minutes without one.
   \item[Data API] The Supabase REST interface to the \code{public} schema, used for function calls and
     direct table reads.

@@ -252,6 +252,7 @@ function trackingHarness(reviewLocation) {
       },
       getReviewLocation: async () => reviewLocation(),
     },
+    '@/lib/live-check-in': policy,
     '@/lib/server-clock': { serverNow: () => clock },
     '@/live/check-in-loop': loadTypeScript('src/live/check-in-loop.ts', { '@/lib/live-check-in': policy }),
     '@/live/live-activity': {
@@ -271,13 +272,15 @@ function trackingHarness(reviewLocation) {
     await tracking.startLiveTracking({ startedAt: 0, expiresAt: 60 * 60_000 }, position, { onCheckedIn() {}, onEnded() {} });
     await flush();
   };
-  // The phone delivers a position a minute later, `meters` north of where it went live.
-  const walkTo = async (meters) => {
+  // The phone delivers `position` a minute later.
+  const arrive = async (position) => {
     clock += 60_000;
-    deliver(north(meters));
+    deliver(position);
     await flush();
   };
-  return { checkIns, goLive, walkTo, stop: () => tracking.stopLiveTracking() };
+  // The same, `meters` north of where it went live.
+  const walkTo = (meters) => arrive(north(meters));
+  return { checkIns, goLive, arrive, walkTo, stop: () => tracking.stopLiveTracking() };
 }
 
 const reviewPoint = { latitude: 49.2827, longitude: -123.1207 }; // the demonstration place
@@ -322,6 +325,53 @@ test('until the server has said the account is an ordinary one, no position is s
   online = true;
   await walkTo(200);
   assert.deepEqual(checkIns.at(-1), north(200), 'asked again, and sent once the server has answered');
+  await stop();
+});
+
+test('a position goes with a check-in only when the phone says it is accurate to 150 m or better', async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { checkIns, goLive, arrive, stop } = trackingHarness(() => null);
+  await goLive(here);
+
+  // An iPhone reports a negative accuracy for a position that is not valid.
+  const cases = [[149, true], [150, true], [151, false], [800, false], [null, false], [-1, false]];
+  for (const [accuracy, goes] of cases) {
+    const position = { ...north(600), accuracy };
+    await arrive(position);
+    assert.deepEqual(checkIns.at(-1), goes ? position : null, `accuracy ${accuracy}`);
+  }
+  assert.equal(checkIns.length, 1 + cases.length, 'a position that is left out still counts as a check-in');
+  await stop();
+});
+
+test('one rough position far away never reaches the server, so the live square stays put', async (t) => {
+  // The server moves the square to any position more than 150 m off that the speed rule allows,
+  // and after 6 minutes standing still that is about a kilometre.
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { checkIns, goLive, arrive, stop } = trackingHarness(() => null);
+
+  await goLive(here);
+  for (let minute = 1; minute <= 6; minute += 1) await arrive(here);
+  await arrive({ ...north(600), accuracy: 800 }); // a cell-tower guess
+  await arrive(here);
+
+  assert.equal(checkIns.length, 9, 'a check-in every minute, the rough one included');
+  assert.equal(checkIns[7], null, 'the rough position is left out of its check-in');
+  assert.deepEqual(checkIns.filter(Boolean), Array(8).fill(here), 'the server only ever hears where the person stands');
+  await stop();
+});
+
+test('a phone that only gives a rough location stays live where it went live', async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { checkIns, goLive, arrive, stop } = trackingHarness(() => null);
+
+  await goLive({ ...here, accuracy: 3000 });
+  await arrive({ ...north(900), accuracy: 3000 });
+  await arrive({ ...north(1800), accuracy: null });
+  assert.deepEqual(checkIns, [null, null, null], 'checking in, with no position to move the square');
   await stop();
 });
 

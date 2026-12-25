@@ -148,7 +148,7 @@ A live position follows a short, fixed path:
     position when the user taps \ui{Go live} or \ui{Join}, and when the \ui{Map} tab centres on the user.
     While the user is live, and only then, it keeps receiving positions, also with Yap in the background
     or the phone locked, and sends the latest one with each check-in (\code{live_ping}) so the user's cell
-    stays right as they walk. The phone shows that this is happening: an ongoing notice on Android, the
+    stays right as they walk. A position the phone reports as less accurate than 150 metres is not sent. The phone shows that this is happening: an ongoing notice on Android, the
     location indicator and a Live Activity on iPhone. It stops when the user goes offline or the time runs
     out.
   \item \code{go_green} and \code{live_ping} store only the centre of the cell the position falls in

@@ -4,7 +4,7 @@
 // - the check-ins with the server (check-in-loop.ts)
 
 import { checkInLive, getReviewLocation } from '@/data/api';
-import type { LivePosition } from '@/lib/live-check-in';
+import { accurateEnough, type LivePosition } from '@/lib/live-check-in';
 import { serverNow } from '@/lib/server-clock';
 import { createCheckInLoop } from '@/live/check-in-loop';
 import { endLiveActivity, renewLiveActivity, startLiveActivity } from '@/live/live-activity';
@@ -36,14 +36,16 @@ export async function startLiveTracking(
   const thisStart = starts;
   // A store review account stands at the demonstration place, so its phone's position never
   // leaves the phone: it checks in without one. So does everyone until the server has said
-  // which kind of account this is.
+  // which kind of account this is, and so does a phone whose position is too rough to move the
+  // live square.
   let sendsPosition: boolean | null = null;
   const thisLoop = createCheckInLoop({
     checkIn: async (position) => {
-      if (position && sendsPosition === null) {
+      const accurate = accurateEnough(position) ? position : null;
+      if (accurate && sendsPosition === null) {
         sendsPosition = await getReviewLocation().then((review) => review === null, () => null);
       }
-      return checkInLive(sendsPosition ? position : null);
+      return checkInLive(sendsPosition ? accurate : null);
     },
     endsAt: session.expiresAt,
     now: serverNow,

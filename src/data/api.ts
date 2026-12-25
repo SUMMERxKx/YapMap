@@ -656,13 +656,11 @@ export type LiveCheckIn =
 export async function checkInLive(position: {
   latitude: number;
   longitude: number;
-  accuracy: number | null;
+  accuracy: number;
 } | null): Promise<LiveCheckIn> {
   const { data, error } = await supabase.rpc(
     'live_ping',
-    position
-      ? { lat: position.latitude, lng: position.longitude, accuracy: position.accuracy ?? 0 }
-      : {},
+    position ? { lat: position.latitude, lng: position.longitude, accuracy: position.accuracy } : {},
   );
   if (error) throw new Error(friendlyRpcError(error));
   return data as LiveCheckIn;
