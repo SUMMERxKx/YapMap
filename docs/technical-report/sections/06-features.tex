@@ -246,7 +246,11 @@ back by itself.
 
 \section{Settings, signing out and deleting the account}
 
-\ui{Settings} groups its rows like the phone's own settings. \textsf{Account} holds \ui{Change password},
+\ui{Settings} groups its rows like the phone's own settings. \textsf{Appearance}, at the top, picks
+\ui{System}, \ui{Light} or \ui{Dark}. System follows the phone and is the default. The choice changes
+every screen at once and is kept on the phone, not per account (\code{src/state/saved-theme.ts}), so it
+stays through sign out. On iOS and Android it is also passed to the phone's own alerts, keyboard and map.
+\textsf{Account} holds \ui{Change password},
 \ui{Blocked people} (with the count) and \ui{Notification settings}, which opens the app's page in the
 phone's settings. \textsf{Help} holds \ui{View tutorial}. \textsf{Safety and legal} holds
 \ui{Community guidelines} and \ui{Acknowledgements}, which open screens in the app, and \ui{Privacy
