@@ -120,7 +120,6 @@ summarises the ones that shape behaviour; this appendix is the full list.
   Note & 60 characters & \code{go_green}, \code{update_note}, check \\
   GPS wobble & 150\,m & \code{go_green}, \code{live_ping}, \code{set_map_position} \\
   Speed while live & $10000/3600 \times t$\,m, $t$ in seconds since the cell last moved; plus 150\,m once, for a session that has not moved & \code{private.live_move_allowance}, used by \code{go_green} and \code{live_ping} \\
-  Check-ins that move & at least 20 seconds apart & \code{live_ping} \\
   Session without a check-in & ended after 5 minutes, once it has checked in & \code{expire_stale} \\
   Reach from the last known position & $5000 + 1000000/3600 \times t$\,m, $t$ in seconds & \code{set_map_position}, \code{go_green} when not live \\
   Location changes & 3 per 10 minutes & \code{go_green}, \code{set_map_position} \\

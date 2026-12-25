@@ -372,7 +372,10 @@ declaration does not apply.
 
 Review access works from **any location**. Location permission is requested exactly as for
 real users: allow it when the prompt appears (a denied permission shows the same Settings
-notice real users get). After that the phone's position is not used for the review accounts.
+notice real users get). After that the phone's position is not sent to Yap for the review
+accounts. While one is live, location updates still run on the phone, because they are what keeps
+Yap running in the background, so the reviewer sees the phone's location indicator (and the
+"You're live on Yap" notification on Android) like everyone else.
 Two signed-in app instances are needed for the person-to-person flow; they can be on separate
 phones or emulators anywhere. No GPS spoofing, nearby real users, email code, payment, or
 developer menu is needed. An internet connection is required.
@@ -410,8 +413,9 @@ mistake never breaks the other's:
    affect each other. A server-owned membership table, not client email or metadata, enables
    the facility. The app discloses it in a “Store review demonstration” notice. The app asks
    for location permission as it does for everyone, then uses the demonstration place instead
-   of the phone's position; the server also resolves live/map coordinates to that point before
-   running the normal safety checks. Event pins are still the places chosen on the map. A
+   of the phone's position, and its check-ins while live carry no position; the server also
+   resolves live/map coordinates to that point before running the normal safety checks. Event
+   pins are still the places chosen on the map. A
    review pair cannot see, contact, join events with, sign photos of, or report ordinary users
    or the other store's pair, in either direction. Ordinary users retain their real-location
    checks. There are no automatic chat partners, fake responses, perpetual live sessions,
@@ -486,7 +490,8 @@ this into **Notes**, replacing the single password marker with the value of
 > While live, you can leave Yap or lock the phone. Yap stays live in the background with the
 > blue location indicator and a Live Activity showing the time left. Yap uses the location
 > background mode only while the user is live, with "While using the app" permission. It is
-> never used otherwise. Notifications are asked for on the first go-live and are optional.
+> never used otherwise. For these demonstration accounts the phone's location is not sent to
+> Yap. Notifications are asked for on the first go-live and are optional.
 > On both instances tap YAP to go live, then Nearby. On the first, open Review Two
 > D. → Say hi; accept on the second and exchange chat messages. End → We met simulates a
 > meeting. On the first, open Map and create an event at its initial Vancouver centre; on the

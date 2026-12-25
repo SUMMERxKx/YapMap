@@ -3,8 +3,9 @@
 // - the iPhone Live Activity (live-activity.ts)
 // - the check-ins with the server (check-in-loop.ts)
 
-import { checkInLive } from '@/data/api';
+import { checkInLive, getReviewLocation } from '@/data/api';
 import type { LivePosition } from '@/lib/live-check-in';
+import { serverNow } from '@/lib/server-clock';
 import { createCheckInLoop } from '@/live/check-in-loop';
 import { endLiveActivity, renewLiveActivity, startLiveActivity } from '@/live/live-activity';
 import { startLiveLocation, stopLiveLocation } from '@/live/live-location';
@@ -15,7 +16,7 @@ type Session = { startedAt: number; expiresAt: number };
 
 type Callbacks = {
   onCheckedIn: () => void; // the server heard from the phone and the session goes on
-  onEnded: () => void; // the server ended the session (time ran out, or it stopped hearing from us)
+  onEnded: () => void; // the session is over: its time is up, or the server stopped hearing from us
 };
 
 let loop: ReturnType<typeof createCheckInLoop> | null = null;
@@ -33,8 +34,19 @@ export async function startLiveTracking(
   await stopLiveTracking();
   starts += 1;
   const thisStart = starts;
+  // A store review account stands at the demonstration place, so its phone's position never
+  // leaves the phone: it checks in without one. So does everyone until the server has said
+  // which kind of account this is.
+  let sendsPosition: boolean | null = null;
   const thisLoop = createCheckInLoop({
-    checkIn: checkInLive,
+    checkIn: async (position) => {
+      if (position && sendsPosition === null) {
+        sendsPosition = await getReviewLocation().then((review) => review === null, () => null);
+      }
+      return checkInLive(sendsPosition ? position : null);
+    },
+    endsAt: session.expiresAt,
+    now: serverNow,
     onCheckedIn: () => {
       void renewLiveActivity();
       callbacks.onCheckedIn();

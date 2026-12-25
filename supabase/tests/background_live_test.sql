@@ -11,7 +11,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(33);
+select plan(32);
 
 insert into auth.users (id, email)
 values ('00000000-0000-0000-0000-00000000b001', 'background-live@example.test');
@@ -87,13 +87,8 @@ select ok(
 select is((select last_seen_at from public.availability where user_id = '00000000-0000-0000-0000-00000000b001'), now(),
   'a move that is too fast still counts as a check-in');
 
--- Checking in again within 20 seconds moves nothing.
-update public.availability set moved_at = now() - interval '30 minutes', last_seen_at = now() - interval '10 seconds'
-where user_id = '00000000-0000-0000-0000-00000000b001';
-set local role authenticated;
-select is(public.live_ping(49.9131, -97.1384, 5) ->> 'moved', 'false', 'a second check-in within 20 seconds does not move the square');
-
 -- No position: still a check-in.
+set local role authenticated;
 select is(public.live_ping(null, null, null) ->> 'live', 'true', 'a check-in without a position still counts');
 reset role;
 

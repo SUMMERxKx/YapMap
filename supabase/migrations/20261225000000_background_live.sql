@@ -189,7 +189,6 @@ $$;
 --   moved    the square moved to where the phone is now
 --   tooFast  the phone is further away than the speed rule allows, so the square stays where it
 --            was and a later check-in tries again (the allowance grows with time)
--- A check-in within 20 seconds of the last one is counted as a check-in but doesn't move anything.
 create function public.live_ping(
   lat double precision default null,
   lng double precision default null,
@@ -226,9 +225,7 @@ begin
     return jsonb_build_object('live', false);
   end if;
 
-  if lat is not null
-    and (ongoing.last_seen_at is null or ongoing.last_seen_at <= now() - interval '20 seconds')
-  then
+  if lat is not null then
     here := extensions.st_setsrid(extensions.st_makepoint(lng, lat), 4326)::extensions.geography;
     -- 150 m or less is GPS wobble, as in go_green
     if extensions.st_distance(ongoing.location, here) > 150 then

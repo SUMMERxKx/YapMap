@@ -195,8 +195,9 @@ off, still misses requests.
 A live session used to run to its end time whatever happened to the phone. Now the app checks in every
 minute while live (\code{live_ping}), and the minute job ends a session that has checked in at least once
 and then gone five minutes without a check-in. A phone that died, lost its connection for that long, or
-had Yap swiped away therefore stops being listed within about six minutes. A check-in that fails is tried
-again a minute later, and a session ended this way looks to the app like one whose time ran out: the next
+had Yap swiped away therefore stops being listed within about six minutes. A check-in that fails, or
+never gets an answer, does not hold up the next one a minute later, and the phone ends the session itself
+when its end time passes, connection or not. A session ended by the server this way looks to the app like one whose time ran out: the next
 check-in or catch-up is told the session is over and the app goes offline. On Android, swiping Yap away
 also stops the notice and the position updates at once. On iPhone the Live Activity cannot be removed by
 an app that is no longer running, so it is given a stale date five minutes after each check-in and turns
@@ -230,7 +231,7 @@ text, and an action that failed can simply be tried again.
     Nearby refresh & every 20\,s, foreground only & \code{useNearbyPolling} \\
     Answer poll & every 7\,s & \code{waitForAnswer} \\
     Answer timer & end time plus 3\,s & \code{waitForAnswer} \\
-    End of live session & at the server's end time; in the background on Android, at the next check-in after it & \code{(app)/_layout}; the check-in loop \\
+    End of live session & at the server's end time; in the background on Android, at the first position delivered after it (every 30\,s) & \code{(app)/_layout}; the check-in loop \\
     Live check-in & every minute; a 15\,s timer and each delivered position ask whether one is due & \code{check-in-loop.ts} \\
     Position while live & iPhone: every 50\,m walked. Android: every 30\,s & \code{live-location.ts} \\
     Check-in rule & 5 minutes without a check-in ends the session & \code{expire_stale} \\

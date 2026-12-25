@@ -87,8 +87,8 @@ message in parentheses where one applies.
     for \code{go_green}; latitude and longitude both given or both left out, and in range (\code{invalid
     location}). Under the same per-user lock as \code{go_green}: a position more than 150\,m from the stored
     cell moves the session to the new cell if the speed rule allows it (\code{moved}), and otherwise leaves
-    it where it was (\code{tooFast}) for a later check-in to try again. A check-in within 20 seconds of the
-    last one, or without a position, counts as a check-in and moves nothing. A move is not counted as a
+    it where it was (\code{tooFast}) for a later check-in to try again. A check-in without a position
+    counts as a check-in and moves nothing. A move is not counted as a
     location change, and the new cell becomes the caller's last known position. \\
   \code{update_note}\newline{\scriptsize note}
   & Replaces the live note. Checks: an active profile, as for \code{go_green}; at most 60 characters
@@ -481,7 +481,9 @@ operator runs \code{scripts/seed-review-accounts.mjs}, which takes the passwords
 
 \code{review_location()} returns the fixed demonstration point (49.2827, $-$123.1207, in Vancouver) when
 the caller is enrolled and null otherwise; the app uses it, after asking for location permission as for
-everyone, in place of the phone's position and shows a \ui{Store review demonstration} notice.
+everyone, in place of the phone's position and shows a \ui{Store review demonstration} notice. While
+an enrolled account is live, location updates still run on the phone, because they keep Yap running in
+the background, but its check-ins carry no position, so the phone's position is never sent.
 \code{set_map_position}, \code{go_green} and \code{live_ping} also replace an enrolled caller's coordinates
 with that point on the server, then run their usual checks unchanged. \code{private.same_review_space(a, b)} is true when
 neither or both users are in the same pair; \code{blocked_between} treats any other pair of users as

@@ -688,7 +688,7 @@ async function startTracking(position: LivePosition | null) {
     onCheckedIn: () => {
       if (stillThisSession() && !state.appActive) void checkForMissedRequest();
     },
-    // The server ended it: time ran out, or it stopped hearing from the phone.
+    // Time ran out, or the server stopped hearing from the phone and ended it.
     onEnded: () => {
       if (stillThisSession()) clearLiveState(true);
     },

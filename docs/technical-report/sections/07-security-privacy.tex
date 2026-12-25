@@ -210,8 +210,7 @@ sent at once are counted one after another:
     by going live again, counts as a location change. At most three are allowed in any ten minutes, shared
     between \code{go_green} and \code{set_map_position}; going live where the last known position already
     is, or setting the map position where the live position is, does not count again. A cell moved by a
-    check-in is not counted, because walking while live is expected; the speed rule bounds those moves,
-    and a check-in within 20 seconds of the last one moves nothing.
+    check-in is not counted, because walking while live is expected; the speed rule bounds those moves.
 \end{itemize}
 
 \code{nearby} and \code{events_near} also take at most 12 and 20 calls a minute per user.

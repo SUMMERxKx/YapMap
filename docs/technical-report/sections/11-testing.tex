@@ -114,11 +114,11 @@ cannot see and a stranger's request are refused or dropped; the copy stays after
 it as \code{docs/legal/moderation.md} describes, and after the account is deleted; and no user can read
 reports through the API.
 
-A further file, \code{supabase/tests/background_live_test.sql}, has 33 checks for the
+A further file, \code{supabase/tests/background_live_test.sql}, has 32 checks for the
 \code{background_live} migration: a check-in without a session says not live; a check-in while live
 records its time and never changes the end time, note, state or start; walking moves the cell and the last
 known position, a move that is too fast keeps the last accepted cell and still counts as a check-in, and
-a check-in within 20 seconds or without a position moves nothing; a session ends five minutes after its
+a check-in without a position still counts; a session ends five minutes after its
 last check-in and one that never checked in is left alone. For the speed rule it runs the sequences a
 modified client would try: a check-in every 20 seconds for ten minutes, each asking for the cell two
 further on, never takes the session further than 150 metres plus 10\,km/h from where it went live; a long
@@ -131,8 +131,10 @@ does not give \code{live_ping} a new allowance.
 runner. It loads the real check-in rule, check-in loop, live-location module and store, with the phone's
 modules replaced by stand-ins, and checks: a check-in at once and then every minute with the latest
 position; with the timers stopped, as on Android in the background, delivered positions alone keep the
-check-ins going and still take the phone offline when the server says the session is over; check-ins
-never overlap; Android is asked for a position at least every minute and its notice carries the real end
+check-ins going and still take the phone offline when the server says the session is over; a check-in
+that never gets an answer does not hold up the next, and its late answer is ignored; the session ends at
+its end time with no connection and nothing is sent after it; a store review account's check-ins carry no
+position, and nor do anyone's until the server has said the account is an ordinary one; Android is asked for a position at least every minute and its notice carries the real end
 time on the phone's clock; and the store starts and stops tracking, removes a left-over live notice when
 it finds no live session or the user signs out, and raises the two notifications only with Yap in the
 background. The phone itself (background location, the notice on screen, the Live Activity) is checked

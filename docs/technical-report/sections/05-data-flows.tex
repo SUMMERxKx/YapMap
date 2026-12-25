@@ -169,8 +169,12 @@ three things through \code{src/live/live-tracking.ts}, and stops them all when t
     every delivered position both ask whether one is due; Android stops an app's timers in the background,
     so there the deliveries alone keep the check-ins going. The server moves the session's cell when the
     user has walked somewhere new, or answers \code{tooFast} and leaves it for a later check-in. When it
-    answers that the session is over, the app goes offline as if the timer had fired. A failed check-in
-    is simply tried again a minute later.
+    answers that the session is over, the app goes offline as if the timer had fired. The loop also knows
+    the session's end time: once that has passed, the next tick or delivered position takes the app
+    offline without sending anything, so ending on time does not depend on the network. A check-in that
+    fails, or never gets an answer, is not waited for: the next one goes a minute later, and a late answer
+    to an older check-in is ignored. A store review account (\cref{sec:review-access}) checks in without a
+    position.
   \item \textbf{The iPhone Live Activity} (\code{live-activity.ts}, built with \code{expo-widgets}): the
     Live Beacon, \ui{You're live on Yap} and a countdown to the server's end time, on the Lock Screen and
     in the Dynamic Island. Tapping it opens \ui{Go live}. Each check-in renews it for five minutes (or

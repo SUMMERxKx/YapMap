@@ -47,7 +47,7 @@ test('a check-in is due every minute, well inside the server 5 minutes', () => {
 
 // ---------------------------------------------------------------- the check-in loop
 
-function loopHarness(answer = () => ({ live: true, expiresAt: 9e12, moved: false, tooFast: false })) {
+function loopHarness(answer = () => ({ live: true, expiresAt: 9e12, moved: false, tooFast: false }), endsAt = Infinity) {
   let clock = 0;
   const sent = []; // { at, position } for every check-in
   const heard = []; // when the server accepted a check-in
@@ -58,6 +58,7 @@ function loopHarness(answer = () => ({ live: true, expiresAt: 9e12, moved: false
       sent.push({ at: clock, position });
       return answer(position);
     },
+    endsAt,
     onCheckedIn: () => heard.push(clock),
     onEnded: () => ended.push(clock),
     now: () => clock,
@@ -176,45 +177,152 @@ test('a move the server finds too fast keeps checking in, and a failed check-in 
   loop.stop();
 });
 
-test('check-ins never overlap, however slow the server is', async (t) => {
+test('a check-in that never gets an answer does not hold up the next, and its late answer is ignored', async (t) => {
+  // Android puts no time limit on a request, and stops the timers that could: a check-in sent
+  // as the connection drops can stay unanswered for the rest of the session.
   mock.timers.enable({ apis: ['setInterval'] });
   t.after(() => mock.timers.reset());
-  let release;
-  let inFlight = 0;
-  let most = 0;
-  const { createCheckInLoop } = loadTypeScript('src/live/check-in-loop.ts', { '@/lib/live-check-in': policy });
-  let clock = 0;
-  const sent = [];
-  const loop = createCheckInLoop({
-    checkIn: async (position) => {
-      inFlight += 1;
-      most = Math.max(most, inFlight);
-      sent.push(position);
-      await new Promise((done) => { release = done; });
-      inFlight -= 1;
-      return { live: true, expiresAt: 1, moved: false, tooFast: false };
-    },
-    onCheckedIn() {},
-    onEnded() {},
-    now: () => clock,
-  });
-  const started = loop.start(here);
+  const answers = []; // one per check-in, answered by hand
+  const { loop, sent, heard, ended, advanceByPositions } = loopHarness(() => new Promise((answer) => answers.push(answer)));
+
+  void loop.start(here);
+  await advanceByPositions(5 * 60_000, north(300));
+  assert.deepEqual(
+    sent.map((checkIn) => checkIn.at),
+    [0, 60_000, 120_000, 180_000, 240_000, 300_000],
+    'a check-in still goes every minute',
+  );
+  assert.deepEqual(sent.at(-1).position, north(300), 'with the latest position');
+
+  answers[0]({ live: false });
+  answers[1]({ live: true, expiresAt: 1, moved: false, tooFast: false });
   await flush();
-  // The first check-in is still on its way 2 minutes later, with new positions coming in.
-  clock = 120_000;
-  loop.onPosition(north(300));
-  mock.timers.tick(15_000);
-  loop.onPosition(north(600));
+  assert.deepEqual([heard, ended], [[], []], 'an answer to a check-in that was given up on changes nothing');
+
+  answers.at(-1)({ live: true, expiresAt: 1, moved: false, tooFast: false });
   await flush();
-  assert.deepEqual(sent, [here], 'nothing more is sent while one is on its way');
-  release();
-  await started;
-  loop.onPosition(north(600));
-  await flush();
-  assert.equal(most, 1);
-  assert.deepEqual(sent, [here, north(600)], 'the next one carries the latest position');
-  release();
+  assert.deepEqual(heard, [300_000], 'the answer to the latest check-in counts');
   loop.stop();
+});
+
+test('with the timers stopped and no connection, the session ends at its end time', async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const endsAt = 10 * 60_000 + 10_000;
+  const { loop, sent, ended, advanceByPositions } = loopHarness(() => {
+    throw new Error('offline');
+  }, endsAt);
+
+  await loop.start(here);
+  await advanceByPositions(10 * 60_000, here);
+  assert.deepEqual(ended, [], 'live until the end time');
+  await advanceByPositions(30_000, here);
+  assert.deepEqual(ended, [10 * 60_000 + 30_000], 'ended by the first position delivered after it');
+
+  const before = sent.length;
+  await advanceByPositions(2 * 60_000, here);
+  assert.equal(ended.length, 1, 'reported once');
+  assert.equal(sent.length, before, 'nothing is sent after the end');
+  assert.ok(sent.every((checkIn) => checkIn.at < endsAt));
+});
+
+test('at the end time the loop ends the session itself, without asking the server', async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { loop, sent, heard, ended, advance } = loopHarness(undefined, 2 * 60_000);
+
+  await loop.start(here);
+  await advance(3 * 60_000);
+  assert.deepEqual(ended, [2 * 60_000]);
+  assert.deepEqual(sent.map((checkIn) => checkIn.at), [0, 60_000], 'the check-in due at the end time is not sent');
+  assert.deepEqual(heard, [0, 60_000]);
+});
+
+// ---------------------------------------------------------------- what a check-in carries
+
+function trackingHarness(reviewLocation) {
+  let clock = 0;
+  let deliver = null;
+  const checkIns = []; // the position each check-in carried to the server
+  const tracking = loadTypeScript('src/live/live-tracking.ts', {
+    '@/data/api': {
+      checkInLive: async (position) => {
+        checkIns.push(position);
+        return { live: true, expiresAt: 9e12, moved: false, tooFast: false };
+      },
+      getReviewLocation: async () => reviewLocation(),
+    },
+    '@/lib/server-clock': { serverNow: () => clock },
+    '@/live/check-in-loop': loadTypeScript('src/live/check-in-loop.ts', { '@/lib/live-check-in': policy }),
+    '@/live/live-activity': {
+      startLiveActivity: async () => {},
+      renewLiveActivity: async () => {},
+      endLiveActivity: async () => {},
+    },
+    '@/live/live-location': {
+      startLiveLocation: async (_expiresAt, receiver) => {
+        deliver = receiver;
+        return 'background';
+      },
+      stopLiveLocation: async () => {},
+    },
+  });
+  const goLive = async (position) => {
+    await tracking.startLiveTracking({ startedAt: 0, expiresAt: 60 * 60_000 }, position, { onCheckedIn() {}, onEnded() {} });
+    await flush();
+  };
+  // The phone delivers a position a minute later, `meters` north of where it went live.
+  const walkTo = async (meters) => {
+    clock += 60_000;
+    deliver(north(meters));
+    await flush();
+  };
+  return { checkIns, goLive, walkTo, stop: () => tracking.stopLiveTracking() };
+}
+
+const reviewPoint = { latitude: 49.2827, longitude: -123.1207 }; // the demonstration place
+
+test("a store review account's check-ins carry no position", async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { checkIns, goLive, walkTo, stop } = trackingHarness(() => reviewPoint);
+
+  await goLive({ ...reviewPoint, accuracy: 0 });
+  await walkTo(100);
+  await walkTo(200);
+  await walkTo(300);
+  assert.deepEqual(checkIns, [null, null, null, null], "the phone's position never leaves the phone");
+  await stop();
+});
+
+test("an ordinary account's check-ins carry the phone's position", async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { checkIns, goLive, walkTo, stop } = trackingHarness(() => null);
+
+  await goLive(here);
+  await walkTo(100);
+  await walkTo(200);
+  assert.deepEqual(checkIns, [here, north(100), north(200)]);
+  await stop();
+});
+
+test('until the server has said the account is an ordinary one, no position is sent', async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  let online = false;
+  const { checkIns, goLive, walkTo, stop } = trackingHarness(() => {
+    if (!online) throw new Error('offline');
+    return null;
+  });
+
+  await goLive(here);
+  await walkTo(100);
+  assert.deepEqual(checkIns, [null, null], 'the check-ins still go, without a position');
+  online = true;
+  await walkTo(200);
+  assert.deepEqual(checkIns.at(-1), north(200), 'asked again, and sent once the server has answered');
+  await stop();
 });
 
 // ---------------------------------------------------------------- the phone's position and the Android notice
