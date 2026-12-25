@@ -121,7 +121,6 @@ export const size = {
   heroStage: 288, // room for the radar rings around it
   heroRing: 4, // the white ring around the button
   avatarRing: 4, // the soft green ring around the Profile photo
-  numberField: 72, // a short typed number, such as the live duration in minutes
 } as const;
 
 // System fonts (SF Pro on iOS, Roboto on Android) so Dynamic Type and font scaling just work.

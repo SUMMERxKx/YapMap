@@ -92,7 +92,7 @@ more photos \dots{} to save}) and saves through the same action as setup.
 \label{sec:feature-live}
 
 The \ui{Go live} tab holds one large round button. Green, it reads \ui{YAP}; tapping it opens the go-live
-sheet. There the user types any whole number of minutes from 5 to 60 into a small box (30 to start with) and may add a note of up to 60
+sheet. There the user picks 5 to 60 minutes in 5-minute steps (30 is preselected) and may add a note of up to 60
 characters, with a counter. A notice explains that the location is used only to find people in the same
 place while the user is available, that nobody sees it, and that it is deleted on stopping. If location
 permission is refused, the notice changes to a warning and the button to \ui{Open Settings}.
@@ -246,11 +246,7 @@ back by itself.
 
 \section{Settings, signing out and deleting the account}
 
-\ui{Settings} groups its rows like the phone's own settings. \textsf{Appearance}, at the top, picks
-\ui{System}, \ui{Light} or \ui{Dark}. System follows the phone and is the default. The choice changes
-every screen at once and is kept on the phone, not per account (\code{src/state/saved-theme.ts}), so it
-stays through sign out. On iOS and Android it is also passed to the phone's own alerts, keyboard and map.
-\textsf{Account} holds \ui{Change password},
+\ui{Settings} groups its rows like the phone's own settings. \textsf{Account} holds \ui{Change password},
 \ui{Blocked people} (with the count) and \ui{Notification settings}, which opens the app's page in the
 phone's settings. \textsf{Help} holds \ui{View tutorial}. \textsf{Safety and legal} holds
 \ui{Community guidelines} and \ui{Acknowledgements}, which open screens in the app, and \ui{Privacy

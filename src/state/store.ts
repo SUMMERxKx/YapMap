@@ -11,7 +11,7 @@ import { Alert, AppState } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
 import * as api from '@/data/api';
-import { EVENT_RADIUS_KM, LIVE_MINUTES } from '@/data/constants';
+import { EVENT_RADIUS_KM } from '@/data/constants';
 import type {
   Availability,
   ChatSession,
@@ -913,10 +913,6 @@ export function markSafetyTipSeen() {
 export async function saveLivePreferences(preferences: LivePreferences) {
   const myId = state.myId;
   if (!myId) throw new Error('Sign in to save your preferences.');
-  // The screens already stop this, but a length the server would refuse is never saved.
-  if (clampLiveMinutes(preferences.minutes) !== preferences.minutes) {
-    throw new Error(`Choose whole minutes from ${LIVE_MINUTES.min} to ${LIVE_MINUTES.max}.`);
-  }
   const livePreferences = { ...preferences, note: cleanLine(preferences.note) };
   if (state.availability && state.availability.note !== livePreferences.note) {
     await updateNote(livePreferences.note);

@@ -7,22 +7,19 @@ import { LivePreferencesFields } from '@/components/live/live-preferences-fields
 import { SetupStep } from '@/components/profile/setup-step';
 import { PHOTO_RANGE } from '@/data/constants';
 import { errorMessage } from '@/lib/error-message';
-import { draftFromPreferences, preferencesFromDraft } from '@/lib/live-duration';
 import { SETUP_STEPS, useProfileDraft } from '@/state/profile-draft';
 import { saveLivePreferences, saveProfile, useStore } from '@/state/store';
 
 export default function LivePreferencesStep() {
   const { draft } = useProfileDraft();
   const saved = useStore((state) => state.livePreferences);
-  const [livePreferences, setLivePreferences] = useState(() => draftFromPreferences(saved));
+  const [preferences, setPreferences] = useState(saved);
   const [saving, setSaving] = useState(false);
-  // Null while the typed minutes can't be used, so a length outside the range is never saved.
-  const preferences = preferencesFromDraft(livePreferences);
-  const ready = !!draft.gender && !!draft.photoUri && draft.photos.length >= PHOTO_RANGE.min && preferences !== null;
+  const ready = !!draft.gender && !!draft.photoUri && draft.photos.length >= PHOTO_RANGE.min;
 
   const finish = async () => {
     const { gender, photoUri } = draft;
-    if (!gender || !photoUri || !preferences || !ready || saving) return;
+    if (!gender || !photoUri || !ready || saving) return;
     setSaving(true);
     try {
       await saveLivePreferences(preferences);
@@ -50,7 +47,7 @@ export default function LivePreferencesStep() {
       canContinue={ready}
       onNext={finish}
       loading={saving}>
-      <LivePreferencesFields value={livePreferences} onChange={setLivePreferences} />
+      <LivePreferencesFields value={preferences} onChange={setPreferences} />
     </SetupStep>
   );
 }

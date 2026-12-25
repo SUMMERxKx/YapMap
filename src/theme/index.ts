@@ -7,7 +7,7 @@ import { useColorScheme } from 'react-native';
 import { resolveScheme, useThemeChoice } from './theme-choice';
 import { elevation, layout, motion, palette, radius, size, spacing, type, type Colors } from './tokens';
 
-export type { ColorName, Colors, TypeVariant } from './tokens';
+export type { ColorName, TypeVariant } from './tokens';
 export { useThemeChoice, type Scheme, type ThemeChoice } from './theme-choice';
 
 export function useTheme() {

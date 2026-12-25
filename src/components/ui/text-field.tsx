@@ -8,7 +8,7 @@
 import { useContext, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps, type TextStyle } from 'react-native';
 
-import { useTheme, type Colors } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { FieldLabel } from '@/components/ui/form-section';
@@ -33,7 +33,21 @@ export function TextField({ label, required, error, note, showCounter, accessory
   const field = useRef<ComponentRef<typeof View>>(null);
   const revealField = useContext(KeyboardFieldContext);
   const hasError = Boolean(error);
-  const { borderColor, borderWidth, borderInset } = fieldBorder(colors, focused, hasError);
+
+  // An error wins over focus, so the red border stays while the user fixes it.
+  let borderColor = colors.inputBorder;
+  if (hasError) {
+    borderColor = colors.destructive;
+  } else if (focused) {
+    borderColor = colors.green;
+  }
+
+  let borderWidth = 1;
+  if (focused || hasError) {
+    borderWidth = 2;
+  }
+  // The thicker border eats into the padding, so the text doesn't move when focus changes.
+  const borderInset = borderWidth - 1;
 
   // Leave room on the right so typed text never runs under the accessory.
   let paddingRight: number = spacing.lg - borderInset;
@@ -128,26 +142,6 @@ export function TextField({ label, required, error, note, showCounter, accessory
       {note}
     </View>
   );
-}
-
-/**
- * The outline of a text input, shared by every field so they all look alike: green and thicker
- * while typing, red while there is an error. An error wins over focus, so the red stays while
- * the user fixes it. The thicker border eats into the padding by `borderInset`, so the text
- * doesn't move when focus changes.
- */
-export function fieldBorder(colors: Colors, focused: boolean, hasError: boolean) {
-  let borderColor = colors.inputBorder;
-  if (hasError) {
-    borderColor = colors.destructive;
-  } else if (focused) {
-    borderColor = colors.green;
-  }
-  let borderWidth = 1;
-  if (focused || hasError) {
-    borderWidth = 2;
-  }
-  return { borderColor, borderWidth, borderInset: borderWidth - 1 };
 }
 
 const styles = StyleSheet.create({
