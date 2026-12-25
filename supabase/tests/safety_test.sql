@@ -298,7 +298,7 @@ select is(
 -- 20 hosts in Winnipeg, 21 in Vancouver. 22 looks from Winnipeg, 23 from Toronto. 24 moves a
 -- lot, 25 asks a lot. 27 tries to jump to other cities, 28 commutes.
 
-update public.profiles set photo_path = pg_temp.id_of(20) || '/profile-1.jpg' where id = pg_temp.id_of(20);
+update public.profiles set photo_paths = array[pg_temp.id_of(20) || '/profile-1.jpg'] where id = pg_temp.id_of(20);
 select pg_temp.act_as(20);
 create temp table winnipeg_event as
 select (public.create_event('🎲', 'Board games', '', 49.8960, -97.1380, (extract(epoch from now()) * 1000)::bigint) ->> 'id')::uuid as id;

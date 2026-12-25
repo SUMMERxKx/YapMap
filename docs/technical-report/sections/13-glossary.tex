@@ -55,7 +55,7 @@
     server. The three cannot be told apart.
   \item[Open] The live state of a user who can appear on nearby lists and receive requests.
   \item[Person card] The JSON form of a profile that other users receive: first name, last name and last initial, gender
-    if shown, introduction, interests, photo paths, live note and the verified flag, which the app ignores. It never contains a
+    if shown, introduction, interests, profile prompt answers, photo paths, live note and the verified flag, which the app ignores. It never contains a
     location.
   \item[Publishable key] The public key the app uses to reach the Supabase project. It grants only what
     row-level security and the database functions allow.
@@ -76,7 +76,7 @@
     address on the ban list; \code{private.restore_user} lifts it.
   \item[Signed URL] A time-limited address for a file in the private photo bucket, created only for a user
     allowed to read the file.
-  \item[Small copy] The 320-pixel copy of a profile picture, stored next to it with the suffix
+  \item[Small copy] The 320-pixel copy of a main photo, stored next to it with the suffix
     \code{-small.jpg} and used for small avatars.
   \item[Store] The single module, \code{src/state/store.ts}, that holds the app's shared state and its
     actions.

@@ -1,4 +1,4 @@
-// Setup step 6: at least 4 more photos, then live preferences.
+// Setup step 6: 3 to 6 photos. The first is the main photo, then live preferences.
 
 import { router } from 'expo-router';
 
@@ -21,8 +21,8 @@ export default function PhotosStep() {
     <SetupStep
       step={6}
       total={SETUP_STEPS}
-      title={`Add ${PHOTO_RANGE.min} more photos`}
-      subtitle="Show a bit more of you: what you like doing, places you go, people you hang out with."
+      title="Add your photos"
+      subtitle={`Add ${PHOTO_RANGE.min} to ${PHOTO_RANGE.max}. The first is your main photo, so a clear photo of your face works best. Tap a photo to make it your main one.`}
       canContinue={ready}
       onNext={() => router.push('/profile-setup/live-preferences')}>
       <PhotoGrid photos={draft.photos} onChange={(photos) => update({ photos })} />

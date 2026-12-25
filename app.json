@@ -143,7 +143,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Yap uses your photo library so you can choose the photos on your profile.",
-          "cameraPermission": "Yap uses the camera so you can take a profile photo.",
+          "cameraPermission": false,
           "microphonePermission": false
         }
       ],

@@ -1,23 +1,24 @@
-// Edit profile: photos, the about-you rows and interests, with a preview of how people nearby
-// will see the changes. Done checks the same rules as setup and saves everything at once.
+// Edit profile: photos, the about-you rows, prompts and interests, with a preview of how people
+// nearby will see the changes. Done checks the same rules as setup and saves everything at once.
 
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { EditPhotoGrid } from '@/components/profile/edit-photo-grid';
 import { EditTopBar } from '@/components/profile/edit-top-bar';
 import { PersonProfile } from '@/components/profile/person-profile';
+import { PhotoGrid } from '@/components/profile/photo-grid';
+import { PromptEditor } from '@/components/profile/prompts';
 import { AppText } from '@/components/ui/app-text';
 import { Tag } from '@/components/ui/chip';
 import { DetailRow, ListGroup } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { INTEREST_RANGE } from '@/data/constants';
+import { INTEREST_RANGE, PHOTO_RANGE, PROMPT_RANGE } from '@/data/constants';
 import { errorMessage } from '@/lib/error-message';
 import { asSeenByOthers, displayName, genderLabel } from '@/lib/format-person';
-import { joinMissing, missingProfileParts, PHOTO_TOTAL, photoCount } from '@/lib/profile-checks';
+import { joinMissing, missingProfileParts } from '@/lib/profile-checks';
 import { useProfileDraft, type ProfileDraft } from '@/state/profile-draft';
 import { saveProfile, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
@@ -113,13 +114,11 @@ export default function EditProfile() {
       ) : (
         <View style={{ gap: layout.sectionGap }}>
           <View style={{ gap: spacing.sm }}>
-            <SectionTitle title="My photos" detail={`${photoCount(draft)} of ${PHOTO_TOTAL}`} />
-            <EditPhotoGrid
-              photoUri={draft.photoUri}
-              photos={draft.photos}
-              onChangeMain={(photoUri) => update({ photoUri })}
-              onChangePhotos={(photos) => update({ photos })}
-            />
+            <SectionTitle title="My photos" detail={`${draft.photos.length} of ${PHOTO_RANGE.max}`} />
+            <PhotoGrid photos={draft.photos} onChange={(photos) => update({ photos })} />
+            <AppText variant="caption" color="textSecondary">
+              The first photo is your main one. Tap a photo to make it your main photo.
+            </AppText>
           </View>
 
           <View style={{ gap: spacing.sm }}>
@@ -138,6 +137,11 @@ export default function EditProfile() {
                 last
               />
             </ListGroup>
+          </View>
+
+          <View style={{ gap: spacing.sm }}>
+            <SectionTitle title="Prompts" detail={`${draft.prompts.length} of ${PROMPT_RANGE.max}`} />
+            <PromptEditor prompts={draft.prompts} flow="edit-profile" showCount={false} />
           </View>
 
           <View style={{ gap: spacing.sm }}>

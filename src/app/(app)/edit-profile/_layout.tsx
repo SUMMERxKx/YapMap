@@ -1,4 +1,4 @@
-// Edit profile: the main editor plus one screen per part (name, gender, intro, interests).
+// Edit profile: the main editor plus one screen per part (name, gender, intro, prompts, interests).
 // They share one draft of the saved profile; nothing is saved until Done on the main screen.
 
 import { Stack } from 'expo-router';
@@ -18,7 +18,7 @@ function draftOf(profile: Profile | null): ProfileDraft | undefined {
     showGender: profile.showGender,
     intro: profile.intro,
     interests: profile.interests,
-    photoUri: profile.photoUri,
+    prompts: profile.prompts,
     photos: profile.photos,
     isAdult: profile.isAdult,
   };
@@ -39,6 +39,8 @@ export default function EditProfileLayout() {
         <Stack.Screen name="name" />
         <Stack.Screen name="gender" />
         <Stack.Screen name="intro" />
+        <Stack.Screen name="prompt-pick" />
+        <Stack.Screen name="prompt-answer" />
         <Stack.Screen name="interests" />
       </Stack>
     </ProfileDraftProvider>

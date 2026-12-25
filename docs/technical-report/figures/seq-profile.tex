@@ -11,10 +11,10 @@
   \fragment{api}{storage}{1.75}{4.4}{for each new photo}
   \selfmsg{api}{2.35}{re-encode as JPEG, at most\\1080\,px wide, quality 0.8}
   \msg{api}{storage}{3.45}{upload \code{<id>/<slot>-<ms>.jpg}}
-  \msg{api}{storage}{4.05}{profile picture: also a 320\,px copy}
+  \msg{api}{storage}{4.05}{main photo: also a 320\,px copy}
   \msg{api}{db}{4.90}{does my row exist?}
   \msg{api}{db}{5.50}{insert (first save) or update editable columns}
-  \seqnote{db}{db}{5.80}{check constraints: own folder,\\at most 6 extra photos}
+  \seqnote{db}{db}{5.80}{own folder (checks),\\at most 6 photos (trigger)}
   \msg{api}{storage}{6.90}{list own folder; remove files no longer used}
   \msg{api}{db}{7.50}{select own row}
   \msg{api}{storage}{8.10}{sign photo URLs}

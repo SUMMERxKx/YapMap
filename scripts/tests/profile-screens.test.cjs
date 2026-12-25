@@ -146,9 +146,14 @@ function person(overrides = {}) {
     gender: 'non-binary',
     intro: 'Ask me about pottery.',
     interests: ['Art', 'Coffee'],
+    prompts: [],
     photoUri: 'https://photos.test/main?token=signed',
     thumbUri: null,
-    photos: ['https://photos.test/two?token=signed', 'https://photos.test/three?token=signed'],
+    photos: [
+      'https://photos.test/main?token=signed',
+      'https://photos.test/two?token=signed',
+      'https://photos.test/three?token=signed',
+    ],
     photoPaths: ['private/raw/path'],
     note: 'Blue jumper',
     ...overrides,
@@ -258,7 +263,7 @@ test('the Profile tab shows the name with nothing under it, and the Yap card', (
   assert.match(html, /Your Yap card/);
   assert.match(html, /Ask me about pottery\./);
   assert.match(html, /aria-label="Interests: Art, Coffee"/);
-  // Only 2 extra photos (4 are needed) and 2 interests (3 are needed): not ready yet.
+  // Only 2 interests (3 are needed): not ready yet.
   assert.match(html, />Incomplete</);
   state.profile = {
     ...state.profile,
@@ -269,7 +274,62 @@ test('the Profile tab shows the name with nothing under it, and the Yap card', (
   html = render(Profile);
   assert.doesNotMatch(html, /of 7 photos|Non-binary/);
   assert.match(html, />Ready</);
-  assert.match(html, /<img src="https:\/\/photos.test\/a\?token=signed"/, 'the card shows the first extra photo');
+  assert.match(html, /<img src="https:\/\/photos.test\/b\?token=signed"/, 'the card shows the second photo, not the main one again');
+});
+
+const PROMPTS = [
+  { prompt: 'ask-me-about', answer: 'Film cameras.' },
+  { prompt: 'go-to-spot', answer: 'The library café.' },
+  { prompt: 'say-hi-if', answer: 'You know a good bakery.' },
+];
+
+test('prompts weave between the photos, each prompt above its answer', () => {
+  const html = render(PersonProfile, {
+    person: person({
+      prompts: PROMPTS,
+      photos: ['main', 'two', 'three', 'four', 'five'].map((x) => `https://photos.test/${x}?token=signed`),
+    }),
+  });
+  const at = (needle) => {
+    const index = html.indexOf(needle);
+    assert.notEqual(index, -1, needle);
+    return index;
+  };
+  const order = [
+    'Ask me about pottery.',
+    '<img src="https://photos.test/two',
+    'Ask me about<',
+    'Film cameras.',
+    'Interests: Art, Coffee',
+    '<img src="https://photos.test/three',
+    'The library café.',
+    '<img src="https://photos.test/four',
+    'You know a good bakery.',
+    '<img src="https://photos.test/five',
+  ].map(at);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(html, /My go-to spot around here/);
+});
+
+test('the Yap card shows the first prompt, or suggests adding one without marking the profile incomplete', () => {
+  state.profile = {
+    ...state.profile,
+    photos: ['a', 'b', 'c'].map((x) => `https://photos.test/${x}?token=signed`),
+    interests: ['Art', 'Coffee', 'Books'],
+  };
+  let html = render(Profile);
+  assert.match(html, />Ready</, 'prompts are optional');
+  assert.match(html, /Prompts give people nearby an easy way to start a chat\./);
+  buttons.get('Add a prompt').press();
+  assert.equal(navigation, '/edit-profile');
+
+  state.profile = { ...state.profile, prompts: PROMPTS };
+  buttons.clear();
+  html = render(Profile);
+  assert.match(html, /Ask me about/);
+  assert.match(html, /Film cameras\./);
+  assert.doesNotMatch(html, /The library café/, 'only the first prompt');
+  assert.equal(buttons.has('Add a prompt'), false);
 });
 
 test('self preview honors surname, no last name, gender visibility and live note privacy', () => {

@@ -34,6 +34,7 @@ let saveError;
 let alerts;
 let navigation;
 let picks;
+let params;
 // The screen the stubbed Stack shows, so one layout (and its draft) can move between screens.
 let screen;
 
@@ -42,7 +43,10 @@ const mocks = {
   'react-native': {
     ...Object.fromEntries(primitives.map((name) => [name, name])),
     StyleSheet: { create: (x) => x, absoluteFill: {}, hairlineWidth: 1 },
-    Alert: { alert: (title, message) => alerts.push({ title, message }) },
+    Alert: {
+      alert: (title, message, buttons, options) =>
+        alerts.push(buttons ? { title, message, buttons, options } : { title, message }),
+    },
     Platform: { OS: 'ios' },
   },
   'react-native-reanimated': {
@@ -61,8 +65,10 @@ const mocks = {
   'expo-router': {
     router: {
       push: (route) => navigation.push(route),
+      replace: (route) => navigation.push({ replace: route }),
       back: () => navigation.push('back'),
     },
+    useLocalSearchParams: () => params,
     Stack: Object.assign(() => React.createElement(screen), { Screen: () => null }),
   },
   '@/theme': { useTheme: () => ({ ...tokens, colors: tokens.palette.light, scheme: 'light' }) },
@@ -74,8 +80,8 @@ const mocks = {
     },
   },
   '@/lib/pick-photos': {
-    pickOnePhoto: async (options) => {
-      picks.calls.push({ one: options ?? {} });
+    pickOnePhoto: async () => {
+      picks.calls.push('one');
       return picks.next.shift() ?? null;
     },
     pickPhotos: async (limit) => {
@@ -143,6 +149,7 @@ beforeEach(() => {
   alerts = [];
   navigation = [];
   picks = { next: [], calls: [] };
+  params = {};
   state = {
     profile: {
       id: 'me',
@@ -152,44 +159,69 @@ beforeEach(() => {
       showGender: false,
       intro: 'Ask me about pottery.',
       interests: ['Art', 'Coffee'],
-      photoUri: 'https://photos.test/main',
-      photos: ['https://photos.test/two', 'https://photos.test/three'],
+      prompts: [],
+      photos: ['https://photos.test/main', 'https://photos.test/two', 'https://photos.test/three'],
       isAdult: true,
     },
     availability: { note: 'Blue jumper' },
   };
 });
 
-test('the photo grid puts the profile picture first as Main, then all six extra slots', async () => {
-  const tree = await open('index');
-  const tiles = tree.root
-    .findAll((x) => typeof x.props.accessibilityLabel === 'string' && /^(Replace|Add) /.test(x.props.accessibilityLabel))
+const tileLabels = (tree) =>
+  tree.root
+    .findAll((x) => x.props.onPress && typeof x.props.accessibilityLabel === 'string' && /^(Main photo|Photo \d|Add (main )?photo)/.test(x.props.accessibilityLabel))
     .map((x) => x.props.accessibilityLabel);
-  assert.deepEqual(tiles, [
-    'Replace main photo',
-    'Replace photo 2',
-    'Replace photo 3',
-    'Add photo 4, required',
-    'Add photo 5, required',
-    'Add photo 6',
-    'Add photo 7',
-  ]);
+const tileImage = (tree, label) => byLabel(tree, label).findByType('Image').props.source.uri;
+/** Opens a photo's menu and picks one of its choices. */
+async function choose(tree, tile, option) {
+  await press(tree, tile);
+  const menu = alerts.pop();
+  assert.ok(menu.buttons, `${tile} opens a menu`);
+  await act(async () => menu.buttons.find((button) => button.text === option).onPress());
+  return menu;
+}
+
+test('the photo grid has 6 tiles, the first marked Main, and no separate profile picture', async () => {
+  const tree = await open('index');
+  assert.deepEqual(tileLabels(tree), ['Main photo', 'Photo 2', 'Photo 3', 'Add photo 4', 'Add photo 5', 'Add photo 6']);
   assert.match(text(tree), /"Main"/);
-  assert.match(text(tree), /"3 of 7"/);
+  assert.match(text(tree), /"3 of 6"/);
 
   await press(tree, 'Remove photo 2');
-  assert.match(text(tree), /"2 of 7"/);
-  assert.equal(byLabel(tree, 'Replace photo 2').findByType('Image').props.source.uri, 'https://photos.test/three');
+  assert.match(text(tree), /"2 of 6"/);
+  assert.equal(tileImage(tree, 'Photo 2'), 'https://photos.test/three');
+  assert.deepEqual(tileLabels(tree).slice(2), ['Add photo 3, required', 'Add photo 4', 'Add photo 5', 'Add photo 6']);
 
-  picks.next = ['file:///new-main.jpg'];
-  await press(tree, 'Replace main photo');
-  assert.deepEqual(picks.calls.at(-1), { one: { square: true } }, 'the profile picture keeps its square crop');
-  assert.equal(byLabel(tree, 'Replace main photo').findByType('Image').props.source.uri, 'file:///new-main.jpg');
-
-  picks.next = ['file:///a.jpg', 'file:///b.jpg'];
+  picks.next = ['file:///a.jpg', 'file:///b.jpg', 'file:///c.jpg', 'file:///d.jpg', 'file:///e.jpg'];
   await press(tree, 'Add photo 3, required');
-  assert.deepEqual(picks.calls.at(-1), { many: 5 }, 'only as many as there are free slots');
-  assert.match(text(tree), /"4 of 7"/);
+  assert.deepEqual(picks.calls.at(-1), { many: 4 }, 'only as many as there are free tiles');
+  assert.match(text(tree), /"6 of 6"/);
+  assert.equal(tileLabels(tree).filter((label) => label.startsWith('Add')).length, 0, 'no room for a 7th');
+});
+
+test('Make main photo moves a photo to the front, and the rest keep their order', async () => {
+  const tree = await open('index');
+  const menu = await choose(tree, 'Photo 3', 'Make main photo');
+  assert.deepEqual(menu.buttons.map((button) => button.text), ['Make main photo', 'Replace', 'Remove', 'Cancel']);
+  assert.equal(menu.options?.cancelable, true, 'Android shows only 3 buttons, so Back or a tap outside must close the menu');
+  assert.equal(tileImage(tree, 'Main photo'), 'https://photos.test/three');
+  assert.equal(tileImage(tree, 'Photo 2'), 'https://photos.test/main');
+  assert.equal(tileImage(tree, 'Photo 3'), 'https://photos.test/two');
+
+  await press(tree, 'Main photo');
+  assert.deepEqual(alerts.pop().buttons.map((button) => button.text), ['Replace', 'Remove', 'Cancel'], 'the main photo is already main');
+
+  // Screen readers get the same choices on the tile itself.
+  await act(async () => byLabel(tree, 'Photo 2').props.onAccessibilityAction({ nativeEvent: { actionName: 'makeMain' } }));
+  assert.equal(tileImage(tree, 'Main photo'), 'https://photos.test/main');
+
+  picks.next = ['file:///new.jpg'];
+  await choose(tree, 'Photo 2', 'Replace');
+  assert.deepEqual(picks.calls.at(-1), 'one');
+  assert.equal(tileImage(tree, 'Photo 2'), 'file:///new.jpg');
+
+  await choose(tree, 'Main photo', 'Remove');
+  assert.equal(tileImage(tree, 'Main photo'), 'file:///new.jpg', 'removing the main photo makes the next one main');
 });
 
 test('the about rows, interests and title come from the profile and open their editors', async () => {
@@ -199,33 +231,37 @@ test('the about rows, interests and title come from the profile and open their e
   assert.ok(byLabel(tree, 'Gender, Non-binary · Hidden'));
   assert.ok(byLabel(tree, 'Intro, Ask me about pottery.'));
   assert.match(text(tree), /"2 of 5 picked"/);
+  assert.match(text(tree), /"0 of 3"/, 'the prompts section counts answers');
   await press(tree, 'Name, Sam Khanna');
   await press(tree, 'Gender, Non-binary · Hidden');
   await press(tree, 'Intro, Ask me about pottery.');
   await press(tree, 'Edit interests');
+  await pressButton(tree, 'Add a prompt');
   assert.deepEqual(navigation, [
     '/edit-profile/name',
     '/edit-profile/gender',
     '/edit-profile/intro',
     '/edit-profile/interests',
+    '/edit-profile/prompt-pick',
   ]);
 });
 
 test('Done with missing parts says what to add and saves nothing', async () => {
+  state.profile.photos = state.profile.photos.slice(0, 2);
   const tree = await open('index');
   await pressButton(tree, 'Done');
-  assert.deepEqual(alerts, [{ title: 'Almost there', message: 'Add at least 4 more photos and at least 3 interests to save.' }]);
+  assert.deepEqual(alerts, [{ title: 'Almost there', message: 'Add at least 3 photos and at least 3 interests to save.' }]);
   assert.deepEqual(saved, []);
   assert.deepEqual(navigation, []);
 });
 
-test('Done saves the whole draft, keeps the 18+ answer from setup and goes back', async () => {
-  state.profile.photos = ['a', 'b', 'c', 'd'].map((x) => `https://photos.test/${x}`);
+test('Done saves the whole draft with 3 photos and no prompts, keeps the 18+ answer and goes back', async () => {
+  state.profile.photos = ['main', 'a', 'b', 'c', 'd'].map((x) => `https://photos.test/${x}`);
   state.profile.interests = ['Art', 'Coffee', 'Books'];
   const tree = await open('index');
   await press(tree, 'Remove photo 5');
   picks.next = ['file:///e.jpg'];
-  await press(tree, 'Add photo 5, required');
+  await press(tree, 'Add photo 5');
   await pressButton(tree, 'Done');
   assert.deepEqual(alerts, []);
   assert.deepEqual(saved, [
@@ -236,16 +272,27 @@ test('Done saves the whole draft, keeps the 18+ answer from setup and goes back'
       showGender: false,
       intro: 'Ask me about pottery.',
       interests: ['Art', 'Coffee', 'Books'],
-      photoUri: 'https://photos.test/main',
-      photos: ['https://photos.test/a', 'https://photos.test/b', 'https://photos.test/c', 'file:///e.jpg'],
+      prompts: [],
+      photos: ['https://photos.test/main', 'https://photos.test/a', 'https://photos.test/b', 'https://photos.test/c', 'file:///e.jpg'],
       isAdult: true,
     },
   ]);
   assert.deepEqual(navigation, ['back']);
 });
 
+test('3 photos is enough to save, and 2 is not', async () => {
+  state.profile.interests = ['Art', 'Coffee', 'Books'];
+  const tree = await open('index');
+  await pressButton(tree, 'Done');
+  assert.deepEqual(alerts, []);
+  assert.equal(saved.length, 1, '3 photos save');
+  await press(tree, 'Remove photo 3');
+  await pressButton(tree, 'Done');
+  assert.deepEqual(alerts, [{ title: 'Almost there', message: 'Add at least 3 photos to save.' }]);
+  assert.equal(saved.length, 1, '2 photos do not');
+});
+
 test('a failed save shows the error and stays on the screen', async () => {
-  state.profile.photos = ['a', 'b', 'c', 'd'].map((x) => `https://photos.test/${x}`);
   state.profile.interests = ['Art', 'Coffee', 'Books'];
   saveError = 'No connection.';
   const tree = await open('index');
@@ -262,7 +309,8 @@ test('Preview shows the public story of the unsaved draft, with the privacy rule
   assert.equal(person.firstName, 'Sam');
   assert.equal(person.lastName, 'Khanna');
   assert.equal(person.gender, null, 'gender stays hidden when it is not shown on the profile');
-  assert.deepEqual(person.photos, ['https://photos.test/three'], 'the preview follows unsaved edits');
+  assert.deepEqual(person.photos, ['https://photos.test/main', 'https://photos.test/three'], 'the preview follows unsaved edits');
+  assert.equal(person.photoUri, 'https://photos.test/main');
   assert.equal(person.note, 'Blue jumper');
   assert.equal(tree.root.findAll((x) => x.props.accessibilityLabel === 'Remove main photo').length, 0);
   await press(tree, 'Edit');
@@ -301,4 +349,130 @@ test('each editor keeps its change on Done and drops it on Back', async () => {
   assert.ok(byLabel(tree, 'Intro, Film cameras and coffee.'));
   assert.match(text(tree), /"3 of 5 picked"/);
   assert.deepEqual(navigation, ['back', 'back', 'back', 'back', 'back']);
+});
+
+// Prompts ------------------------------------------------------------------------------------
+
+const answerField = (tree) => tree.root.findByType('TextInput');
+const typeAnswer = (tree, answer) => act(async () => answerField(tree).props.onChangeText(answer));
+
+test('adding a prompt: pick it, answer it, and it shows on the editor and is saved', async () => {
+  state.profile.interests = ['Art', 'Coffee', 'Books'];
+  const tree = await open('prompt-pick');
+  assert.match(text(tree), /"Conversation starters"/);
+  assert.match(text(tree), /"Say hi"/);
+  await press(tree, 'Ask me about');
+  assert.deepEqual(navigation.at(-1), {
+    replace: { pathname: '/edit-profile/prompt-answer', params: { prompt: 'ask-me-about' } },
+  });
+
+  params = { prompt: 'ask-me-about' };
+  await go(tree, 'prompt-answer');
+  assert.match(text(tree), /"Ask me about"/);
+  assert.equal(answerField(tree).props.maxLength, 150);
+  assert.equal(tree.root.findAll((x) => x.props.label === 'Remove prompt').length, 0, 'nothing to remove yet');
+  await typeAnswer(tree, 'Film cameras.');
+  await pressButton(tree, 'Done');
+  assert.equal(navigation.at(-1), 'back');
+
+  await go(tree, 'index');
+  assert.ok(byLabel(tree, 'Ask me about, Film cameras.'));
+  assert.match(text(tree), /"1 of 3"/);
+  await press(tree, 'Ask me about, Film cameras.');
+  assert.deepEqual(navigation.at(-1), {
+    pathname: '/edit-profile/prompt-answer',
+    params: { prompt: 'ask-me-about', index: '0' },
+  });
+  await pressButton(tree, 'Done');
+  assert.deepEqual(saved.at(-1).prompts, [{ prompt: 'ask-me-about', answer: 'Film cameras.' }]);
+});
+
+test('an answer needs visible text and at most 150 characters', async () => {
+  params = { prompt: 'hot-take' };
+  // A fresh screen each time, since Done ignores a second tap straight after the first.
+  for (const answer of ['', '   ', 'x'.repeat(151)]) {
+    const tree = await open('prompt-answer');
+    await typeAnswer(tree, answer);
+    await pressButton(tree, 'Done');
+    assert.equal(alerts.pop()?.title, 'Add an answer', JSON.stringify(answer));
+    await act(async () => tree.unmount());
+  }
+  assert.deepEqual(navigation, [], 'none of those are kept');
+  const tree = await open('prompt-answer');
+  await typeAnswer(tree, 'x'.repeat(150));
+  await pressButton(tree, 'Done');
+  assert.deepEqual(alerts, []);
+  assert.deepEqual(navigation, ['back'], '150 characters is kept');
+});
+
+test('changing a prompt keeps the answer, and the picker hides prompts already answered', async () => {
+  state.profile.prompts = [
+    { prompt: 'ask-me-about', answer: 'Film cameras.' },
+    { prompt: 'go-to-spot', answer: 'The library café.' },
+  ];
+  params = { prompt: 'ask-me-about', index: '0' };
+  const tree = await open('prompt-answer');
+  assert.equal(answerField(tree).props.value, 'Film cameras.');
+  await typeAnswer(tree, 'Film cameras and coffee.');
+  await pressButton(tree, 'Change prompt');
+  assert.deepEqual(navigation.at(-1), {
+    replace: { pathname: '/edit-profile/prompt-pick', params: { answer: 'Film cameras and coffee.', index: '0' } },
+  });
+
+  params = { answer: 'Film cameras and coffee.', index: '0' };
+  await go(tree, 'prompt-pick');
+  const rows = tree.root.findAll((x) => x.props.onPress && x.props.accessibilityRole === 'button').map((x) => x.props.accessibilityLabel);
+  assert.ok(rows.includes('Ask me about'), 'the prompt being changed can be picked again');
+  assert.ok(!rows.includes('My go-to spot around here'), 'another answered prompt is hidden');
+  await press(tree, 'Teach me something about');
+  assert.deepEqual(navigation.at(-1), {
+    replace: {
+      pathname: '/edit-profile/prompt-answer',
+      params: { prompt: 'teach-me', index: '0', answer: 'Film cameras and coffee.' },
+    },
+  });
+
+  params = { prompt: 'teach-me', index: '0', answer: 'Film cameras and coffee.' };
+  await go(tree, 'prompt-answer');
+  assert.equal(answerField(tree).props.value, 'Film cameras and coffee.');
+  await pressButton(tree, 'Done');
+  await go(tree, 'index');
+  assert.ok(byLabel(tree, 'Teach me something about, Film cameras and coffee.'), 'the answer moved to the new prompt');
+  assert.ok(byLabel(tree, 'My go-to spot around here, The library café.'));
+});
+
+test('a prompt can be removed, and Back drops an unsaved answer', async () => {
+  state.profile.prompts = [{ prompt: 'ask-me-about', answer: 'Film cameras.' }];
+  params = { prompt: 'ask-me-about', index: '0' };
+  const tree = await open('prompt-answer');
+  await typeAnswer(tree, 'Something else.');
+  await press(tree, 'Back');
+  await go(tree, 'index');
+  assert.ok(byLabel(tree, 'Ask me about, Film cameras.'), 'Back drops the change');
+
+  await go(tree, 'prompt-answer');
+  await pressButton(tree, 'Remove prompt');
+  await go(tree, 'index');
+  assert.equal(tree.root.findAll((x) => x.props.accessibilityLabel === 'Ask me about, Film cameras.').length, 0);
+  assert.match(text(tree), /"0 of 3"/);
+});
+
+test('3 prompts is the most: no Add button, and the picker offers no more room', async () => {
+  state.profile.prompts = [
+    { prompt: 'ask-me-about', answer: 'One.' },
+    { prompt: 'go-to-spot', answer: 'Two.' },
+    { prompt: 'say-hi-if', answer: 'Three.' },
+  ];
+  const tree = await open('index');
+  assert.match(text(tree), /"3 of 3"/);
+  assert.equal(tree.root.findAll((x) => x.props.accessibilityLabel === 'Add a prompt').length, 0);
+
+  // Even if a 4th answer screen were reached, the draft keeps 3.
+  params = { prompt: 'fun-fact' };
+  await go(tree, 'prompt-answer');
+  await typeAnswer(tree, 'Four.');
+  await pressButton(tree, 'Done');
+  await go(tree, 'index');
+  assert.equal(tree.root.findAll((x) => x.props.accessibilityLabel === "A fun fact most people don't know about me, Four.").length, 0);
+  assert.match(text(tree), /"3 of 3"/);
 });

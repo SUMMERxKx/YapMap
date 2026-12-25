@@ -37,7 +37,7 @@ them. \Cref{fig:architecture} gives the overall picture.
     Compilation & React Compiler (Expo experiment) & Automatic memoisation of components \\
     Maps & \code{react-native-maps} 1.27.2 & The \ui{Map} tab, event pins and the radius circle \\
     Animation & Reanimated 4.5, Worklets 0.10 & Press feedback, the pulsing \ui{YAP} button, the mascot \\
-    Images & \code{expo-image}, \code{expo-image-picker}, \code{expo-image-manipulator} & Cached display, photo picking and camera, re-encoding before upload \\
+    Images & \code{expo-image}, \code{expo-image-picker}, \code{expo-image-manipulator} & Cached display, photo picking, re-encoding before upload \\
     Device & \code{expo-location}, \code{expo-haptics}, \code{expo-keep-awake}, \code{expo-network}, \code{expo-clipboard} & Foreground location, haptics, screen-on while live, connectivity, pasting the emailed code \\
     Local storage & AsyncStorage 2.2 & The Supabase session and per-account preferences \\
     Backend client & \code{@supabase/supabase-js} 2.117 & Auth, database calls, Realtime and Storage \\
@@ -67,7 +67,7 @@ store calls the API layer; the API layer is the only code that uses the Supabase
     \midrule
     \code{src/app} & Routes and screens. A file is a route; a \code{_layout.tsx} file is a navigator. Screens hold form state locally and read shared state through \code{useStore}. \\
     \code{src/components} & Shared components grouped by purpose: \code{ui} (buttons, cards, fields, lists, skeletons), \code{profile}, \code{live}, \code{chat}, \code{safety}, \code{events}, \code{account} and \code{mascot}. \\
-    \code{src/hooks} & The shared one-second clock and countdowns, foreground location, nearby polling and nearby prompts, and lazy signing of a person's extra photos. \\
+    \code{src/hooks} & The shared one-second clock and countdowns, foreground location, nearby polling and nearby prompts, and lazy signing of every photo of a person, main first, when their profile opens. \\
     \code{src/state} & The store (\code{store.ts}), the profile-setup draft (\code{profile-draft.tsx}) and per-account preferences saved on the phone (\code{saved-prefs.ts}). \\
     \code{src/data} & The API layer (\code{api.ts}), the single Supabase client (\code{supabase-client.ts}), the data shapes (\code{types.ts}), fixed lists and limits (\code{constants.ts}) and the types generated from the database schema (\code{database.types.ts}). \\
     \code{src/lib} & Pure helpers with no React: wording for names, genders and times, event categories, password checks, error text, image cache keys, tidying typed text, checking picked photos, and the server-corrected clock. \\
@@ -80,8 +80,8 @@ store calls the API layer; the API layer is the only code that uses the Supabase
 \paragraph{Layering rule} No screen or component imports the Supabase client. Most screens change
 state only through store actions. A few screens that need no shared state call the API layer directly:
 the code entry screen (to resend a code), \ui{Sign in} (to resend a confirmation code), \ui{Forgot
-password} and \ui{Change password}. The hook \code{usePersonPhotos} also calls the API layer, to sign a
-person's extra photos when their profile opens.
+password} and \ui{Change password}. The hook \code{usePersonPhotos} also calls the API layer, to sign
+every photo of a person, main first, when their profile opens.
 
 \section{Navigation and route guards}
 \label{sec:navigation}
@@ -110,7 +110,7 @@ the app always lands on the correct step without explicit redirects (\cref{tab:g
     \textsf{\textbf{Stack}} & \textsf{\textbf{Guard}} & \textsf{\textbf{Purpose}} \\
     \midrule
     \code{(auth)} & not signed in & Welcome, sign-up, sign-in, emailed codes, password reset \\
-    \code{profile-setup} & signed in and no profile row & The 18+ confirmation and six setup steps \\
+    \code{profile-setup} & signed in and no profile row & The 18+ confirmation and seven setup steps \\
     \code{account-restricted} & signed in, profile, hidden or suspended & Explains the hold, with the support email, a sign-out and account deletion \\
     \code{(app)} & signed in, profile, active & The app itself \\
     \bottomrule
@@ -202,7 +202,7 @@ records work in progress and guards against races (\cref{sec:ordering}):
 \subsection{Other client state}
 
 Profile setup keeps its answers in a React context, \code{ProfileDraftProvider}, so the user can move
-back and forth between the six steps without losing input. Two preferences are saved on the phone per
+back and forth between the seven steps without losing input. Two preferences are saved on the phone per
 account under the AsyncStorage key \code{yap.prefs.<user id>}: how many times the chat safety tip has
 been shown, and the map's event radius. Forms keep their field values in component state until they
 are submitted.

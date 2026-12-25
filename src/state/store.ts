@@ -489,6 +489,7 @@ export async function saveProfile(values: Omit<Profile, 'id'>) {
     firstName: cleanLine(values.firstName),
     lastName: cleanLine(values.lastName),
     intro: cleanLines(values.intro),
+    prompts: values.prompts.map((entry) => ({ prompt: entry.prompt, answer: cleanLines(entry.answer) })),
   });
   set({ profile: stored });
   if (!previous) {

@@ -100,7 +100,7 @@ select lives_ok($$ select public.join_event((select id from demo_event)) $$, 're
 select lives_ok($$ select public.send_event_message((select id from demo_event), 'Hello review group') $$, 'normal group messaging works');
 select lives_ok($$ select public.report_event((select id from demo_event), 'other', 'Review demonstration') $$, 'normal event reporting works');
 
-update public.profiles set photo_path = id || '/demo.png' where id in (pg_temp.id_of(1), pg_temp.id_of(3));
+update public.profiles set photo_paths = array[id || '/demo.png'] where id in (pg_temp.id_of(1), pg_temp.id_of(3));
 select ok(private.can_see_photo(pg_temp.id_of(1) || '/demo.png'), 'reviewer can read visible review photo');
 select ok(not private.can_see_photo(pg_temp.id_of(3) || '/demo.png'), 'reviewer cannot sign an ordinary photo');
 select pg_temp.act_as(3);

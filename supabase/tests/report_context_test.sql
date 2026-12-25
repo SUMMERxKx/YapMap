@@ -183,7 +183,7 @@ select is(
 select is(
   (select content - 'chat' from public.reports where reporter = pg_temp.id_of(7)),
   '{"first_name": "Person", "last_name": "Tester", "intro": "Here to test.", "interests": ["Coffee", "Books", "Music"],
-    "note": null, "photo_path": null, "photo_paths": []}'::jsonb,
+    "prompts": [], "note": null, "photo_path": null, "photo_paths": []}'::jsonb,
   'the report keeps the person''s profile as it was'
 );
 select is(

@@ -15,18 +15,17 @@ export default function LivePreferencesStep() {
   const saved = useStore((state) => state.livePreferences);
   const [preferences, setPreferences] = useState(saved);
   const [saving, setSaving] = useState(false);
-  const ready = !!draft.gender && !!draft.photoUri && draft.photos.length >= PHOTO_RANGE.min;
+  const ready = !!draft.gender && draft.photos.length >= PHOTO_RANGE.min;
 
   const finish = async () => {
-    const { gender, photoUri } = draft;
-    if (!gender || !photoUri || !ready || saving) return;
+    const { gender } = draft;
+    if (!gender || !ready || saving) return;
     setSaving(true);
     try {
       await saveLivePreferences(preferences);
       await saveProfile({
         ...draft,
         gender,
-        photoUri,
         firstName: draft.firstName.trim(),
         lastName: draft.lastName.trim(),
         intro: draft.intro.trim(),

@@ -56,7 +56,7 @@ export default function Profile() {
           {profile ? (
             <>
               <ProfileIdentity profile={profile} onEdit={edit} onPreview={() => setPreview(true)} />
-              <YapCard profile={profile} />
+              <YapCard profile={profile} onAddPrompt={edit} />
             </>
           ) : (
             <Button label="Edit profile" icon="create-outline" onPress={edit} />

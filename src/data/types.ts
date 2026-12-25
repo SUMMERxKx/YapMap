@@ -1,7 +1,15 @@
 // The shapes of the data the app works with. Fixed lists and limits live in
 // constants.ts; name helpers live in src/lib/format-person.ts.
 
+import type { PROMPTS } from './constants';
+
 export type Gender = 'woman' | 'man' | 'non-binary' | 'prefer-not';
+
+/** The id of one of the prompts in PROMPTS. */
+export type PromptId = (typeof PROMPTS)[number]['id'];
+
+/** One prompt and the person's answer to it, as the profile stores it. */
+export type PromptAnswer = { prompt: PromptId; answer: string };
 
 export type Profile = {
   id: string;
@@ -11,8 +19,8 @@ export type Profile = {
   showGender: boolean; // when false, other people don't see gender
   intro: string; // max 300 characters
   interests: string[]; // 3 to 5 from INTERESTS
-  photoUri: string | null; // profile picture
-  photos: string[]; // more photos, 4 to 6
+  prompts: PromptAnswer[]; // up to PROMPT_RANGE.max, in the order they show
+  photos: string[]; // up to PHOTO_RANGE.max, in order, and the first is the main photo
   isAdult: boolean;
 };
 
@@ -25,10 +33,11 @@ export type NearbyPerson = {
   gender: Gender | null; // null when hidden ("Prefer not to say" or the toggle is off)
   intro: string;
   interests: string[];
-  photoUri: string | null; // profile picture
+  prompts: PromptAnswer[]; // only prompts this build knows, in order
+  photoUri: string | null; // the main photo
   thumbUri: string | null; // a small copy of it for small avatars; null for older photos
-  photos: string[]; // more photos as display URLs; empty until signed from photoPaths
-  photoPaths: string[]; // storage paths of those photos, signed when the profile is opened
+  photos: string[]; // every photo as display URLs, main first, empty until signed from photoPaths
+  photoPaths: string[]; // storage paths of every photo, main first, signed when the profile is opened
   note: string; // their optional note while live
 };
 

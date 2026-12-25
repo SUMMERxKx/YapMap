@@ -188,7 +188,7 @@ below is **used for App Functionality** only and **used for tracking: no**. Ever
 | Location | **Precise Location** | The phone's position while live or on the map, stored only as a square of about 100 m (the live session deleted when you get off; only the last known square kept, to check the next one) |
 | User Content | **Photos or Videos** | Profile photos |
 | User Content | **Emails or Text Messages** | Chat and group messages |
-| User Content | **Other User Content** | Intro, interests, live note, events, reports |
+| User Content | **Other User Content** | Intro, interests, prompt answers, live note, events, reports |
 | Identifiers | **User ID** | The account id |
 | Other Data | **Other Data Types** | Gender (and whether it is shown), the 18+ confirmation, and the hashed sign-up IP address and hosting request logs, used only for security, sign-up limits and fixing problems |
 | Diagnostics | **Crash Data** | Crash reports Apple passes on from users who share them with developers, and TestFlight crash feedback (not linked) |
@@ -272,7 +272,7 @@ requests in the Precise location row, select App functionality as the sharing pu
 | Personal info / Other info | Yap: gender choice and 18+ confirmation | Required: “prefer not” is a gender choice; 18+ cannot be skipped | No: expected profile display uses the user-initiated exception | App functionality |
 | Photos and videos / Photos | Yap: profile photos | Required for profile | No: expected profile display uses the user-initiated exception | App functionality |
 | Messages / Other in-app messages | Yap: direct and event group messages | Optional: user chooses to message | No: expected recipients use the user-initiated exception | App functionality, Fraud prevention, security, and compliance (reported messages) |
-| App activity / Other user-generated content | Yap: intro, interests, notes, event text and reports | Required: intro and interests complete a profile; notes/events/reports are optional | No: expected publication or reporting uses the user-initiated exception | App functionality, Fraud prevention, security, and compliance |
+| App activity / Other user-generated content | Yap: intro, interests, prompt answers, notes, event text and reports | Required: intro and interests complete a profile; prompt answers/notes/events/reports are optional | No: expected publication or reporting uses the user-initiated exception | App functionality, Fraud prevention, security, and compliance |
 | App activity / Other actions | Yap: say-hi responses, event memberships, blocks and live-session timing | Optional: user chooses these actions | No: expected interactions and service providers | App functionality, Fraud prevention, security, and compliance |
 | App activity / App interactions | Google Maps: camera interactions including panning/zooming | Required: no SDK telemetry opt-out | Yes: Google | Analytics |
 | App info and performance / Crash logs | Google Maps: SDK crash stack traces and abnormal termination metrics | Required: automatic when a crash occurs; no SDK telemetry opt-out | Yes: Google | Analytics |
@@ -491,8 +491,8 @@ each instruction's additional access instructions field (all access details are 
 - Sign in with Apple is **not** required: Yap only has email and password sign-in. If Google
   sign-in is ever switched on (`socialSignIn` in `src/config/features.ts`), Sign in with Apple
   must be offered on iOS too (guideline 4.8).
-- Permission prompts (in `app.json`): location while the app is open, the camera and the photo
-  library. There is no background location and no microphone.
+- Permission prompts (in `app.json`): location while the app is open and the photo library.
+  There is no background location, no camera and no microphone.
 - Acknowledgements (Settings → Acknowledgements) list every open-source package the app ships.
   After adding, removing or updating a dependency, run `npm run licenses` (it exports both
   bundles, so it takes a few minutes) and commit `src/data/third-party-licenses.json`. The
