@@ -194,7 +194,8 @@ visible.} The server ends a session that has checked in and then goes five minut
 (\cref{sec:housekeeping}), so a phone that died no longer leaves its user listed until the timer ends.
 
 Two notifications are made on the phone itself (\code{live-notifications.ts}); nothing is sent from a
-server. \ui{Sam said hi} appears when a request arrives while Yap is in the background, and a quiet
+server. \ui{Sam said hi}, with \ui{Open Yap to answer by 3:45 PM.} (the time the request really runs
+out), appears when a request arrives while Yap is in the background, and a quiet
 \ui{Your live time is up.} when the session ends there. Because Android also stops the timers that keep
 the Realtime connection open, each check-in made in the background also asks the server whether an open
 chat is still on and for a waiting request. A request on the phone whose five minutes are up no longer

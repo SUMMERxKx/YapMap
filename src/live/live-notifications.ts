@@ -6,6 +6,9 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Alert, Platform } from 'react-native';
 
+import { formatTimeOfDay } from '@/lib/format-time';
+import { toPhoneTime } from '@/lib/server-clock';
+
 // Android channels, as people see them in the phone's notification settings.
 const SAY_HI_CHANNEL = 'say-hi';
 const LIVE_CHANNEL = 'live';
@@ -79,10 +82,17 @@ async function post(content: Notifications.NotificationContentInput, channelId: 
   }
 }
 
-/** Someone said hi while Yap was in the background. Tapping it opens Yap on the request. */
-export function notifySaidHi(firstName: string) {
+/**
+ * Someone said hi while Yap was in the background. The request runs out at `expiresAt` (the
+ * server's clock). Tapping it opens Yap on the request.
+ */
+export function notifySaidHi(firstName: string, expiresAt: number) {
   return post(
-    { title: `${firstName} said hi`, body: 'Open Yap to answer in the next 5 minutes.', interruptionLevel: 'active' },
+    {
+      title: `${firstName} said hi`,
+      body: `Open Yap to answer by ${formatTimeOfDay(toPhoneTime(expiresAt))}.`,
+      interruptionLevel: 'active',
+    },
     SAY_HI_CHANNEL,
   );
 }

@@ -128,21 +128,25 @@ does not give \code{live_ping} a new allowance.
 \section{Background live without a phone}
 
 \code{npm run test:background-live} runs \code{scripts/tests/background-live.test.cjs} with Node's test
-runner. It loads the real check-in rule, check-in loop, live-location module and store, with the phone's
-modules replaced by stand-ins, and checks: a check-in at once and then every minute with the latest
+runner. It loads the real check-in rule, check-in loop, tracking, live-location, Live Activity and
+notification modules and the store, with the phone's modules replaced by stand-ins, and checks: a check-in at once and then every minute with the latest
 position; with the timers stopped, as on Android in the background, delivered positions alone keep the
 check-ins going and still take the phone offline when the server says the session is over; a check-in
 that never gets an answer does not hold up the next, and its late answer is ignored; the session ends at
-its end time with no connection and nothing is sent after it; a store review account's check-ins carry no
+its end time with no connection and nothing is sent after it; a clock set back while live does not stop
+the check-ins; a store review account's check-ins carry no
 position, and nor do anyone's until the server has said the account is an ordinary one; a position goes
 with a check-in at an accuracy of 149 and 150 metres and not at 151, with none, or with an invalid one,
 and one rough position far away never reaches the server; Android is asked for a position at least every
-minute and its notice carries the real end
-time on the phone's clock; and the store starts and stops tracking, starts it on return when Yap was
-minimised before or while it started, removes a left-over live notice when it finds no live session or
-the user signs out, raises the two notifications only with Yap in the background, and still announces a
-say-hi there after an earlier one ran out unanswered or the other person ended a chat. The phone itself (background location, the notice on screen, the Live Activity) is checked
-by hand on real phones.
+minute and its notice carries the real end time on the phone's clock; a stop that arrives while a start
+is still under way leaves no location updates, check-ins or Live Activity running; a Live Activity that
+iOS refused because Yap was minimised starts once Yap is back on screen, and only once; the say-hi
+notification names the sender and the time the request runs out; and the store starts and stops tracking,
+starts it on return when Yap was minimised before or while it started, removes a left-over live notice
+when it finds no live session or the user signs out, raises the two notifications only with Yap in the
+background, raises none for a say-hi that has already run out, and still announces a say-hi there after
+an earlier one ran out unanswered or the other person ended a chat. The phone itself (background
+location, the notice on screen, the Live Activity) is checked by hand on real phones.
 
 \section{Pre-merge review pipeline}
 

@@ -24,7 +24,11 @@ export function accurateEnough(position: LivePosition | null): position is Accur
   return accuracy !== null && accuracy >= 0 && accuracy <= MOVE_ACCURACY_M;
 }
 
-/** Whether a check-in is due. `lastAt` is when the last one was sent, null before the first. */
+/**
+ * Whether a check-in is due. `lastAt` is when the last one was sent, null before the first. The
+ * clock can be set back while live (the phone's, or its correction to the server's), and then
+ * one is due at once.
+ */
 export function checkInDue(lastAt: number | null, now: number) {
-  return lastAt === null || now - lastAt >= CHECK_IN_EVERY_MS;
+  return lastAt === null || now < lastAt || now - lastAt >= CHECK_IN_EVERY_MS;
 }

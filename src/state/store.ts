@@ -31,7 +31,7 @@ import type { LivePosition } from '@/lib/live-check-in';
 import { clampLiveMinutes } from '@/lib/live-duration';
 import { serverNow } from '@/lib/server-clock';
 import { notifyLiveEnded, notifySaidHi } from '@/live/live-notifications';
-import { startLiveTracking, stopLiveTracking, type LiveLocationMode } from '@/live/live-tracking';
+import { showLiveActivity, startLiveTracking, stopLiveTracking, type LiveLocationMode } from '@/live/live-tracking';
 import { clampRadiusKm, DEFAULT_LIVE_PREFERENCES, forgetPrefs, loadPrefs, savePrefs, type LivePreferences } from '@/state/saved-prefs';
 
 type State = {
@@ -674,14 +674,19 @@ function sameSession(a: Availability | null, b: Availability | null) {
 }
 
 /**
- * Starts keeping the current live session going on the phone, unless it already is. Only with
- * Yap on screen: iPhone and Android only start background location and the live notice from
- * there, so otherwise it waits for the catch-up when Yap is back.
+ * Starts keeping the current live session going on the phone. Only with Yap on screen: iPhone
+ * and Android only start background location and the live notice from there, so otherwise it
+ * waits for the catch-up when Yap is back. For a session it already keeps going, that is the
+ * moment to show an iPhone Live Activity that could not start before.
  * `position` is where the phone was when going live, if known.
  */
 async function startTracking(position: LivePosition | null) {
   const session = state.availability;
-  if (!session || !state.appActive || sameSession(trackedSession, session)) return;
+  if (!session || !state.appActive) return;
+  if (sameSession(trackedSession, session)) {
+    void showLiveActivity();
+    return;
+  }
   trackedSession = session;
   const stillThisSession = () => sameSession(state.availability, session) && sameSession(trackedSession, session);
   const mode = await startLiveTracking(session, position, {
@@ -837,7 +842,7 @@ export function clearOutgoing() {
 async function onIncoming(request: { id: string; expiresAt: number }) {
   // One thing at a time: while a request or chat is on screen, later ones just expire
   // on the server and their senders see the usual "not this time".
-  if (handledRequestIds.has(request.id)) return;
+  if (handledRequestIds.has(request.id) || request.expiresAt <= serverNow()) return;
   if (requestOrChatOnScreen()) return;
   try {
     const from = await api.requestPerson(request.id);
@@ -845,7 +850,7 @@ async function onIncoming(request: { id: string; expiresAt: number }) {
     if (!requestOrChatOnScreen()) {
       set({ incoming: { id: request.id, from, expiresAt: request.expiresAt } });
       // Live with Yap in the background: the request screen is waiting, so tell them.
-      if (!state.appActive) void notifySaidHi(from.firstName);
+      if (!state.appActive) void notifySaidHi(from.firstName, request.expiresAt);
     }
   } catch {
     // The request may have expired while we fetched the sender; nothing to show.

@@ -104,8 +104,10 @@ async function startForegroundWatcher(receiver: Listener) {
  * coming with Yap in the background, or 'foreground' when they only come while Yap is open.
  */
 export async function startLiveLocation(expiresAt: number, receiver: Listener): Promise<'background' | 'foreground'> {
-  await stopLiveLocation();
+  const stopped = stopLiveLocation();
   listener = receiver;
+  await stopped;
+  if (listener !== receiver) return 'foreground'; // stopped before anything started
   const background = await startBackgroundUpdates(expiresAt);
   if (listener !== receiver) {
     // Stopped while starting: leave nothing running.

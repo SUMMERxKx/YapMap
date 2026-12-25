@@ -13,6 +13,9 @@ import type { LiveActivityFactory } from 'expo-widgets';
 // Opens Yap on Go live when the activity is tapped.
 const GO_LIVE_URL = 'yap:///';
 
+// The Live Beacon mark, in the directory Yap shares with its widget extension.
+const BEACON_FILE = 'live-beacon.png';
+
 // The server ends a session it hasn't heard from for 5 minutes. That long after the last check-in
 // the activity can no longer say the person is live, so iOS marks it stale then, by itself, also
 // with Yap asleep or swiped away. The layout greys out when stale.
@@ -42,8 +45,9 @@ function liveActivities() {
   return widgets;
 }
 
-// What the activity that should be on screen shows. Null when there should be none.
-let shown: LiveActivityProps | null = null;
+// The activity the live session should have, and whether iOS has started it. Null when there
+// should be none.
+let wanted: { props: LiveActivityProps; started: boolean } | null = null;
 
 /** Stale 5 minutes from now, or at the session's end if that comes first. */
 function staleDate(props: LiveActivityProps) {
@@ -52,41 +56,53 @@ function staleDate(props: LiveActivityProps) {
 
 /** Ends every Yap Live Activity straight away, including any left from before a restart. */
 export async function endLiveActivity() {
-  shown = null;
+  wanted = null;
   const activities = liveActivities()?.activities;
   if (!activities) return;
   await Promise.all(activities.getInstances().map((activity) => activity.end('immediate').catch(() => undefined)));
 }
 
 /**
- * Shows the Live Activity for the session from `startedAt` to `expiresAt` (the server's clock).
- * Call it while Yap is on screen: iOS starts Live Activities only from the foreground. A person who
- * turned Live Activities off in Settings simply doesn't get one.
+ * Shows the Live Activity for the session from `startedAt` to `expiresAt` (the server's clock). A
+ * person who turned Live Activities off in Settings simply doesn't get one.
  */
 export async function startLiveActivity(startedAt: number, expiresAt: number) {
   const loaded = liveActivities();
   if (!loaded) return;
-  // The Live Beacon is drawn from an image file. The widget extension can only read files in the
-  // shared directory, so the mark is copied there first.
-  const beacon = new File(loaded.directory, 'live-beacon.png');
-  const props = { startedAt: toPhoneTime(startedAt), endsAt: toPhoneTime(expiresAt), beacon: beacon.uri };
-  shown = props;
+  const beacon = new File(loaded.directory, BEACON_FILE);
+  wanted = {
+    props: { startedAt: toPhoneTime(startedAt), endsAt: toPhoneTime(expiresAt), beacon: beacon.uri },
+    started: false,
+  };
+  await showLiveActivity();
+}
+
+/**
+ * Starts the activity the session should have, unless iOS already has. iOS starts Live Activities
+ * only with Yap on screen, so one it refused is tried again from here when Yap is back there.
+ */
+export async function showLiveActivity() {
+  const loaded = liveActivities();
+  const mine = wanted;
+  if (!loaded || !mine || mine.started) return;
   try {
+    // The Live Beacon is drawn from an image file. The widget extension can only read files in the
+    // shared directory, so the mark is copied there first.
     const mark = await Asset.fromModule(require('@/assets/images/notification-icon.png')).downloadAsync();
     if (!mark.localUri) throw new Error('The Live Beacon image is missing.');
-    await new File(mark.localUri).copy(beacon, { overwrite: true });
-    if (shown !== props) return; // ended while the image was being copied
-    loaded.activities.start(props, GO_LIVE_URL, staleDate(props));
+    await new File(mark.localUri).copy(new File(loaded.directory, BEACON_FILE), { overwrite: true });
+    if (wanted !== mine || mine.started) return; // ended, or started, while the image was being copied
+    loaded.activities.start(mine.props, GO_LIVE_URL, staleDate(mine.props));
+    mine.started = true;
   } catch {
     // Live Activities are off for Yap, or the system refused. The blue location pill still shows.
-    if (shown === props) shown = null;
   }
 }
 
 /** After a check-in: the activity stays fresh for another 5 minutes. */
 export async function renewLiveActivity() {
   const activities = liveActivities()?.activities;
-  const props = shown;
+  const props = wanted?.started ? wanted.props : null;
   if (!activities || !props) return;
   await Promise.all(
     activities.getInstances().map((activity) => activity.update(props, staleDate(props)).catch(() => undefined)),

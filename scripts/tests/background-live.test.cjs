@@ -43,6 +43,7 @@ test('a check-in is due every minute, well inside the server 5 minutes', () => {
   assert.equal(policy.checkInDue(null, 0), true, 'the first one is due at once');
   assert.equal(policy.checkInDue(0, 59_999), false);
   assert.equal(policy.checkInDue(0, 60_000), true);
+  assert.equal(policy.checkInDue(600_000, 120_000), true, 'and at once when the clock has been set back');
 });
 
 // ---------------------------------------------------------------- the check-in loop
@@ -80,7 +81,10 @@ function loopHarness(answer = () => ({ live: true, expiresAt: 9e12, moved: false
       await flush();
     }
   };
-  return { loop, sent, heard, ended, advance, advanceByPositions };
+  const setClockBack = (ms) => {
+    clock -= ms;
+  };
+  return { loop, sent, heard, ended, advance, advanceByPositions, setClockBack };
 }
 
 test('the loop checks in at once, then once a minute with the latest position', async (t) => {
@@ -236,6 +240,23 @@ test('at the end time the loop ends the session itself, without asking the serve
   assert.deepEqual(ended, [2 * 60_000]);
   assert.deepEqual(sent.map((checkIn) => checkIn.at), [0, 60_000], 'the check-in due at the end time is not sent');
   assert.deepEqual(heard, [0, 60_000]);
+});
+
+test('a clock set back while live does not stop the check-ins', async (t) => {
+  // The app's clock follows the server's and is corrected while live; a phone 8 minutes fast is
+  // set back 8 minutes. The server ends a session after 5 minutes without a check-in.
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { loop, sent, advance, advanceByPositions, setClockBack } = loopHarness();
+
+  await loop.start(here);
+  await advance(60_000);
+  assert.equal(sent.length, 2);
+
+  setClockBack(8 * 60_000);
+  await advanceByPositions(5 * 60_000, here);
+  assert.ok(sent.length >= 2 + 5, `still a check-in every minute (${sent.length - 2} in the 5 minutes after)`);
+  loop.stop();
 });
 
 // ---------------------------------------------------------------- what a check-in carries
@@ -431,12 +452,182 @@ test('Android is asked for a position at least every minute, moved or not, and e
   assert.deepEqual(received, [here], 'the latest position of a delivery');
 });
 
+// ---------------------------------------------------------------- starting and stopping on the phone
+
+// The real tracking, position and Live Activity modules on a stand-in phone: whether location
+// updates run, which Live Activities are up, and what the server was sent.
+function phoneHarness({ os }) {
+  const clock = loadTypeScript('src/lib/server-clock.ts');
+  const phone = { locating: false, onScreen: true, activities: [], checkIns: 0, busy: null };
+  const liveLocation = loadTypeScript('src/live/live-location.ts', {
+    'expo-location': {
+      Accuracy: { Balanced: 3 },
+      ActivityType: { Fitness: 3 },
+      isBackgroundLocationAvailableAsync: async () => true,
+      startLocationUpdatesAsync: async () => { phone.locating = true; },
+      hasStartedLocationUpdatesAsync: async () => {
+        await phone.busy;
+        return phone.locating;
+      },
+      stopLocationUpdatesAsync: async () => { phone.locating = false; },
+    },
+    'expo-task-manager': { defineTask() {} },
+    'react-native': { Platform: { OS: os } },
+    '@/lib/format-time': loadTypeScript('src/lib/format-time.ts', { './server-clock': clock }),
+    '@/lib/live-check-in': policy,
+    '@/lib/server-clock': clock,
+    '@/live/expo-go': { inExpoGo: false },
+    '@/theme/tokens': { palette: { light: { live: '#DC2626' } } },
+  });
+  class File {
+    constructor(...parts) { this.uri = parts.join('/'); }
+    async copy() {}
+  }
+  const liveActivity = loadTypeScript('src/live/live-activity.ts', {
+    'expo-asset': { Asset: { fromModule: () => ({ downloadAsync: async () => ({ localUri: '/app/beacon.png' }) }) } },
+    'expo-file-system': { File },
+    'react-native': { Platform: { OS: os } },
+    'expo-widgets': { widgetsDirectory: '/shared' },
+    '@/assets/images/notification-icon.png': 1,
+    '@/lib/server-clock': clock,
+    '@/live/expo-go': { inExpoGo: false },
+    '@/live/live-activity-layout': {
+      default: {
+        // iOS starts a Live Activity only for an app that is on screen.
+        start: (props) => {
+          if (!phone.onScreen) throw new Error('not in the foreground');
+          const activity = { props, update: async () => {}, end: async () => { phone.activities.splice(phone.activities.indexOf(activity), 1); } };
+          phone.activities.push(activity);
+        },
+        getInstances: () => [...phone.activities],
+      },
+    },
+  });
+  const tracking = loadTypeScript('src/live/live-tracking.ts', {
+    '@/data/api': {
+      checkInLive: async () => {
+        phone.checkIns += 1;
+        return { live: true, expiresAt: 9e12, moved: false, tooFast: false };
+      },
+      getReviewLocation: async () => null,
+    },
+    '@/lib/live-check-in': policy,
+    '@/lib/server-clock': clock,
+    '@/live/check-in-loop': loadTypeScript('src/live/check-in-loop.ts', { '@/lib/live-check-in': policy }),
+    '@/live/live-activity': liveActivity,
+    '@/live/live-location': liveLocation,
+  });
+  const session = { startedAt: Date.now(), expiresAt: Date.now() + 30 * 60_000 };
+  const start = () => tracking.startLiveTracking(session, here, { onCheckedIn() {}, onEnded() {} });
+  return { phone, tracking, liveLocation, session, start };
+}
+
+test('a stop that comes while a start is still clearing the last run leaves nothing running', async (t) => {
+  // Tapping YAP again just as the button turns to LIVE: going offline arrives while the start
+  // is still asking the phone whether old location updates need stopping.
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  for (const os of ['android', 'ios']) {
+    const { phone, tracking, start } = phoneHarness({ os });
+    let answer;
+    phone.busy = new Promise((done) => { answer = done; });
+    const starting = start();
+    const stopping = tracking.stopLiveTracking();
+    answer();
+    await Promise.all([starting, stopping]);
+    await flush();
+
+    assert.equal(phone.locating, false, `${os}: no location updates, so no live notice`);
+    assert.equal(phone.activities.length, 0, `${os}: no Live Activity`);
+    assert.equal(phone.checkIns, 0, `${os}: no check-in`);
+  }
+});
+
+test('a stop that comes while position updates are starting leaves none running', async () => {
+  const { phone, liveLocation } = phoneHarness({ os: 'android' });
+  let answer;
+  phone.busy = new Promise((done) => { answer = done; });
+  const received = [];
+  const starting = liveLocation.startLiveLocation(9e12, (at) => received.push(at));
+  const stopping = liveLocation.stopLiveLocation();
+  answer();
+  await Promise.all([starting, stopping]);
+  assert.equal(phone.locating, false);
+});
+
+test('an ordinary start runs location updates, check-ins and, on iPhone, one Live Activity until stopped', async (t) => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  for (const [os, activities] of [['android', 0], ['ios', 1]]) {
+    const { phone, tracking, start } = phoneHarness({ os });
+    assert.equal(await start(), 'background');
+    await flush();
+    assert.equal(phone.locating, true, os);
+    assert.equal(phone.checkIns, 1, os);
+    assert.equal(phone.activities.length, activities, os);
+
+    await tracking.stopLiveTracking();
+    assert.equal(phone.locating, false, os);
+    assert.equal(phone.activities.length, 0, os);
+  }
+});
+
+test('on iPhone, a Live Activity refused because Yap was minimised starts once Yap is back on screen', async (t) => {
+  // iOS starts location updates for an app that has just left the screen, but not a Live Activity.
+  mock.timers.enable({ apis: ['setInterval'] });
+  t.after(() => mock.timers.reset());
+  const { phone, tracking, session, start } = phoneHarness({ os: 'ios' });
+  phone.onScreen = false;
+  assert.equal(await start(), 'background');
+  assert.equal(phone.locating, true);
+  assert.equal(phone.activities.length, 0, 'refused');
+
+  await tracking.showLiveActivity();
+  assert.equal(phone.activities.length, 0, 'and again while Yap is still minimised');
+
+  phone.onScreen = true;
+  await tracking.showLiveActivity();
+  assert.equal(phone.activities.length, 1);
+  assert.equal(phone.activities[0].props.endsAt, session.expiresAt, "counting down to the session's end");
+
+  await tracking.showLiveActivity();
+  assert.equal(phone.activities.length, 1, 'only one, however often Yap comes back');
+  await tracking.stopLiveTracking();
+  assert.equal(phone.activities.length, 0);
+});
+
+// ---------------------------------------------------------------- the say-hi notification
+
+test('the say-hi notification names the person and the time the request really runs out', async () => {
+  const clock = loadTypeScript('src/lib/server-clock.ts');
+  const posted = [];
+  const notifications = loadTypeScript('src/live/live-notifications.ts', {
+    'expo-notifications': {
+      AndroidImportance: { HIGH: 4, LOW: 2 },
+      setNotificationHandler() {},
+      setNotificationChannelAsync: async () => {},
+      scheduleNotificationAsync: async (request) => { posted.push(request); },
+    },
+    'react-native': { Alert: { alert() {} }, Platform: { OS: 'android' } },
+    '@/lib/format-time': loadTypeScript('src/lib/format-time.ts', { './server-clock': clock }),
+    '@/lib/server-clock': clock,
+  });
+  // The phone's clock is 2 minutes behind the server's, and the request runs out at 3:45 PM on the phone.
+  clock.syncServerClock(1_000_000 + 120_000, 1_000_000, 1_000_000);
+  await notifications.notifySaidHi('Sam', new Date(2026, 11, 25, 15, 45).getTime() + 120_000);
+
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].content.title, 'Sam said hi');
+  // "3:45 PM" where the phone shows 12-hour times, "15:45" where it shows 24-hour ones.
+  assert.match(posted[0].content.body, /^Open Yap to answer by (3:45\sPM|15:45)\.$/u);
+});
+
 // ---------------------------------------------------------------- the store
 
 function storeHarness({ startMode = 'background', restoredLive = null } = {}) {
   const constants = loadTypeScript('src/data/constants.ts');
-  const tracking = { starts: [], stops: 0, callbacks: null };
-  const notices = { saidHi: [], ended: 0 };
+  const tracking = { starts: [], stops: 0, shows: 0, callbacks: null };
+  const notices = { saidHi: [], answerBy: [], ended: 0 };
   const listeners = { appState: null, incoming: null, auth: null };
   // What the server knows: the live session, a say-hi waiting and who sent it, the chat's status.
   const server = { now: 0, live: restoredLive, pending: null, pendingAsked: 0, from: 'Sam', chatStatus: 'accepted' };
@@ -490,7 +681,10 @@ function storeHarness({ startMode = 'background', restoredLive = null } = {}) {
       '@/lib/live-duration': liveDuration,
     }),
     '@/live/live-notifications': {
-      notifySaidHi: async (name) => { notices.saidHi.push(name); },
+      notifySaidHi: async (name, expiresAt) => {
+        notices.saidHi.push(name);
+        notices.answerBy.push(expiresAt);
+      },
       notifyLiveEnded: async () => { notices.ended += 1; },
     },
     '@/live/live-tracking': {
@@ -500,6 +694,7 @@ function storeHarness({ startMode = 'background', restoredLive = null } = {}) {
         return (await tracking.whileStarting?.()) ?? startMode;
       },
       stopLiveTracking: async () => { tracking.stops += 1; },
+      showLiveActivity: async () => { tracking.shows += 1; },
     },
   });
   const read = () => store.useStore((state) => state);
@@ -629,6 +824,7 @@ test('a say-hi while Yap is in the background raises a notification, and not whi
   await flush();
   assert.equal(read().incoming.id, 'r1');
   assert.deepEqual(notices.saidHi, ['Sam']);
+  assert.deepEqual(notices.answerBy, [9e12], "with the request's own end time to answer by");
 
   await store.respondToIncoming(false);
   listeners.appState('active');
@@ -667,6 +863,28 @@ test('a say-hi that ran out unanswered in the background does not hold back the 
   await flush();
   assert.equal(read().incoming.id, 'r3', 'or brought by the connection');
   assert.deepEqual(notices.saidHi, ['Sam', 'Alex', 'Kim']);
+});
+
+test('a say-hi that has already run out when the phone hears of it raises no notification', async () => {
+  const { store, read, tracking, notices, listeners, server, toBackground } = storeHarness();
+  await store.init();
+  await store.goGreen({ minutes: 60, note: '', ...position });
+  await flush();
+  toBackground();
+  server.now = 10 * 60_000;
+
+  listeners.incoming({ id: 'late1', expiresAt: 10 * 60_000 });
+  await flush();
+  server.pending = { id: 'late2', expiresAt: 9 * 60_000 };
+  tracking.callbacks.onCheckedIn();
+  await flush();
+  assert.deepEqual(notices.saidHi, [], 'nothing to answer any more');
+  assert.equal(read().incoming, null);
+
+  server.pending = { id: 'r3', expiresAt: 10 * 60_000 + 1 };
+  tracking.callbacks.onCheckedIn();
+  await flush();
+  assert.deepEqual(notices.saidHi, ['Sam'], 'one that can still be answered is announced');
 });
 
 test('a chat the other person ended while Yap was in the background does not hold back a say-hi', async () => {
@@ -727,6 +945,21 @@ test('Yap minimised while tracking was starting: it is started again once Yap is
   await toScreen();
   assert.equal(tracking.starts.length, 2);
   assert.equal(read().liveLocation, 'background');
+});
+
+test('back on screen with the session already tracked, the Live Activity gets another try', async () => {
+  // iOS refuses a Live Activity when Yap was minimised while tracking started, although location
+  // did start, so the session counts as tracked.
+  const { store, tracking, toBackground, toScreen } = storeHarness();
+  await store.init();
+  await store.goGreen({ minutes: 30, note: '', ...position });
+  await flush();
+  assert.equal(tracking.shows, 0);
+
+  toBackground();
+  await toScreen();
+  assert.equal(tracking.shows, 1);
+  assert.equal(tracking.starts.length, 1, 'without starting the tracking over');
 });
 
 test('a live notice left by a run that was closed while live is removed when Yap finds no live session', async () => {

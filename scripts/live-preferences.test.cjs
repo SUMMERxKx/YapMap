@@ -138,7 +138,11 @@ function storeHarness() {
     '@/state/saved-prefs': storage.prefs,
     // Background live has its own tests (scripts/tests/background-live.test.cjs).
     '@/live/live-notifications': { notifyLiveEnded: async () => {}, notifySaidHi: async () => {} },
-    '@/live/live-tracking': { startLiveTracking: async () => 'background', stopLiveTracking: async () => {} },
+    '@/live/live-tracking': {
+      startLiveTracking: async () => 'background',
+      stopLiveTracking: async () => {},
+      showLiveActivity: async () => {},
+    },
   });
   return { ...storage, store, calls, noteCalls, read: () => store.useStore((state) => state) };
 }
