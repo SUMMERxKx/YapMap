@@ -194,8 +194,8 @@ message in parentheses where one applies.
     live position is already there. \\
   \code{events_near}\newline{\scriptsize radius\_m}\newline{\scriptsize returns event cards}
   & Returns up to 50 event cards within \code{radius_m} (default 10\,km, never more than 50\,km) of the
-    position the server holds for the caller: the last position \code{set_map_position} or \code{go_green}
-    stored, if set in the last two hours (\code{location needed} otherwise). Only events that started less than three hours ago or
+    position the server holds for the caller: the last position \code{set_map_position}, \code{go_green}
+    or \code{live_ping} stored, if set in the last two hours (\code{location needed} otherwise). Only events that started less than three hours ago or
     have not started, whose host is active and not blocked in either direction, ordered by start time.
     At most 20 calls a minute (\code{too many lookups}). \\
   \code{create_event}\newline{\scriptsize emoji, title, description, lat, lng, starts\_at\_ms}\newline{\scriptsize returns an event card}
@@ -238,6 +238,7 @@ function that can change a given table.
   \tablefont
   \newcommand{\h}[1]{\rotatebox{90}{\code{#1}}}
   \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.14}% so the table fits on one page
   \begin{tabular}{@{}l*{9}{>{\centering\arraybackslash}p{8.5mm}}@{}}
     \toprule
     & \h{profiles} & \h{availability} & \h{chat_requests} & \h{messages} & \h{events} & \h{event_members} & \h{blocks} & \h{reports} & \h{location_changes} \\

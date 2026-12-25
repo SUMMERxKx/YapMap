@@ -49,10 +49,10 @@ which has no delete policy on that table. The four \emph{Triggers} rows are the 
   \tablehead{public.availability: one row per live user}
   \code{user_id} & \code{uuid}, primary key, references \code{profiles} \\
   \code{location} & \code{geography(point, 4326)}; the centre of the user's cell of about 100\,m (\code{private.cell_center}); never returned to clients \\
-  \code{accuracy_m} & \code{double precision}, nullable; clamped to 0--50 by \code{go_green}; not used by any rule \\
+  \code{accuracy_m} & \code{double precision}, nullable; clamped to 0--50 by \code{go_green} and \code{live_ping}; not used by any rule \\
   \code{note} & \code{text}, default empty, at most 60 characters \\
   \code{state} & \code{text}, default \code{open}; \code{open} or \code{chatting} \\
-  \code{started_at} & \code{timestamptz}, default \code{now()}; when the live position was set \\
+  \code{started_at} & \code{timestamptz}, default \code{now()}; when \code{go_green} last set the live position; a check-in that moves the cell leaves it unchanged \\
   \code{expires_at} & \code{timestamptz} \\
   \code{last_seen_at} & \code{timestamptz}, nullable; the last check-in (\code{live_ping}); null until the app checks in, and again after \code{go_green} \\
   \code{moved_at} & \code{timestamptz}, nullable; when the cell last moved while live, which the speed rule measures from; null for a session that has not moved \\

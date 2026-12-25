@@ -38,7 +38,8 @@ the nearby cells, report trust, restricted accounts, the sign-up hook and the ev
 that deleting an account leaves nothing of the person but safety reports, in
 `optional_last_name_test.sql` that last names may be omitted while supplied names stay validated
 and chat sender labels have no stray punctuation, and in
-`review_access_test.sql` the isolated store-review space and unchanged ordinary location protections, and in
+`review_access_test.sql` the isolated store-review space and unchanged ordinary location protections, in
+`background_live_test.sql` the check-ins, the speed rule and ending sessions that stop checking in, and in
 `api_grants_test.sql` the table and function access the API roles have). Each file runs in a
 transaction that is rolled back. `parallel_limits_test.sql` also sends calls at the same moment
 from separate connections (dblink) to show the daily event and report limits hold; the people it

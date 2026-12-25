@@ -167,7 +167,7 @@ A live position follows a short, fixed path:
 
 The map works the same way. Before it lists events, and before joining one, the app sends the phone's
 position to \code{set_map_position}, which stores its cell centre in \code{private.last_positions}, as
-\code{go_green} does with a live position. \code{events_near} and \code{join_event} take no position:
+\code{go_green} and \code{live_ping} do with a live position. \code{events_near} and \code{join_event} take no position:
 they measure from the newest of these, if it was set in the last two hours, so a modified client cannot
 look at events in another city or join one from far away. Event locations are the
 exception to all of this by design: they are places hosts choose to publish, and the map shows them to

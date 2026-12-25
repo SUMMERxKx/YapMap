@@ -22,7 +22,8 @@
   \node[st, text width=34mm, right=12mm of extras] (load) {load the block list and restore from \texttt{my\_status}; stop if still offline};
   \node[st, below=of extras] (status) {\texttt{my\_status}: drop a live session the server has ended; open a chat the server has but this phone does not};
   \node[st, below=of status] (chatcheck) {request status of the open chat: mark it ended unless still \texttt{accepted}};
-  \node[st, below=of chatcheck] (incoming) {look for a waiting request addressed to the user, unless one is on screen or a chat is open};
+  \node[st, below=of chatcheck] (track) {if live, start any tracking or Live Activity that could not start before};
+  \node[st, below=of track] (incoming) {look for a waiting request addressed to the user, unless one is on screen or a chat is open};
   \node[st, below=of incoming] (sync) {reload the open chat's newest 200 messages};
 
   \foreach \t in {t1, t2, t3, t4} {\draw[flow] (\t.south) -- (running);}
@@ -37,6 +38,7 @@
   \draw[flow] (extras) -- node[yes, above] {no} (load);
   \draw[flow] (status) -- (chatcheck);
   \draw[flow] (load.south) |- (chatcheck.east);
-  \draw[flow] (chatcheck) -- (incoming);
+  \draw[flow] (chatcheck) -- (track);
+  \draw[flow] (track) -- (incoming);
   \draw[flow] (incoming) -- (sync);
 \end{tikzpicture}
