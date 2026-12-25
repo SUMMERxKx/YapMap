@@ -1,4 +1,6 @@
-// A pill-shaped switch between a few views, e.g. Edit and Preview on Edit profile.
+// A pill-shaped switch between a few options: views such as Edit and Preview on Edit profile,
+// or a setting such as the theme in Settings. Screen readers hear views as tabs and a setting
+// as a set of radio buttons.
 
 import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -11,13 +13,15 @@ type Props<T extends string> = {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  kind?: 'views' | 'setting';
 };
 
-export function SegmentedControl<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function SegmentedControl<T extends string>({ label, options, value, onChange, kind = 'views' }: Props<T>) {
   const { colors, layout, radius, spacing } = useTheme();
+  const setting = kind === 'setting';
   return (
     <View
-      accessibilityRole="tablist"
+      accessibilityRole={setting ? 'radiogroup' : 'tablist'}
       accessibilityLabel={label}
       style={[styles.track, { padding: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted }]}>
       {options.map((option) => {
@@ -25,9 +29,9 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
         return (
           <Pressable
             key={option.value}
-            accessibilityRole="tab"
+            accessibilityRole={setting ? 'radio' : 'tab'}
             accessibilityLabel={option.label}
-            accessibilityState={{ selected }}
+            accessibilityState={setting ? { checked: selected } : { selected }}
             onPress={() => {
               if (selected) return;
               Haptics.selectionAsync();

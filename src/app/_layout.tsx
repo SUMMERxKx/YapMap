@@ -1,15 +1,16 @@
-// Root layout: themes the app and routes people to the right step
+// Root layout: themes the app (with the theme saved in Settings) and routes people to the right step
 // (sign in -> profile setup -> the app) with guarded stacks.
 // A hidden or suspended account sees the account-restricted screen instead of the app.
 
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Href } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CantLoad } from '@/components/account/cant-load';
 import { OfflineBanner } from '@/components/ui/offline-banner';
+import { loadThemeChoice } from '@/state/saved-theme';
 import { init, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 
@@ -20,6 +21,7 @@ export default function RootLayout() {
   const signedIn = useStore((state) => state.session !== null);
   const hasProfile = useStore((state) => state.profile !== null);
   const restricted = useStore((state) => state.restricted);
+  const [themeLoaded, setThemeLoaded] = useState(false);
 
   // Which stack the person may see right now.
   const showSignIn = !signedIn;
@@ -58,12 +60,14 @@ export default function RootLayout() {
     },
   };
 
-  // Restore the stored session and profile once, before showing any screen.
+  // Restore the stored session, profile and theme once, before showing any screen, so the
+  // first screen is already in the saved theme.
   useEffect(() => {
     void init();
+    void loadThemeChoice().then(() => setThemeLoaded(true));
   }, []);
 
-  if (!booted) {
+  if (!booted || !themeLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
