@@ -133,12 +133,11 @@ The \code{(app)} layout hosts the four tabs (\ui{Go live}, \ui{Nearby}, \ui{Map}
 screen opened from them. It also runs the behaviour that must apply whichever screen is open:
 
 \begin{itemize}
-  \item It starts nearby polling and nearby prompts while the user is live (\cref{sec:feature-nearby}).
+  \item It starts nearby polling while the user is live (\cref{sec:feature-nearby}).
   \item It sets a timer that takes the user offline when the live session reaches its end time.
   \item It pushes the \ui{incoming} screen when a new request arrives, and the \ui{chat} screen when a
     chat opens, each only once per request or chat.
   \item It opens the tutorial once after a new account saves its first profile.
-  \item It shows the nearby prompt (a toast) while the user is live.
 \end{itemize}
 
 \Cref{tab:presentations} lists how each screen in \code{(app)} is presented.
