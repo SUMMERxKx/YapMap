@@ -48,8 +48,8 @@ the rest of the chapter lists the choices that matter, grouped by where they act
   \item[Small copies for small avatars.] Each profile picture has a 320-pixel copy. Avatars of 64 points
     or less, such as those in lists, prompts and the chat header, use it, and so does the host's photo
     on an event.
-  \item[Lazy further photos.] Lists sign only profile pictures. A person's further photos are signed when
-    their profile is opened, keyed by their paths so that a nearby refresh does not sign them again.
+  \item[Lazy photo signing.] Lists sign only main photos. \code{usePersonPhotos} signs every photo of a person,
+    main first, when their profile is opened, keyed by their paths so that a nearby refresh does not sign them again.
   \item[Smaller uploads.] Photos are re-encoded on the phone as JPEG at most 1080 pixels wide, at quality
     0.8, and never enlarged. The resize reuses the image already decoded instead of reading the file again.
   \item[Filtered Realtime.] Each channel filters on one column (\code{to_user}, \code{id},

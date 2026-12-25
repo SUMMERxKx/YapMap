@@ -151,8 +151,8 @@ minutes left, and a tap takes the user offline.
 \paragraph{The nearby list} One shared list in the store serves the \ui{Nearby} tab, the person sheet and
 the nearby prompts. A single poll refreshes it every 20 seconds while the user is live and the app is in
 the foreground, and pulling the list down refreshes it at once. Each refresh calls \code{nearby}, which
-returns person cards and nothing about where anyone is. The API layer signs the profile pictures and their
-small copies in one batch; a person's further photos are signed only when their profile is opened. A
+returns person cards and nothing about where anyone is. The API layer signs the main photos and their
+small copies in one batch. Every photo of a person, main first, is signed only when their profile is opened. A
 counter discards an answer that arrives after a newer refresh has started.
 
 \paragraph{Nearby prompts} The hook \code{useNearbyAlerts} compares each new list with the people already
